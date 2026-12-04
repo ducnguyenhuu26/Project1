@@ -50,6 +50,15 @@ function App(){
     finally{window.clearTimeout(timeout);if(version===requestVersion.current){setBusy(false);requestRef.current=null;}}
   }
   function analyze(){if(file&&!busy)void analyzeFile(file);}
+  function applyRealtimeFreeze(target:File,result:Scan){
+    requestVersion.current++;requestRef.current?.abort();requestRef.current=null;setBusy(false);setError('');
+    setFile(target);setScan(result);setManual([]);setExcluded([]);setCorrections({});
+    setSelected(result.detections[0]?.category_id??null);
+    const id=crypto.randomUUID();setScanId(id);
+    const detected=result.detections.map(d=>d.category_id).filter((v):v is string=>!!v);
+    const next=[{id,when:new Date().toLocaleString('vi-VN'),detected,final:detected,corrected:false},...history].slice(0,12);
+    setHistory(next);saveHistory(next);
+  }
   async function runDemo(){
     if(busy)return;
     document.getElementById('studio')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
@@ -66,7 +75,7 @@ function App(){
   return <><SiteHeader/><main id="main-content">
     <Hero onSample={runDemo} supportedCount={supportedIds.length}/>
     <StorySection/><MissionSection/>
-    <ScanStudio file={file} preview={preview} scan={scan} materials={materials} supportedIds={supportedIds} busy={busy} error={error} onChoose={choose} onAnalyze={analyze} onDemo={runDemo} onCorrect={correctObject} onExclude={excludeObject} onSelect={setSelected} selected={selected} onManual={toggleManual} active={active} manual={manual} corrections={corrections} excluded={excluded}/>
+    <ScanStudio file={file} preview={preview} scan={scan} materials={materials} supportedIds={supportedIds} busy={busy} error={error} onChoose={choose} onAnalyze={analyze} onDemo={runDemo} onRealtimeFreeze={applyRealtimeFreeze} onCorrect={correctObject} onExclude={excludeObject} onSelect={setSelected} selected={selected} onManual={toggleManual} active={active} manual={manual} corrections={corrections} excluded={excluded}/>
     {libraryError&&<p className="connection-notice" role="status">{t('Không tải được thư viện kiến thức từ API. Hãy kiểm tra kết nối để tra cứu.','Could not load the knowledge library from the API. Check your connection to browse it.')}</p>}
     <TechnologySection health={healthError?null:health} knowledge={knowledge} scan={scan} supportedIds={supportedIds}/>
     <KnowledgeSections knowledge={knowledge} supportedIds={supportedIds}/><TeamSection/><ClosingSection/>

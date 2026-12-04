@@ -2,6 +2,7 @@
 from io import BytesIO
 import os
 from pathlib import Path
+import time
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -45,6 +46,7 @@ class ScanResponse(BaseModel):
     supported_category_ids: list[str]
     image_width: int
     image_height: int
+    inference_ms: float | None = None
     detections: list[DetectionResponse]
     summary: list[SummaryResponse]
     advice: list[dict]
@@ -104,7 +106,9 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
         except (UnidentifiedImageError, OSError, ValueError):
             raise HTTPException(422, detail="Không đọc được ảnh")
         try:
+            started_at = time.perf_counter()
             detections = await run_in_threadpool(provider.predict, picture, image.filename or "")
+            inference_ms = round((time.perf_counter() - started_at) * 1000, 2)
         except ModelNotReady as exc:
             raise HTTPException(503, detail={"code": "MODEL_NOT_READY", "message": str(exc)})
         for detection in detections:
@@ -119,6 +123,7 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
                     else ["Không phát hiện được vật thể không có nghĩa là ảnh không chứa vật liệu đó."] if not detections else [])
         return {"mode": provider.mode, "model_version": provider.model_version,
                 "image_width": picture.width, "image_height": picture.height,
+                "inference_ms": inference_ms,
                 "detections": [d.as_dict() for d in detections], "summary": summary,
                 "advice": [MATERIALS[row["advice_id"]] for row in summary if row.get("advice_id") in MATERIALS],
                 "taxonomy_version": TAXONOMY["version"],

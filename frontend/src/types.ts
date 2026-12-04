@@ -9,7 +9,7 @@ export type Detection = {
 };
 export type Scan = {
   mode: string; model_version: string | null; taxonomy_version: string; supported_category_ids: string[];
-  image_width: number; image_height: number; detections: Detection[];
+  image_width: number; image_height: number; inference_ms?: number; detections: Detection[];
   summary: { category_id: string; material_id: string; advice_id?: string | null; name: string; estimated_count: number }[];
   advice: Material[]; warnings: string[];
 };

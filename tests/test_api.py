@@ -101,3 +101,12 @@ def test_invalid_model_manifest_is_reported_as_not_ready(tmp_path):
     response = client.post("/api/v1/scans", files={"image": ("ok.png", png(), "image/png")})
     assert response.status_code == 503
     assert "taxonomy_version" in response.json()["detail"]["message"]
+
+
+def test_scan_reports_non_negative_inference_latency():
+    client = TestClient(build_app(mode="demo"))
+    response = client.post("/api/v1/scans", files={"image": ("wastewise-sample.png", png(960, 560), "image/png")})
+    assert response.status_code == 200
+    payload = response.json()
+    assert isinstance(payload["inference_ms"], float)
+    assert payload["inference_ms"] >= 0
