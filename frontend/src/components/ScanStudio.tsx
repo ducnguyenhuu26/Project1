@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
-import { ArrowRight, ImagePlus, LoaderCircle, RotateCcw, ScanLine, ShieldCheck, Upload, X } from 'lucide-react';
+import { ArrowRight, Camera, ImagePlus, LoaderCircle, RotateCcw, ScanLine, ShieldCheck, Upload, X } from 'lucide-react';
 import type { Detection, ItemSession, Material, Scan } from '../types';
 import { useReveal } from '../lib/useReveal';
 import { useLanguage } from '../lib/language';
 import { RecommendationWizard } from './RecommendationWizard';
 import { imagePoint, regionFromPoints, type ImagePoint, type Region } from '../lib/region';
 import { quickSamples } from '../content/quickSamples';
+import { RealtimeCameraModal } from './RealtimeCameraModal';
 
 const palette:Record<string,string>={plastic:'#d91e35',paper:'#d5a829',metal:'#389783',glass:'#629cb4',organic:'#5a9470',battery:'#a95d57',textile:'#9878a0',e_waste:'#756a98'};
 const modelName=(version:string)=>version.match(/yolo\d+[a-z]?/i)?.[0]?.toUpperCase()??'YOLO26S';
-type Props={file:File|null;preview:string;scan:Scan|null;scanContextKey:string|null;materials:Material[];supportedIds:string[];busy:boolean;error:string;regionBusy:boolean;regionError:string;onRegion:(box:Region)=>void;onChoose:(file:File)=>void;onAnalyze:()=>void;onDemo:()=>void;onQuickDemo:(id:string)=>void;onCorrect:(d:Detection,id:string)=>void;onExclude:(id:string)=>void;onSelect:(id:string)=>void;selected:string|null;onManual:(id:string)=>void;active:string[];manual:string[];corrections:Record<string,string>;excluded:string[]};
+type Props={file:File|null;preview:string;scan:Scan|null;scanContextKey:string|null;materials:Material[];supportedIds:string[];busy:boolean;error:string;regionBusy:boolean;regionError:string;onRegion:(box:Region)=>void;onChoose:(file:File)=>void;onAnalyze:()=>void;onDemo:()=>void;onQuickDemo:(id:string)=>void;onRealtimeFreeze:(file:File,scan:Scan)=>void;onCorrect:(d:Detection,id:string)=>void;onExclude:(id:string)=>void;onSelect:(id:string)=>void;selected:string|null;onManual:(id:string)=>void;active:string[];manual:string[];corrections:Record<string,string>;excluded:string[]};
 
 export function ScanStudio(p:Props){
   const {t}=useLanguage();
   const section=useReveal<HTMLElement>();const input=useRef<HTMLInputElement>(null);const [showBoxes,setShowBoxes]=useState(true);const[dragging,setDragging]=useState(false);
+  const [realtimeOpen,setRealtimeOpen]=useState(false);
   const [drawMode,setDrawMode]=useState(false);const [draft,setDraft]=useState<{start:ImagePoint;end:ImagePoint}|null>(null);
   const [replay,setReplay]=useState(0);
   const draftRef=useRef<{start:ImagePoint;end:ImagePoint}|null>(null);
@@ -41,7 +43,7 @@ export function ScanStudio(p:Props){
   const selectedCorrection=selectedDetection?p.corrections[selectedDetection.id]:undefined;
   const recommendationSource=selectedDetection?.category_id?(selectedCorrection!==undefined&&selectedCorrection!==selectedDetection.category_id?'corrected':'detected'):'manual';
   const warnings=(p.scan?.warnings??[]).map(w=>p.scan?.mode==='demo'&&/minh họa/i.test(w)?'Ảnh mẫu trình diễn quy trình nhận diện với các khung vật thể minh họa.':w);
-  return <section ref={section} className="section" id="studio" aria-labelledby="studio-title"><div className="wrap">
+  return <><section ref={section} className="section" id="studio" aria-labelledby="studio-title"><div className="wrap">
     <div className="section-head reveal"><div><div className="section-n">02 / INTERACTIVE SCAN EXPERIENCE</div><h2 className="section-title" id="studio-title">SCAN STUDIO</h2></div><p className="section-sub">{t('Tải ảnh để phân tích qua FastAPI hoặc chọn một ảnh mẫu để thử nhanh.','Upload an image for FastAPI analysis, or choose a sample for a quick try.')}</p></div>
     <div className="quick-samples reveal" aria-label={t('Ba tình huống thử nhanh','Three quick demo scenarios')}>
       <div className="quick-samples-intro"><span className="section-n">{t('THỬ NHANH / 03 TÌNH HUỐNG','QUICK TRY / 03 SCENARIOS')}</span><p>{t('Chọn một ảnh để xem API nhận diện và tự kiểm tra từng vật thể.','Choose a photo to see the API detections and inspect each object.')}</p></div>
@@ -53,9 +55,12 @@ export function ScanStudio(p:Props){
     </div>
     <div className="scan-panel reveal" id="scan-panel">
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onChange={e=>{if(e.target.files?.[0])p.onChoose(e.target.files[0]);e.currentTarget.value='';}}/>
+      <div className="upload-column">
       <button className={`upload-box${dragging?' drag':''}`} type="button" onClick={()=>input.current?.click()} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={drop} aria-label={t('Kéo thả ảnh hoặc chọn ảnh để phân loại','Drop or choose an image to classify')}>
         <span className="upload-icon"><ImagePlus size={47} strokeWidth={1.2}/></span><span className="upload-heading">{t('Đưa ảnh vào hệ thống','Add an image')}</span><span className="upload-help">{t('Kéo và thả ảnh vào đây','Drag and drop an image here')}<br/>{t('hoặc chọn từ thiết bị của bạn.','or choose it from your device.')}</span><span className="choose"><Upload size={15}/> &nbsp; {t('Chọn ảnh từ thiết bị','Choose an image')}</span><span className="upload-note">JPG, PNG, WebP · {t('tối đa','up to')} 10 MB<br/>{t('Ảnh được gửi tới máy chủ để phân tích.','Images are sent to the server for analysis.')}</span>
       </button>
+      <button type="button" className="camera-trigger-btn" onClick={()=>setRealtimeOpen(true)}><Camera size={15}/>{t('Quét camera trực tiếp','Live camera scan')}</button>
+      </div>
       <div className={`preview${p.busy?' is-scanning':''}${p.preview?' has-image':''}${p.scan?' has-result':''}${cinematic?' is-cinematic':''}`} id="studio-preview">
         {p.preview?<img key={`photo-${cinematicKey}`} src={p.preview} alt={`${t('Ảnh cần phân loại','Image to classify')}: ${p.file?.name??t('ảnh đã chọn','selected image')}`}/>:<div className="preview-placeholder"><ImagePlus size={29}/><strong>{t('Ảnh sẽ xuất hiện tại đây','Your image will appear here')}</strong><span>{t('CHỜ ẢNH ĐẦU VÀO','WAITING FOR IMAGE')}</span></div>}
         {cinematic&&<div className="cinematic-lock" key={`lock-${cinematicKey}`} aria-hidden="true"><span className="cinematic-reticle"/><span className="cinematic-sweep"/><span className="cinematic-readout">SOICTERRA / OBJECT LOCK</span></div>}
@@ -110,5 +115,5 @@ export function ScanStudio(p:Props){
       <RecommendationWizard key={`${sessionKey}:${selectedCategory}`} categoryId={selectedCategory} detectedCategoryId={detectedCategoryId} source={recommendationSource} session={session} onSessionChange={updateSession}/>
     </div>}
     <div className="studio-tools"><span className="tiny"><ShieldCheck size={13}/> API mode, taxonomy và lớp hỗ trợ được đồng bộ từ FastAPI. Ảnh mẫu trình diễn quy trình qua cùng API.</span><button className="textbtn" onClick={p.onDemo} disabled={p.busy||p.regionBusy}><ScanLine size={13}/> Chạy ảnh mẫu qua API</button></div>
-  </div></section>;
+  </div></section><RealtimeCameraModal open={realtimeOpen} materials={p.materials} palette={palette} onClose={()=>setRealtimeOpen(false)} onFreeze={p.onRealtimeFreeze}/></>;
 }

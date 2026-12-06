@@ -123,26 +123,28 @@ Mở giao diện tại [http://127.0.0.1:5173](http://127.0.0.1:5173). Tài li�
 
 ## Dùng checkpoint YOLO thật
 
-Checkpoint không được lưu trong Git. Với gói model `wastewise_yolo26s_v7_50ep`, giải nén `best.pt` và `model_manifest.json` rồi cài bằng helper để xác minh SHA-256, taxonomy và class order trước khi đưa model vào API:
+Checkpoint không được lưu trong Git. Model đang dùng là `wastewise_yolo26s_v8_fresh_2t4` (best epoch 108, validation mAP50–95 60,66%). Cài `best.pt` cùng `model_manifest.json` bằng helper để xác minh SHA-256, taxonomy và class order trước khi đưa model vào API. Bản Kaggle ZIP chỉ có checkpoint và `results.csv`; manifest đã được tạo và kiểm tra tại `ml/model_artifacts/wastewise_yolo26s_v8_fresh_2t4/model_manifest.json` trong Git. Gói `outputs/wastewise_yolo26s_v8_fresh_2t4_deploy.zip` chứa `best.pt`, manifest, kết quả train và checksum để chuyển lên máy chủ. Khi chuyển máy chủ, chuyển cả `best.pt` và manifest:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\install_model.py `
-  --checkpoint C:\path\to\wastewise_yolo26s_v7_50ep\weights\best.pt `
-  --manifest C:\path\to\wastewise_yolo26s_v7_50ep\model_manifest.json
+  --checkpoint C:\path\to\wastewise_yolo26s_v8_fresh_2t4\best.pt `
+  --manifest C:\path\to\wastewise_yolo26s_v8_fresh_2t4\model_manifest.json
 ```
 
 Helper cài model theo phiên bản trong `weights/models/` và không ghi đè model đã có. Cấu hình `.env` theo đường dẫn được lệnh in ra:
 
 ```dotenv
 DETECTOR_MODE=real
-MODEL_PATH=weights/models/wastewise_yolo26s_v7_50ep/best.pt
+MODEL_PATH=weights/models/wastewise_yolo26s_v8_fresh_2t4/best.pt
 INFERENCE_DEVICE=cpu
 CONFIDENCE=0.25
 MAX_CONCURRENT_INFERENCES=2
 ALLOW_LEGACY_MODEL_MANIFEST=false
 ```
 
-Model v7 nhận diện sáu nhóm: nhựa, giấy, kim loại, thủy tinh, hữu cơ và vải. Khởi động lại API sau khi đổi cấu hình. API báo trạng thái model và các lớp đang hỗ trợ tại `/api/v1/health`; khi thiếu hoặc sai checkpoint, phần nhận diện trả lỗi thay vì âm thầm chạy demo. Chế độ `real` yêu cầu manifest hợp lệ cạnh checkpoint, có SHA-256 khớp file, taxonomy và class map khớp checkpoint. Chỉ đặt `ALLOW_LEGACY_MODEL_MANIFEST=true` cho checkpoint cũ đã được rà soát thủ công. `MAX_CONCURRENT_INFERENCES` giới hạn chung scan và khoanh vùng trong mỗi worker; giới hạn chat là 10 request/phút/client và refresh tin là 1 request/phút/client. Đây là giới hạn trong bộ nhớ từng worker; khi chạy nhiều worker, cần đặt proxy/gateway chung để áp dụng hạn mức toàn dịch vụ. Không tin `X-Forwarded-For` nếu chưa cấu hình proxy tin cậy. Manifest hiện ghi `test_evaluated: false`, nên các chỉ số đi kèm là trên validation, chưa phải đánh giá cuối trên test.
+Model v8 nhận diện sáu nhóm: nhựa, giấy, kim loại, thủy tinh, hữu cơ và vải. Khởi động lại API sau khi đổi cấu hình. API báo trạng thái model và các lớp đang hỗ trợ tại `/api/v1/health`; khi thiếu hoặc sai checkpoint, phần nhận diện trả lỗi thay vì âm thầm chạy demo. Chế độ `real` yêu cầu manifest hợp lệ cạnh checkpoint, có SHA-256 khớp file, taxonomy và class map khớp checkpoint. Chỉ đặt `ALLOW_LEGACY_MODEL_MANIFEST=true` cho checkpoint cũ đã được rà soát thủ công. `MAX_CONCURRENT_INFERENCES` giới hạn chung scan và khoanh vùng trong mỗi worker; giới hạn chat là 10 request/phút/client và refresh tin là 1 request/phút/client. Đây là giới hạn trong bộ nhớ từng worker; khi chạy nhiều worker, cần đặt proxy/gateway chung để áp dụng hạn mức toàn dịch vụ. Không tin `X-Forwarded-For` nếu chưa cấu hình proxy tin cậy. Manifest hiện ghi `test_evaluated: false`, nên các chỉ số đi kèm là trên validation, chưa phải đánh giá cuối trên test.
+
+Trong Scan Studio, nút **Quét camera trực tiếp** gửi từng khung hình qua API nhận diện và hiển thị khung vật thể. Nút **Chốt khung hình** đưa ảnh cùng kết quả sang phần hướng dẫn hiện có. Camera cần được trình duyệt cấp quyền; sau khi đóng cửa sổ camera, luồng hình được dừng.
 
 Để dùng GPU CUDA, cài PyTorch phù hợp với máy theo hướng dẫn chính thức của PyTorch, rồi đặt `INFERENCE_DEVICE=0`. Cấu hình GPU phụ thuộc phiên bản CUDA và driver trên máy.
 

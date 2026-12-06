@@ -2,6 +2,7 @@
 from io import BytesIO
 import math
 import os
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -50,6 +51,7 @@ class ScanResponse(BaseModel):
     supported_category_ids: list[str]
     image_width: int
     image_height: int
+    inference_ms: float | None = None
     detections: list[DetectionResponse]
     summary: list[SummaryResponse]
     advice: list[dict]
@@ -146,9 +148,10 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
             if detection.confidence is not None and (not math.isfinite(detection.confidence) or not 0 <= detection.confidence <= 1):
                 raise HTTPException(502, detail={"code": "INVALID_DETECTION", "message": "Detector confidence must be between 0 and 1"})
 
-    def scan_response(picture: Image.Image, detections, warnings: list[str]) -> dict:
+    def scan_response(picture: Image.Image, detections, warnings: list[str], inference_ms: float | None = None) -> dict:
         summary = summarize(detections)
         return {"mode": provider.mode, "model_version": provider.model_version,
+                "inference_ms": inference_ms,
                 "image_width": picture.width, "image_height": picture.height,
                 "detections": [d.as_dict() for d in detections], "summary": summary,
                 "advice": [MATERIALS[row["advice_id"]] for row in summary if row.get("advice_id") in MATERIALS],
@@ -163,13 +166,15 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
         try:
             picture = await read_picture(image)
             try:
+                started_at = time.perf_counter()
                 detections = await run_in_threadpool(provider.predict, picture, image.filename or "")
+                inference_ms = round((time.perf_counter() - started_at) * 1000, 2)
             except ModelNotReady as exc:
                 raise HTTPException(503, detail={"code": "MODEL_NOT_READY", "message": str(exc)})
             validate_detections(detections, picture.width, picture.height)
             warnings = (["MINH HỌA: đây không phải kết quả do mô hình cung cấp. Ảnh mẫu chỉ có khung ví dụ"] if provider.mode == "demo"
                         else ["Không phát hiện được vật thể không có nghĩa là ảnh không chứa vật liệu đó, xin vui lòng khoanh vùng vật thể chưa được phát hiện. Nếu vẫn không được phát hiện, vui lòng tra cứu thủ công"] if not detections else [])
-            return scan_response(picture, detections, warnings)
+            return scan_response(picture, detections, warnings, inference_ms)
         finally:
             guards.inference.release()
 

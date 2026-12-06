@@ -24,6 +24,7 @@ def test_demo_sample_and_arbitrary_image():
     assert sample.status_code == 200
     result = sample.json()
     assert result["mode"] == "demo" and len(result["detections"]) == 3
+    assert isinstance(result["inference_ms"], float) and result["inference_ms"] >= 0
     assert all(row["confidence"] is None and row["origin"] == "illustration" for row in result["detections"])
     arbitrary = client.post("/api/v1/scans", files={"image": ("photo.png", png(), "image/png")})
     assert arbitrary.status_code == 200 and arbitrary.json()["detections"] == []

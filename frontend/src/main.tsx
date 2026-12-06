@@ -67,6 +67,17 @@ function App(){
     finally{window.clearTimeout(timeout);if(version===requestVersion.current){setBusy(false);requestRef.current=null;}}
   }
   function analyze(){if(file&&!busy)void analyzeFile(file);}
+  function applyRealtimeFreeze(target:File,result:Scan){
+    requestVersion.current++;regionRequestVersion.current++;
+    requestRef.current?.abort();requestRef.current=null;regionRequestRef.current?.abort();regionRequestRef.current=null;
+    setBusy(false);setRegionBusy(false);setError('');setRegionError('');
+    setFile(target);setScan(result);setManual([]);setExcluded([]);setCorrections({});
+    setSelected(result.detections[0]?.id??'manual');
+    const id=crypto.randomUUID();setScanId(id);
+    const detected=result.detections.map(d=>d.category_id).filter((value):value is string=>!!value);
+    const next=[{id,when:new Date().toLocaleString('vi-VN'),detected,final:detected,corrected:false},...history].slice(0,12);
+    setHistory(next);saveHistory(next);
+  }
   async function analyzeRegion(box:Region){
     if(!file||!scan||regionBusy||regionRequestRef.current&&!regionRequestRef.current.signal.aborted)return;
     const regionVersion=++regionRequestVersion.current;const controller=new AbortController();regionRequestRef.current=controller;
@@ -103,7 +114,7 @@ function App(){
   return <><SiteHeader/><main id="main-content">
     <Hero onSample={()=>void runQuickDemo()} supportedCount={supportedIds.length}/>
     <StorySection/><MissionSection/>
-    <ScanStudio file={file} preview={preview} scan={scan} scanContextKey={scanId} materials={materials} supportedIds={supportedIds} busy={busy} error={error} regionBusy={regionBusy} regionError={regionError} onRegion={analyzeRegion} onChoose={choose} onAnalyze={analyze} onDemo={()=>void runQuickDemo()} onQuickDemo={id=>void runQuickDemo(id)} onCorrect={correctObject} onExclude={excludeObject} onSelect={setSelected} selected={selected} onManual={toggleManual} active={active} manual={manual} corrections={corrections} excluded={excluded}/>
+    <ScanStudio file={file} preview={preview} scan={scan} scanContextKey={scanId} materials={materials} supportedIds={supportedIds} busy={busy} error={error} regionBusy={regionBusy} regionError={regionError} onRegion={analyzeRegion} onChoose={choose} onAnalyze={analyze} onDemo={()=>void runQuickDemo()} onQuickDemo={id=>void runQuickDemo(id)} onRealtimeFreeze={applyRealtimeFreeze} onCorrect={correctObject} onExclude={excludeObject} onSelect={setSelected} selected={selected} onManual={toggleManual} active={active} manual={manual} corrections={corrections} excluded={excluded}/>
     {libraryError&&<p className="connection-notice" role="status">{t('Không tải được thư viện kiến thức từ API. Hãy kiểm tra kết nối để tra cứu.','Could not load the knowledge library from the API. Check your connection to browse it.')}</p>}
     <TechnologySection health={healthError?null:health} scan={scan} supportedIds={supportedIds}/>
     <KnowledgeSections knowledge={knowledge} supportedIds={supportedIds}/><TeamSection/><ClosingSection/>
