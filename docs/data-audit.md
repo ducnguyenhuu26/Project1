@@ -1,7 +1,15 @@
-# Kiểm toán SWiM3 local (12/11/2026)
+# Dữ liệu multiclass_final_v8
 
-`audit_dataset.py` đã quét 6.363 ảnh gốc: train 4.992, valid 943, test 428. Đếm nhãn đầy đủ 3 lớp nhưng phát hiện **704 họ ảnh** (`_aug*`/Roboflow) đi qua nhiều split và **8 hash ảnh** trùng byte qua split. Bộ gốc có 348 dòng bị cờ theo điều kiện biên chính xác tuyệt đối; khi cho phép sai số ghi số 1e-6, còn **62 dòng** vượt biên rõ hơn. README dataset nói 6.429 ảnh, khác 6.363 ảnh thực có trong split local.
+Dataset v8 gồm **18.332 ảnh** và sáu lớp theo thứ tự: `plastic`, `paper`, `metal`, `glass`, `organic`, `textile`.
 
-`prepare_clean_split.py` tạo bản dẫn xuất với seed 42 bằng cách nhóm ảnh cùng stem gốc, cùng SHA-256 và dHash cách nhau tối đa 2 bit trước khi chia 80/10/10 theo **nhóm**. Ảnh validation/test chỉ giữ một đại diện mỗi nhóm; ảnh train giữ các biến thể augmentation. Script không sửa hoặc xóa ảnh/nhãn gốc; 243 box trong các ảnh được giữ đã được clip vào `[0,1]`. Bản sạch hiện tại có **5.131 train, 368 validation, 381 test**; 483 biến thể ở validation/test được loại khỏi bản dẫn xuất. Kiểm toán lại: **0 lỗi, 0 overlap family/SHA/dHash và 0 cặp gần dHash (khoảng cách ≤2) qua split**. Bản sạch cũ được lưu tạm ở `outputs/swim3_clean_previous`.
+| Split | Ảnh | Vai trò |
+| --- | ---: | --- |
+| Train | 14.818 | Học trọng số |
+| Validation | 1.745 | Chọn checkpoint, so model |
+| Test | 1.769 | Giữ riêng cho đánh giá cuối |
 
-Đã kiểm tra `swim3_train.zip` thật do Windows tạo: 12.729 ZIP entries, trong đó có 3 directory entries tường minh; giải nén được 4.992/943/428 cặp ảnh/nhãn train/valid/test. Trước khi nhóm ảnh gần, kiểm toán tìm 10 cặp dHash gần qua split; đã xem cả 10 cặp, gồm ảnh cùng cảnh và vật khác trên nền giống nhau. Ngưỡng dHash có thể gộp ảnh khác nhau chụp cùng phông; vẫn cần kiểm tra trực quan mẫu nhãn và đánh giá riêng trên ảnh Việt Nam. Không có phép băm nào bảo đảm loại hết mọi rò rỉ ngữ nghĩa.
+v8 kế thừa v7 và thêm **1.477 ảnh đã rà soát** từ `trash_detection_hf_cc_by_4` vào train. Validation và test không đổi so với v7; so sánh local xác nhận toàn bộ 3.490 file ảnh/nhãn validation giống hệt theo đường dẫn và SHA-256.
+
+`datasets/multiclass_final_v8/audit_report.json` ghi: mọi ảnh giải mã được; có nhãn tương ứng; box YOLO hợp lệ; hash ảnh khớp manifest; không có ảnh trùng chính xác hoặc rò rỉ nhóm nguồn giữa các split theo quy tắc kiểm toán đã chạy. Báo cáo cũng có ứng viên gần trùng từ sàng lọc dHash; đó là danh sách cần hiểu theo quy trình rà soát, không phải bằng chứng tự động rằng mọi cặp đều trùng.
+
+Nguồn chi tiết, ảnh bị loại và hash từng ảnh nằm trong `datasets/multiclass_final_v8/dataset_manifest.json`. `datasets/` không lưu trong Git; phải chuyển dataset riêng khi cần tái lập train. Chỉ số validation ở [training](training.md) chưa thay thế kiểm tra test hoặc đánh giá ngoài miền dữ liệu.

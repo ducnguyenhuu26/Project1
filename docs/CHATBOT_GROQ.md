@@ -1,17 +1,14 @@
-# Cấu hình chatbot Groq
+# Chatbot Groq
 
-Chatbot gọi Groq từ FastAPI. Trình duyệt chỉ gọi `/api/v1/chat`; API key chỉ được lưu ở backend.
+Frontend chỉ gọi `POST /api/v1/chat` của FastAPI. Key Groq nằm trên **backend**, không đưa vào biến `VITE_`, frontend hoặc Git.
 
-1. Tạo API key tại [Groq Console](https://console.groq.com/keys).
-2. Thêm vào `.env` ở thư mục gốc (không commit file này):
+Trong `.env` của backend:
 
-   ```env
-   GROQ_API_KEY=your-key
-   GROQ_MODEL=openai/gpt-oss-20b
-   ```
+```dotenv
+GROQ_API_KEY=your-key
+GROQ_MODEL=openai/gpt-oss-20b
+```
 
-3. Khởi động lại backend. Khi có key, mọi câu hỏi đều được gửi tới Groq; KB chỉ là ngữ cảnh bổ sung khi có mục phù hợp. Nếu không có KB khớp, mô hình vẫn trả lời bằng hướng dẫn chung an toàn. Khi thiếu key hoặc Groq lỗi/hết hạn mức, endpoint mới dùng câu trả lời dự phòng từ KB.
+Khởi động lại API sau khi đổi cấu hình. Backend gửi câu hỏi, tối đa tám lượt hội thoại gần nhất và đoạn KB phù hợp nếu có; ảnh quét không được gửi qua endpoint chat. Khi thiếu key, provider lỗi hoặc vượt hạn mức, API trả lời từ KB dự phòng. Một số câu hỏi an toàn được xử lý trực tiếp bằng hướng dẫn cố định ở backend.
 
-Backend gửi câu hỏi, tối đa 8 lượt chat gần nhất và đoạn KB phù hợp nếu tìm được. Nó không gửi ảnh. Mô hình có thể đưa hướng dẫn xử lý phổ thông khi KB không có mục khớp, nhưng không được bịa địa chỉ thu gom, chương trình đang hoạt động, quy định địa phương hoặc cam kết an toàn. Giao diện phân biệt `Groq AI · tham khảo KB`, `Groq AI · kiến thức chung` và `KB dự phòng`.
-
-Model production đang dùng là `openai/gpt-oss-20b`. Gói miễn phí có giới hạn theo tài khoản/model; vượt giới hạn sẽ trả lỗi rate limit và chatbot quay về KB. Không gửi dữ liệu cá nhân hoặc thông tin nhạy cảm qua chatbot. Xem [model hiện có](https://console.groq.com/docs/models), [giới hạn API](https://console.groq.com/docs/rate-limits) và [chính sách dữ liệu](https://console.groq.com/docs/your-data).
+Chatbot có thể đưa thông tin tham khảo; không coi câu trả lời là xác nhận về điểm thu gom, quy định hoặc khả năng tiếp nhận tại địa phương. Không nhập dữ liệu cá nhân nhạy cảm. Trạng thái cấu hình có thể xem tại `GET /api/v1/chat/status`.
