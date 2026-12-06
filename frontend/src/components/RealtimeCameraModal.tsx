@@ -31,6 +31,7 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
 
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [cameraReady, setCameraReady] = useState(false);
+  const [pageVisible, setPageVisible] = useState(!document.hidden);
   const [cameraErrorCode, setCameraErrorCode] = useState<CameraErrorCode>('');
   const [paused, setPaused] = useState(false);
 
@@ -47,6 +48,14 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const updateVisibility = () => setPageVisible(!document.hidden);
+    document.addEventListener('visibilitychange', updateVisibility);
+    updateVisibility();
+    return () => document.removeEventListener('visibilitychange', updateVisibility);
   }, [open]);
 
   // 1. Khởi tạo & dọn dẹp luồng Camera khi mở/đóng modal hoặc đổi camera trước/sau
@@ -110,7 +119,7 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
 
   // 2. Vòng lặp Request-Paced Loop: xong frame trước mới gửi frame sau
   useEffect(() => {
-    if (!open || !cameraReady || paused) return;
+    if (!open || !cameraReady || paused || !pageVisible) return;
 
     let cancelled = false;
     let timerId: number | null = null;
@@ -205,7 +214,7 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
       if (timerId !== null) window.clearTimeout(timerId);
       activeController?.abort();
     };
-  }, [open, cameraReady, paused]);
+  }, [open, cameraReady, paused, pageVisible]);
 
   if (!open) return null;
 
@@ -342,6 +351,7 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
         )}
 
         {liveError && <p className="realtime-error" role="alert">{liveError}</p>}
+        <p className="camera-privacy-note">{t('Khung hình camera được gửi tới API để nhận diện. Đóng cửa sổ này để dừng camera.','Camera frames are sent to the detection API. Close this window to stop the camera.')}</p>
 
         <div className="camera-actions">
           <div className="realtime-left-controls">

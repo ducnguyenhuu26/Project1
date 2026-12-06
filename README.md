@@ -125,6 +125,8 @@ Mở giao diện tại [http://127.0.0.1:5173](http://127.0.0.1:5173). Tài li�
 
 Checkpoint không được lưu trong Git. Model đang dùng là `wastewise_yolo26s_v8_fresh_2t4` (best epoch 108, validation mAP50–95 60,66%). Cài `best.pt` cùng `model_manifest.json` bằng helper để xác minh SHA-256, taxonomy và class order trước khi đưa model vào API. Bản Kaggle ZIP chỉ có checkpoint và `results.csv`; manifest đã được tạo và kiểm tra tại `ml/model_artifacts/wastewise_yolo26s_v8_fresh_2t4/model_manifest.json` trong Git. Gói `outputs/wastewise_yolo26s_v8_fresh_2t4_deploy.zip` chứa `best.pt`, manifest, kết quả train và checksum để chuyển lên máy chủ. Khi chuyển máy chủ, chuyển cả `best.pt` và manifest:
 
+Notebook của lần train cuối là `ml/notebooks/wastewise_final_kaggle_v8_fresh_2t4.ipynb`.
+
 ```powershell
 .\.venv\Scripts\python.exe scripts\install_model.py `
   --checkpoint C:\path\to\wastewise_yolo26s_v8_fresh_2t4\best.pt `
