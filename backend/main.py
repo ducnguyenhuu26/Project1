@@ -1,4 +1,5 @@
 """WasteWise VN HTTP API."""
+import inspect
 from io import BytesIO
 import math
 import os
@@ -20,6 +21,9 @@ from .chat import chat_status, grounded_chat
 from .admission import RequestGuards, client_key
 
 load_dotenv()
+
+MIN_CONFIDENCE = 0.05
+MAX_CONFIDENCE = 0.95
 
 
 class DetectionResponse(BaseModel):
@@ -52,6 +56,7 @@ class ScanResponse(BaseModel):
     image_width: int
     image_height: int
     inference_ms: float | None = None
+    confidence_threshold: float | None = None
     detections: list[DetectionResponse]
     summary: list[SummaryResponse]
     advice: list[dict]
@@ -85,6 +90,16 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
             raise HTTPException(503, detail={"code": "INFERENCE_BUSY", "message": "Máy chủ đang xử lý đủ số ảnh; vui lòng thử lại sau."},
                                 headers={"Retry-After": "2"})
 
+    def supported_categories() -> list[str]:
+        return getattr(
+            provider,
+            "supported_category_ids",
+            [item["id"] for item in TAXONOMY["categories"] if item["detection_supported"]],
+        )
+
+    def resolve_confidence(conf: float | None) -> float | None:
+        return conf if conf is not None else getattr(provider, "confidence", None)
+
     @app.get("/api/v1/health")
     def health():
         model_status = "ready" if provider.mode == "demo" else (
@@ -93,8 +108,8 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
         return {"status": "ok", "mode": provider.mode,
                 "model_status": model_status,
                 "model_version": provider.model_version,
-                "supported_category_ids": getattr(provider, "supported_category_ids",
-                    [item["id"] for item in TAXONOMY["categories"] if item["detection_supported"]])}
+                "default_confidence": getattr(provider, "confidence", None),
+                "supported_category_ids": supported_categories()}
 
     @app.get("/api/v1/ready")
     def ready():
@@ -148,40 +163,59 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
             if detection.confidence is not None and (not math.isfinite(detection.confidence) or not 0 <= detection.confidence <= 1):
                 raise HTTPException(502, detail={"code": "INVALID_DETECTION", "message": "Detector confidence must be between 0 and 1"})
 
-    def scan_response(picture: Image.Image, detections, warnings: list[str], inference_ms: float | None = None) -> dict:
+    def parse_confidence(value: float | None) -> float | None:
+        if value is None:
+            return None
+        if not math.isfinite(value) or not (MIN_CONFIDENCE <= value <= MAX_CONFIDENCE):
+            raise HTTPException(
+                422,
+                detail=f"Ngưỡng confidence phải nằm trong khoảng {MIN_CONFIDENCE} đến {MAX_CONFIDENCE}",
+            )
+        return round(float(value), 4)
+
+    def run_predict(picture: Image.Image, filename: str, confidence: float | None):
+        params = inspect.signature(provider.predict).parameters
+        if "confidence" in params or any(param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()):
+            return provider.predict(picture, filename, confidence=confidence)
+        return provider.predict(picture, filename)
+
+    def scan_response(picture: Image.Image, detections, warnings: list[str], inference_ms: float | None = None,
+                      confidence_threshold: float | None = None) -> dict:
         summary = summarize(detections)
         return {"mode": provider.mode, "model_version": provider.model_version,
                 "inference_ms": inference_ms,
+                "confidence_threshold": confidence_threshold,
                 "image_width": picture.width, "image_height": picture.height,
                 "detections": [d.as_dict() for d in detections], "summary": summary,
                 "advice": [MATERIALS[row["advice_id"]] for row in summary if row.get("advice_id") in MATERIALS],
                 "taxonomy_version": TAXONOMY["version"],
-                "supported_category_ids": getattr(provider, "supported_category_ids",
-                                                   [item["id"] for item in TAXONOMY["categories"] if item["detection_supported"]]),
+                "supported_category_ids": supported_categories(),
                 "warnings": warnings}
 
     @app.post("/api/v1/scans", response_model=ScanResponse)
-    async def scan(request: Request, image: UploadFile = File(...)):
+    async def scan(request: Request, image: UploadFile = File(...), confidence: float | None = Form(default=None)):
+        conf = parse_confidence(confidence)
         acquire_inference()
         try:
             picture = await read_picture(image)
             try:
                 started_at = time.perf_counter()
-                detections = await run_in_threadpool(provider.predict, picture, image.filename or "")
+                detections = await run_in_threadpool(run_predict, picture, image.filename or "", conf)
                 inference_ms = round((time.perf_counter() - started_at) * 1000, 2)
             except ModelNotReady as exc:
                 raise HTTPException(503, detail={"code": "MODEL_NOT_READY", "message": str(exc)})
             validate_detections(detections, picture.width, picture.height)
             warnings = (["MINH HỌA: đây không phải kết quả do mô hình cung cấp. Ảnh mẫu chỉ có khung ví dụ"] if provider.mode == "demo"
                         else ["Không phát hiện được vật thể không có nghĩa là ảnh không chứa vật liệu đó, xin vui lòng khoanh vùng vật thể chưa được phát hiện. Nếu vẫn không được phát hiện, vui lòng tra cứu thủ công"] if not detections else [])
-            return scan_response(picture, detections, warnings, inference_ms)
+            return scan_response(picture, detections, warnings, inference_ms, resolve_confidence(conf))
         finally:
             guards.inference.release()
 
     @app.post("/api/v1/scans/region", response_model=ScanResponse)
     async def scan_region(request: Request, image: UploadFile = File(...), x1: float = Form(...), y1: float = Form(...),
-                          x2: float = Form(...), y2: float = Form(...)):
+                          x2: float = Form(...), y2: float = Form(...), confidence: float | None = Form(default=None)):
         """Run the current detector on an explicit region; boxes return in full-image coordinates."""
+        conf = parse_confidence(confidence)
         acquire_inference()
         try:
             picture = await read_picture(image)
@@ -192,18 +226,21 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
             left, top, right, bottom = math.floor(x1), math.floor(y1), math.ceil(x2), math.ceil(y2)
             if right - left < 16 or bottom - top < 16:
                 raise HTTPException(422, detail="Vùng khoanh phải rộng và cao ít nhất 16 pixel")
+            effective_conf = resolve_confidence(conf)
             if provider.mode == "demo":
-                return scan_response(picture, [], ["Chế độ demo không chạy YOLO lần hai; vùng khoanh cần được xác nhận thủ công trong KB."])
+                return scan_response(picture, [], ["Chế độ demo không chạy YOLO lần hai; vùng khoanh cần được xác nhận thủ công trong KB."],
+                                     confidence_threshold=effective_conf)
             crop = picture.crop((left, top, right, bottom))
             try:
-                detections = await run_in_threadpool(provider.predict, crop, image.filename or "")
+                detections = await run_in_threadpool(run_predict, crop, image.filename or "", conf)
             except ModelNotReady as exc:
                 raise HTTPException(503, detail={"code": "MODEL_NOT_READY", "message": str(exc)})
             validate_detections(detections, crop.width, crop.height)
             for detection in detections:
                 detection.bbox_xyxy = [detection.bbox_xyxy[0] + left, detection.bbox_xyxy[1] + top,
                                        detection.bbox_xyxy[2] + left, detection.bbox_xyxy[3] + top]
-            return scan_response(picture, detections, [] if detections else ["Mô hình vẫn chưa thể nhận diện được vật thể. Vui lòng tra cứu trong danh sách đề mục để được hỗ trợ"])
+            return scan_response(picture, detections, [] if detections else ["Mô hình vẫn chưa thể nhận diện được vật thể. Vui lòng tra cứu trong danh sách đề mục để được hỗ trợ"],
+                                 confidence_threshold=effective_conf)
         finally:
             guards.inference.release()
 

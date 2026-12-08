@@ -6,11 +6,20 @@ import { useLanguage } from '../lib/language';
 import { RecommendationWizard } from './RecommendationWizard';
 import { imagePoint, regionFromPoints, type ImagePoint, type Region } from '../lib/region';
 import { quickSamples } from '../content/quickSamples';
+import {
+  CONFIDENCE_PRESETS,
+  CONFIDENCE_STEP,
+  DEFAULT_CONFIDENCE,
+  isPresetActive,
+  MAX_CONFIDENCE,
+  MIN_CONFIDENCE,
+  passesConfidence,
+} from '../lib/confidence';
 import { RealtimeCameraModal } from './RealtimeCameraModal';
 
 const palette:Record<string,string>={plastic:'#d91e35',paper:'#d5a829',metal:'#389783',glass:'#629cb4',organic:'#5a9470',battery:'#a95d57',textile:'#9878a0',e_waste:'#756a98'};
 const modelName=(version:string)=>version.match(/yolo\d+[a-z]?/i)?.[0]?.toUpperCase()??'YOLO26S';
-type Props={file:File|null;preview:string;scan:Scan|null;scanContextKey:string|null;materials:Material[];supportedIds:string[];busy:boolean;error:string;regionBusy:boolean;regionError:string;onRegion:(box:Region)=>void;onChoose:(file:File)=>void;onAnalyze:()=>void;onDemo:()=>void;onQuickDemo:(id:string)=>void;onRealtimeFreeze:(file:File,scan:Scan)=>void;onCorrect:(d:Detection,id:string)=>void;onExclude:(id:string)=>void;onSelect:(id:string)=>void;selected:string|null;onManual:(id:string)=>void;active:string[];manual:string[];corrections:Record<string,string>;excluded:string[]};
+type Props={file:File|null;preview:string;scan:Scan|null;scanContextKey:string|null;materials:Material[];supportedIds:string[];busy:boolean;error:string;regionBusy:boolean;regionError:string;confidence?:number;onConfidenceChange?:(value:number)=>void;onRegion:(box:Region)=>void;onChoose:(file:File)=>void;onAnalyze:()=>void;onDemo:()=>void;onQuickDemo:(id:string)=>void;onRealtimeFreeze:(file:File,scan:Scan)=>void;onCorrect:(d:Detection,id:string)=>void;onExclude:(id:string)=>void;onSelect:(id:string)=>void;selected:string|null;onManual:(id:string)=>void;active:string[];manual:string[];corrections:Record<string,string>;excluded:string[]};
 
 export function ScanStudio(p:Props){
   const {t}=useLanguage();
@@ -34,7 +43,10 @@ export function ScanStudio(p:Props){
   function pointerDown(e:PointerEvent<SVGSVGElement>){if(!drawMode||p.regionBusy)return;const start=point(e);if(!start)return;e.preventDefault();e.currentTarget.setPointerCapture?.(e.pointerId);draftRef.current={start,end:start};setDraft(draftRef.current);setDrawError('');}
   function pointerMove(e:PointerEvent<SVGSVGElement>){if(!draftRef.current)return;const end=point(e,true);if(!end)return;draftRef.current={...draftRef.current,end};setDraft(draftRef.current);}
   function pointerUp(e:PointerEvent<SVGSVGElement>){if(!draftRef.current)return;const end=point(e,true)??draftRef.current.end;const box=regionFromPoints(draftRef.current.start,end);draftRef.current=null;setDraft(null);e.currentTarget.releasePointerCapture?.(e.pointerId);if(box[2]-box[0]<16||box[3]-box[1]<16){setDrawError('Vùng khoanh quá nhỏ; hãy kéo rộng ít nhất 16 pixel mỗi chiều.');return;}setDrawMode(false);p.onRegion(box);}
-  const presentDetections=p.scan?.detections.filter(d=>!p.excluded.includes(d.id))??[];
+  const confidence=p.confidence??DEFAULT_CONFIDENCE;
+  const presentDetections=p.scan?.detections.filter(d=>!p.excluded.includes(d.id)&&passesConfidence(d,confidence))??[];
+  const hiddenByConfidence=p.scan?.detections.filter(d=>!p.excluded.includes(d.id)&&!passesConfidence(d,confidence)).length??0;
+  const needsRescanLower=!!p.scan&&p.scan.mode==='real'&&p.scan.confidence_threshold!=null&&confidence<p.scan.confidence_threshold-0.001;
   const cinematic=!!p.scan&&!!p.preview&&presentDetections.length>0&&!drawMode&&showBoxes;
   const cinematicKey=`${p.scanContextKey??p.file?.name??'scan'}-${replay}`;
   const selectedDetection=presentDetections.find(d=>d.id===p.selected);
@@ -105,6 +117,18 @@ export function ScanStudio(p:Props){
           {p.selected==='manual'&&<button className="choose guidance-jump" type="button" aria-controls="studio-guidance" onClick={()=>document.getElementById('studio-guidance')?.scrollIntoView({behavior:'smooth',block:'start'})}>Mở tra cứu KB <ArrowRight size={15}/></button>}
         </>}
         {p.error&&<div className="feedback error-feedback" role="alert"><b>KHÔNG THỂ PHÂN TÍCH</b><br/>{p.error}</div>}
+        <div className="confidence-control">
+          <div className="confidence-head">
+            <label htmlFor="studio-confidence-slider">{t('NGƯỠNG ĐỘ TIN CẬY (CONFIDENCE)','CONFIDENCE THRESHOLD')}</label>
+            <span className="confidence-value">{Math.round(confidence*100)}%</span>
+          </div>
+          <input id="studio-confidence-slider" className="confidence-range" type="range" min={MIN_CONFIDENCE} max={MAX_CONFIDENCE} step={CONFIDENCE_STEP} value={confidence} aria-label={t('Ngưỡng độ tin cậy AI','AI confidence threshold')} onChange={e=>p.onConfidenceChange?.(Number(e.target.value))}/>
+          <div className="confidence-presets">
+            {CONFIDENCE_PRESETS.map(preset=><button key={preset.value} type="button" className={`confidence-preset${isPresetActive(confidence,preset.value)?' active':''}`} onClick={()=>p.onConfidenceChange?.(preset.value)}>{t(preset.vi,preset.en)}</button>)}
+          </div>
+          {needsRescanLower&&<p className="confidence-hint">{t(`Ngưỡng mới (${Math.round(confidence*100)}%) thấp hơn lần quét vừa rồi (${Math.round(p.scan!.confidence_threshold!*100)}%). Bấm "Phân tích ảnh" để quét lại đầy đủ hơn.`,`Threshold (${Math.round(confidence*100)}%) is lower than the last scan (${Math.round(p.scan!.confidence_threshold!*100)}%). Click Analyze to rescan.`)}</p>}
+          {!needsRescanLower&&hiddenByConfidence>0&&<p className="confidence-hint">{t(`Đang ẩn ${hiddenByConfidence} vật thể có độ tin cậy dưới ${Math.round(confidence*100)}%.`,`Hiding ${hiddenByConfidence} object(s) below ${Math.round(confidence*100)}%.`)}</p>}
+        </div>
         <button className="choose" disabled={!p.file||p.busy} onClick={p.onAnalyze}>{p.busy?<><LoaderCircle size={15} className="spin"/> Đang gửi ảnh…</>:<><ScanLine size={15}/> Phân tích ảnh <ArrowRight size={15}/></>}</button>
         {p.scan&&<div className="studio-tools-inline">{presentDetections.length>0&&<button className="textbtn" onClick={()=>{setShowBoxes(true);setDrawMode(false);setReplay(value=>value+1);document.getElementById('studio-preview')?.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth',block:'start'});}}><ScanLine size={13}/>{t('Xem lại màn quét','Replay the scan')}</button>}<button className="textbtn" onClick={()=>setShowBoxes(v=>!v)}>{showBoxes?'Ẩn khung nhận diện':'Hiện khung nhận diện'}</button><button className="textbtn" onClick={()=>input.current?.click()}><RotateCcw size={13}/> Đổi ảnh</button></div>}
       </div>
@@ -115,5 +139,5 @@ export function ScanStudio(p:Props){
       <RecommendationWizard key={`${sessionKey}:${selectedCategory}`} categoryId={selectedCategory} detectedCategoryId={detectedCategoryId} source={recommendationSource} session={session} onSessionChange={updateSession}/>
     </div>}
     <div className="studio-tools"><span className="tiny"><ShieldCheck size={13}/> API mode, taxonomy và lớp hỗ trợ được đồng bộ từ FastAPI. Ảnh mẫu trình diễn quy trình qua cùng API.</span><button className="textbtn" onClick={p.onDemo} disabled={p.busy||p.regionBusy}><ScanLine size={13}/> Chạy ảnh mẫu qua API</button></div>
-  </div></section><RealtimeCameraModal open={realtimeOpen} materials={p.materials} palette={palette} onClose={()=>setRealtimeOpen(false)} onFreeze={p.onRealtimeFreeze}/></>;
+  </div></section><RealtimeCameraModal open={realtimeOpen} materials={p.materials} palette={palette} confidence={confidence} onConfidenceChange={p.onConfidenceChange} onClose={()=>setRealtimeOpen(false)} onFreeze={p.onRealtimeFreeze}/></>;
 }

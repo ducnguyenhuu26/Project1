@@ -16,11 +16,12 @@ import { ScanStudio } from './ScanStudio';
 const materials: Material[] = ['plastic', 'textile', 'paper'].map(id => ({ id, name: id, ai_class: null, examples: [], do: [], avoid: [], caution: '', description: '', vn_tip: '' }));
 const detection = (id: string, category_id: string): Detection => ({ id, class_id: 0, category_id, label: category_id, material_id: category_id, confidence: .8, bbox_xyxy: [10, 10, 80, 80], origin: 'ai', status: 'detected', model_version: 'yolo26s' });
 const scan = (detections: Detection[]): Scan => ({ mode: 'real', model_version: 'yolo26s', taxonomy_version: '1', supported_category_ids: ['plastic'], image_width: 200, image_height: 200, detections, summary: [], advice: [], warnings: [] });
-function Harness({detections, initial = 'det-a', mode = 'real', scanId = 'scan-1', onRegion = () => {}, onQuickDemo = () => {}}: { detections: Detection[]; initial?: string; mode?: string; scanId?: string; onRegion?: (box:[number,number,number,number])=>void; onQuickDemo?: (id:string)=>void }) {
+function Harness({detections, initial = 'det-a', mode = 'real', scanId = 'scan-1', initialConfidence = 0.25, onRegion = () => {}, onQuickDemo = () => {}}: { detections: Detection[]; initial?: string; mode?: string; scanId?: string; initialConfidence?: number; onRegion?: (box:[number,number,number,number])=>void; onQuickDemo?: (id:string)=>void }) {
   const [selected, setSelected] = useState<string | null>(initial);
   const [corrections, setCorrections] = useState<Record<string,string>>({});
   const [excluded, setExcluded] = useState<string[]>([]);
-  return <ScanStudio file={null} preview="image.png" scan={{...scan(detections),mode}} scanContextKey={scanId} materials={materials} supportedIds={['plastic']} busy={false} error="" regionBusy={false} regionError="" onRegion={onRegion} onChoose={() => {}} onAnalyze={() => {}} onDemo={() => {}} onQuickDemo={onQuickDemo} onRealtimeFreeze={() => {}} onCorrect={(d,id) => {setCorrections(p => ({...p,[d.id]:id}));setSelected(d.id);}} onExclude={id => {setExcluded(p => [...p,id]);setSelected('manual');}} onSelect={setSelected} selected={selected} onManual={() => setSelected('manual')} active={[]} manual={[]} corrections={corrections} excluded={excluded}/>;
+  const [confidence, setConfidence] = useState(initialConfidence);
+  return <ScanStudio file={null} preview="image.png" scan={{...scan(detections),mode}} scanContextKey={scanId} materials={materials} supportedIds={['plastic']} busy={false} error="" regionBusy={false} regionError="" confidence={confidence} onConfidenceChange={setConfidence} onRegion={onRegion} onChoose={() => {}} onAnalyze={() => {}} onDemo={() => {}} onQuickDemo={onQuickDemo} onRealtimeFreeze={() => {}} onCorrect={(d,id) => {setCorrections(p => ({...p,[d.id]:id}));setSelected(d.id);}} onExclude={id => {setExcluded(p => [...p,id]);setSelected('manual');}} onSelect={setSelected} selected={selected} onManual={() => setSelected('manual')} active={[]} manual={[]} corrections={corrections} excluded={excluded}/>;
 }
 afterEach(cleanup);
 describe('per detection scan flow', () => {
@@ -108,5 +109,18 @@ describe('per detection scan flow', () => {
     fireEvent.pointerMove(overlay,{clientX:100,clientY:130,pointerId:1});
     fireEvent.pointerUp(overlay,{clientX:100,clientY:130,pointerId:1});
     expect(onRegion).toHaveBeenCalledWith([20,30,100,130]);
+  });
+  it('filters detections live when confidence slider or preset changes', () => {
+    const low: Detection = { ...detection('det-low', 'textile'), confidence: 0.35 };
+    const high: Detection = { ...detection('det-high', 'plastic'), confidence: 0.85 };
+    render(<Harness detections={[low, high]} initial="det-high"/>);
+    expect(screen.getByRole('button', { name: 'Chọn vật thể 1: textile' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Chọn vật thể 2: plastic' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '50% Cân bằng' }));
+    expect(screen.queryByRole('button', { name: /textile/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Chọn vật thể 1: plastic' })).toBeTruthy();
+    expect(screen.getByText('Đang ẩn 1 vật thể có độ tin cậy dưới 50%.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Ngưỡng độ tin cậy AI'), { target: { value: '0.25' } });
+    expect(screen.getByRole('button', { name: 'Chọn vật thể 1: textile' })).toBeTruthy();
   });
 });

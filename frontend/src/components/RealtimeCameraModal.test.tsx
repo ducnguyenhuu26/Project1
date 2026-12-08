@@ -36,3 +36,37 @@ it('sends one camera frame and freezes that exact result for Scan Studio', async
   view.unmount();
   expect(stop).toHaveBeenCalled();
 });
+
+it('filters live overlay boxes immediately and sends updated confidence to postScan', async () => {
+  const stop = vi.fn();
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {
+    getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop }] }),
+  } });
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', { configurable: true, value: 1280 });
+  Object.defineProperty(HTMLVideoElement.prototype, 'videoHeight', { configurable: true, value: 720 });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(new Blob(['frame'], { type: 'image/jpeg' })));
+  const scan: Scan = {
+    mode: 'real', model_version: 'v8', taxonomy_version: 'v1', supported_category_ids: ['plastic', 'textile'],
+    image_width: 640, image_height: 360, inference_ms: 220,
+    detections: [
+      { id: 'd1', class_id: 5, category_id: 'textile', label: 'Vải / quần áo', material_id: 'textile', confidence: 0.35, bbox_xyxy: [10, 10, 80, 80], origin: 'ai', status: 'supported', model_version: 'v8' },
+      { id: 'd2', class_id: 0, category_id: 'plastic', label: 'Nhựa', material_id: 'plastic', confidence: 0.88, bbox_xyxy: [90, 20, 200, 180], origin: 'ai', status: 'supported', model_version: 'v8' },
+    ],
+    summary: [], advice: [], warnings: [],
+  };
+  vi.mocked(postScan).mockResolvedValue(scan);
+  const view = render(<RealtimeCameraModal open materials={[]} palette={{}} onClose={vi.fn()} onFreeze={vi.fn()}/>);
+  await waitFor(() => expect(postScan).toHaveBeenCalledTimes(1));
+  expect(vi.mocked(postScan).mock.calls[0][2]).toBe(0.25);
+  expect(screen.getByText(/Vải \/ quần áo 35%/)).toBeTruthy();
+  expect(screen.getByText(/Nhựa 88%/)).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText('Ngưỡng độ tin cậy camera'), { target: { value: '0.6' } });
+  expect(screen.queryByText(/Vải \/ quần áo/)).toBeNull();
+  expect(screen.getByText(/Nhựa 88%/)).toBeTruthy();
+
+  await waitFor(() => expect(vi.mocked(postScan).mock.calls.some(call => call[2] === 0.6)).toBe(true));
+  view.unmount();
+});

@@ -23,14 +23,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const getKnowledge = () => request<Knowledge>('/api/v1/waste-types');
 export const getHealth = () => request<Health>('/api/v1/health');
-export function postScan(file: File, signal: AbortSignal) {
+export function postScan(file: File, signal: AbortSignal, confidence?: number) {
   const form = new FormData(); form.append('image', file);
+  if (confidence !== undefined) form.append('confidence', String(confidence));
   return request<Scan>('/api/v1/scans', { method: 'POST', body: form, signal });
 }
-export function postRegionScan(file: File, box: [number, number, number, number], signal: AbortSignal) {
+export function postRegionScan(file: File, box: [number, number, number, number], signal: AbortSignal, confidence?: number) {
   const form = new FormData();
   form.append('image', file);
   for (const [index, name] of ['x1', 'y1', 'x2', 'y2'].entries()) form.append(name, String(box[index]));
+  if (confidence !== undefined) form.append('confidence', String(confidence));
   return request<Scan>('/api/v1/scans/region', { method: 'POST', body: form, signal });
 }
 export const postChat = (message: string, categoryIds: string[], history: ChatMessage[] = []) => request<{ answer?: string; assistant?: 'groq' | 'knowledge_base'; grounded_in?: string }>('/api/v1/chat', {

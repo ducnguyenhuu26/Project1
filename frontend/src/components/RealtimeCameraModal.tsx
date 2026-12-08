@@ -1,6 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Pause, Play, RefreshCw, VideoOff, X } from 'lucide-react';
 import { postScan } from '../lib/api';
+import {
+  buildFrozenFileName,
+  captureVideoFrameAsFile,
+  getRealtimeStatusTone,
+} from '../lib/cameraFrame';
+import {
+  clampConfidence,
+  CONFIDENCE_PRESETS,
+  CONFIDENCE_STEP,
+  DEFAULT_CONFIDENCE,
+  filterDetectionsByConfidence,
+  isPresetActive,
+  MAX_CONFIDENCE,
+  MIN_CONFIDENCE,
+} from '../lib/confidence';
 import { useLanguage } from '../lib/language';
 import type { Material, Scan } from '../types';
 
@@ -8,17 +23,18 @@ type Props = {
   open: boolean;
   materials: Material[];
   palette: Record<string, string>;
+  confidence?: number;
+  onConfidenceChange?: (value: number) => void;
   onClose: () => void;
   onFreeze: (file: File, scan: Scan) => void;
 };
 
 type CameraErrorCode = '' | 'unsupported' | 'denied';
 
-const MAX_FRAME_EDGE = 640; // Khớp kích thước imgsz=640 của YOLO để giảm băng thông gửi ảnh
 const REAL_PACING_MS = 120; // Khoảng nghỉ ngắn ở chế độ real giúp CPU không bị quá tải
 const DEMO_PACING_MS = 1000; // Nhịp chậm hơn ở chế độ demo để tránh gửi thừa khi chưa có weights
 
-export function RealtimeCameraModal({ open, materials, palette, onClose, onFreeze }: Props) {
+export function RealtimeCameraModal({ open, materials, palette, confidence, onConfidenceChange, onClose, onFreeze }: Props) {
   const { t } = useLanguage();
   const tRef = useRef(t);
   tRef.current = t;
@@ -38,7 +54,17 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
   const [liveScan, setLiveScan] = useState<Scan | null>(null);
   const [liveError, setLiveError] = useState('');
   const [fps, setFps] = useState<number | null>(null);
+  const [localConfidence, setLocalConfidence] = useState(confidence ?? DEFAULT_CONFIDENCE);
   const lastFrameRef = useRef<{ file: File; scan: Scan } | null>(null);
+  const activeConfidence = onConfidenceChange ? (confidence ?? DEFAULT_CONFIDENCE) : localConfidence;
+  const confidenceRef = useRef(activeConfidence);
+  confidenceRef.current = activeConfidence;
+
+  function setConfidenceValue(value: number) {
+    const clamped = clampConfidence(value);
+    if (onConfidenceChange) onConfidenceChange(clamped);
+    else setLocalConfidence(clamped);
+  }
 
   // Đóng modal bằng phím Escape
   useEffect(() => {
@@ -133,32 +159,15 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
         return;
       }
 
-      // Tính tỷ lệ thu nhỏ cạnh dài nhất về <= 640px
-      const scale = Math.min(1, MAX_FRAME_EDGE / Math.max(video.videoWidth, video.videoHeight));
-      const targetW = Math.max(32, Math.round(video.videoWidth * scale));
-      const targetH = Math.max(32, Math.round(video.videoHeight * scale));
-
       const canvas = canvasRef.current ?? document.createElement('canvas');
       canvasRef.current = canvas;
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-      }
-
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      ctx.drawImage(video, 0, 0, targetW, targetH);
-
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob((result) => resolve(result), 'image/jpeg', 0.82),
-      );
+      const frameFile = await captureVideoFrameAsFile(video, canvas);
       if (cancelled) return;
-      if (!blob) {
+      if (!frameFile) {
         timerId = window.setTimeout(captureAndPredict, 250);
         return;
       }
 
-      const frameFile = new File([blob], 'realtime-frame.jpg', { type: 'image/jpeg' });
       const controller = new AbortController();
       activeController = controller;
       let timedOut = false;
@@ -170,7 +179,7 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
       let nextDelay = REAL_PACING_MS;
 
       try {
-        const result = await postScan(frameFile, controller.signal);
+        const result = await postScan(frameFile, controller.signal, confidenceRef.current);
         if (cancelled) return;
 
         lastFrameRef.current = { file: frameFile, scan: result };
@@ -222,11 +231,21 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
   function handleFreeze() {
     const frame = lastFrameRef.current;
     if (!frame) return;
-    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-    const frozenFile = new File([frame.file], `realtime-${stamp}.jpg`, { type: 'image/jpeg' });
-    onFreeze(frozenFile, frame.scan);
+    const frozenFile = new File([frame.file], buildFrozenFileName(), { type: 'image/jpeg' });
+    const filteredDetections = filterDetectionsByConfidence(frame.scan.detections, activeConfidence);
+    onFreeze(frozenFile, { ...frame.scan, detections: filteredDetections });
     onClose();
   }
+
+  const visibleLiveDetections = liveScan
+    ? filterDetectionsByConfidence(liveScan.detections, activeConfidence)
+    : [];
+  const statusTone = getRealtimeStatusTone({
+    cameraErrorCode,
+    paused,
+    mode: liveScan?.mode,
+    liveError,
+  });
 
   const cameraErrorText =
     cameraErrorCode === 'unsupported'
@@ -254,21 +273,7 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
             <Camera size={16} /> {t('CAMERA REALTIME', 'REALTIME CAMERA')}
           </span>
           <div className="realtime-hud-pills">
-            <span
-              className={`rt-badge ${
-                cameraErrorCode
-                  ? 'is-error'
-                  : paused
-                    ? 'is-paused'
-                    : liveScan?.mode === 'real'
-                      ? 'is-real'
-                      : liveScan?.mode === 'demo'
-                        ? 'is-demo'
-                        : liveError
-                          ? 'is-error'
-                          : 'is-demo'
-              }`}
-            >
+            <span className={`rt-badge ${statusTone}`}>
               {cameraErrorCode
                 ? t('CAMERA KHÔNG KHẢ DỤNG', 'CAMERA UNAVAILABLE')
                 : paused
@@ -303,7 +308,7 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
                   preserveAspectRatio="xMidYMid meet"
                   aria-hidden="true"
                 >
-                  {liveScan.detections.map((d) => {
+                  {visibleLiveDetections.map((d) => {
                     const color = palette[d.category_id ?? ''] ?? '#cb1028';
                     const [x1, y1, x2, y2] = d.bbox_xyxy;
                     const confText =
@@ -352,6 +357,36 @@ export function RealtimeCameraModal({ open, materials, palette, onClose, onFreez
 
         {liveError && <p className="realtime-error" role="alert">{liveError}</p>}
         <p className="camera-privacy-note">{t('Khung hình camera được gửi tới API để nhận diện. Đóng cửa sổ này để dừng camera.','Camera frames are sent to the detection API. Close this window to stop the camera.')}</p>
+
+        <div className="realtime-confidence-bar">
+          <div className="realtime-confidence-meta">
+            <label htmlFor="realtime-confidence-slider">{t('Độ tin cậy tối thiểu', 'Min confidence')}</label>
+            <span className="confidence-value">{Math.round(activeConfidence * 100)}%</span>
+          </div>
+          <input
+            id="realtime-confidence-slider"
+            className="confidence-range"
+            type="range"
+            min={MIN_CONFIDENCE}
+            max={MAX_CONFIDENCE}
+            step={CONFIDENCE_STEP}
+            value={activeConfidence}
+            aria-label={t('Ngưỡng độ tin cậy camera', 'Camera confidence threshold')}
+            onChange={(e) => setConfidenceValue(Number(e.target.value))}
+          />
+          <div className="confidence-presets">
+            {CONFIDENCE_PRESETS.map((preset) => (
+              <button
+                key={preset.value}
+                type="button"
+                className={`confidence-preset${isPresetActive(activeConfidence, preset.value) ? ' active' : ''}`}
+                onClick={() => setConfidenceValue(preset.value)}
+              >
+                {Math.round(preset.value * 100)}%
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="camera-actions">
           <div className="realtime-left-controls">

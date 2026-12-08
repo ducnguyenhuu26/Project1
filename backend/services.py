@@ -45,7 +45,7 @@ class Detector(Protocol):
     mode: str
     model_version: str | None
 
-    def predict(self, image: Image.Image, filename: str) -> list[Detection]: ...
+    def predict(self, image: Image.Image, filename: str, confidence: float | None = None) -> list[Detection]: ...
 
 
 class DemoDetector:
@@ -53,7 +53,7 @@ class DemoDetector:
     model_version = None
     supported_category_ids = list(LEGACY_CLASS_MAP.values())
 
-    def predict(self, image: Image.Image, filename: str) -> list[Detection]:
+    def predict(self, image: Image.Image, filename: str, confidence: float | None = None) -> list[Detection]:
         if filename != "wastewise-sample.png":
             return []
         sx, sy = image.width / 960, image.height / 560
@@ -136,13 +136,14 @@ class RealYOLODetector:
             except Exception as exc:
                 self.model_error = str(exc)
 
-    def predict(self, image: Image.Image, filename: str) -> list[Detection]:
+    def predict(self, image: Image.Image, filename: str, confidence: float | None = None) -> list[Detection]:
         if self.model is None:
             if self.model_error:
                 raise ModelNotReady(f"Checkpoint hoặc model manifest không hợp lệ: {self.model_error}")
             raise ModelNotReady("Chưa có checkpoint rác. Hãy đặt MODEL_PATH sau khi train.")
+        threshold = self.confidence if confidence is None else confidence
         with self._predict_lock:
-            result = self.model.predict(image, conf=self.confidence, imgsz=640, device=self.device, verbose=False)[0]
+            result = self.model.predict(image, conf=threshold, imgsz=640, device=self.device, verbose=False)[0]
         output = []
         for box in result.boxes:
             class_id = int(box.cls.item())

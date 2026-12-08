@@ -265,3 +265,34 @@ def test_region_scan_rejects_invalid_boxes_and_preserves_demo_label():
     assert response.status_code == 200
     assert response.json()["mode"] == "demo" and response.json()["detections"] == []
     assert "không chạy YOLO" in response.json()["warnings"][0]
+
+
+def test_scan_and_region_forward_confidence_and_validate_bounds():
+    calls = []
+
+    class FakeModel:
+        def predict(self, image, **kwargs):
+            calls.append(kwargs["conf"])
+            return [SimpleNamespace(boxes=[])]
+
+    detector = RealYOLODetector(Path("missing.pt"), confidence=0.25, device="cpu")
+    detector.model = FakeModel()
+    client = TestClient(build_app(detector=detector))
+
+    assert client.get("/api/v1/health").json()["default_confidence"] == 0.25
+
+    res_scan = client.post("/api/v1/scans", data={"confidence": "0.55"},
+                           files={"image": ("photo.png", png(), "image/png")})
+    assert res_scan.status_code == 200
+    assert res_scan.json()["confidence_threshold"] == 0.55
+
+    res_region = client.post("/api/v1/scans/region",
+                             data={"x1": 0, "y1": 0, "x2": 40, "y2": 40, "confidence": "0.65"},
+                             files={"image": ("photo.png", png(), "image/png")})
+    assert res_region.status_code == 200
+    assert res_region.json()["confidence_threshold"] == 0.65
+    assert calls == [0.55, 0.65]
+
+    for bad in ("0.01", "1.2", "nan"):
+        assert client.post("/api/v1/scans", data={"confidence": bad},
+                           files={"image": ("photo.png", png(), "image/png")}).status_code == 422
