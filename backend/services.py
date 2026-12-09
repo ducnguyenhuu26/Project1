@@ -136,13 +136,14 @@ class RealYOLODetector:
             except Exception as exc:
                 self.model_error = str(exc)
 
-    def predict(self, image: Image.Image, filename: str) -> list[Detection]:
+    def predict(self, image: Image.Image, filename: str, conf_override: float | None = None) -> list[Detection]:
         if self.model is None:
             if self.model_error:
                 raise ModelNotReady(f"Checkpoint hoặc model manifest không hợp lệ: {self.model_error}")
             raise ModelNotReady("Chưa có checkpoint rác. Hãy đặt MODEL_PATH sau khi train.")
+        conf = self.confidence if conf_override is None else conf_override
         with self._predict_lock:
-            result = self.model.predict(image, conf=self.confidence, imgsz=640, device=self.device, verbose=False)[0]
+            result = self.model.predict(image, conf=conf, imgsz=640, device=self.device, verbose=False)[0]
         output = []
         for box in result.boxes:
             class_id = int(box.cls.item())

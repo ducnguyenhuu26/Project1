@@ -1,4 +1,4 @@
-import type { ChatMessage, Health, Knowledge, Scan } from '../types';
+import type { ChatMessage, Health, Knowledge, QuickCard, Scan } from '../types';
 import { API_BASE } from './apiBase';
 
 const API = API_BASE;
@@ -32,6 +32,21 @@ export function postRegionScan(file: File, box: [number, number, number, number]
   form.append('image', file);
   for (const [index, name] of ['x1', 'y1', 'x2', 'y2'].entries()) form.append(name, String(box[index]));
   return request<Scan>('/api/v1/scans/region', { method: 'POST', body: form, signal });
+}
+export function postQuickAdvice(payload: {
+  object_id?: string | null;
+  category_id?: string | null;
+  answers?: Record<string, string>;
+  match_status?: string;
+  source?: 'manual' | 'detected' | 'corrected';
+  detected_category_id?: string | null;
+}, signal?: AbortSignal) {
+  return request<QuickCard>('/api/v1/quick-advice', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal,
+    body: JSON.stringify(payload),
+  });
 }
 export const postChat = (message: string, categoryIds: string[], history: ChatMessage[] = []) => request<{ answer?: string; assistant?: 'groq' | 'knowledge_base'; grounded_in?: string }>('/api/v1/chat', {
   method: 'POST', headers: { 'Content-Type': 'application/json' },

@@ -30,7 +30,7 @@ function App(){
   const[file,setFile]=useState<File|null>(null);const[preview,setPreview]=useState('');const[scan,setScan]=useState<Scan|null>(null);const[selected,setSelected]=useState<string|null>(null);
   const[manual,setManual]=useState<string[]>([]);const[excluded,setExcluded]=useState<string[]>([]);const[corrections,setCorrections]=useState<Record<string,string>>({});const[busy,setBusy]=useState(false);const[error,setError]=useState('');
   const[regionBusy,setRegionBusy]=useState(false);const[regionError,setRegionError]=useState('');
-  const[chat,setChat]=useState<ChatMessage[]>(()=>language==='en'?[{role:'assistant',text:'Hello, I’m the SOICTERRA assistant. Tell me which item you are unsure about and what condition it is in. I’ll help you think through a safe, practical next step.'}]:initialChat);const[chatBusy,setChatBusy]=useState(false);const[history,setHistory]=useState<HistoryEntry[]>(readHistory);const[scanId,setScanId]=useState<string|null>(null);
+  const[chat,setChat]=useState<ChatMessage[]>(()=>language==='en'?[{role:'assistant',text:'Hello, I’m the SOICTERRA assistant. Tell me which item you are unsure about and what condition it is in. I’ll help you think through a safe, practical next step.'}]:initialChat);const[chatBusy,setChatBusy]=useState(false);const[chatTrigger,setChatTrigger]=useState<{id:number;prompt:string}|null>(null);const[history,setHistory]=useState<HistoryEntry[]>(readHistory);const[scanId,setScanId]=useState<string|null>(null);
   const requestRef=useRef<AbortController|null>(null);const regionRequestRef=useRef<AbortController|null>(null);const requestVersion=useRef(0);const regionRequestVersion=useRef(0);
   useEffect(()=>{getKnowledge().then(setKnowledge).catch(()=>setLibraryError(true));getHealth().then(setHealth).catch(()=>setHealthError(true));return()=>{requestRef.current?.abort();regionRequestRef.current?.abort();};},[]);
   useEffect(()=>{if(!file){setPreview('');return;}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url);},[file]);
@@ -67,17 +67,6 @@ function App(){
     finally{window.clearTimeout(timeout);if(version===requestVersion.current){setBusy(false);requestRef.current=null;}}
   }
   function analyze(){if(file&&!busy)void analyzeFile(file);}
-  function applyRealtimeFreeze(target:File,result:Scan){
-    requestVersion.current++;regionRequestVersion.current++;
-    requestRef.current?.abort();requestRef.current=null;regionRequestRef.current?.abort();regionRequestRef.current=null;
-    setBusy(false);setRegionBusy(false);setError('');setRegionError('');
-    setFile(target);setScan(result);setManual([]);setExcluded([]);setCorrections({});
-    setSelected(result.detections[0]?.id??'manual');
-    const id=crypto.randomUUID();setScanId(id);
-    const detected=result.detections.map(d=>d.category_id).filter((value):value is string=>!!value);
-    const next=[{id,when:new Date().toLocaleString('vi-VN'),detected,final:detected,corrected:false},...history].slice(0,12);
-    setHistory(next);saveHistory(next);
-  }
   async function analyzeRegion(box:Region){
     if(!file||!scan||regionBusy||regionRequestRef.current&&!regionRequestRef.current.signal.aborted)return;
     const regionVersion=++regionRequestVersion.current;const controller=new AbortController();regionRequestRef.current=controller;
@@ -110,14 +99,15 @@ function App(){
   function toggleManual(id:string){const next=manual.includes(id)?manual.filter(value=>value!==id):[...manual,id];setManual(next);setSelected('manual');if(scan)setScan({...scan,summary:currentSummary(scan.detections,corrections,excluded,next,scan.summary)});const detected=(scan?.detections??[]).filter(d=>!excluded.includes(d.id)).map(d=>corrections[d.id]??d.category_id).filter((v):v is string=>!!v);updateHistory([...new Set([...detected,...next])]);}
   async function ask(message:string){if(chatBusy)return;const history=chat.slice(-8);setChat(v=>[...v,{role:'user',text:message}]);setChatBusy(true);try{const answer=await postChat(message,active,history);setChat(v=>[...v,{role:'assistant',text:answer.answer||t('Mình xin lỗi, hiện mình chưa có câu trả lời đủ chắc chắn. Bạn có thể mô tả thêm món đồ hoặc thử hỏi lại theo cách khác nhé.','I’m sorry, I do not have a reliable answer yet. Could you describe the item or ask in another way?'),source:answer.assistant,groundedIn:answer.grounded_in}]);}catch(error){setChat(v=>[...v,{role:'assistant',text:error instanceof TypeError?t('Mình xin lỗi, hiện kết nối đến trợ lý đang gián đoạn. Bạn vui lòng thử lại sau ít phút; phần tra cứu trong thư viện vẫn có thể giúp bạn tìm hướng xử lý.','I’m sorry, the assistant connection is interrupted. Please try again shortly; you can still browse the knowledge library.'):error instanceof Error?error.message:t('Mình xin lỗi, hiện mình chưa thể trả lời câu hỏi này. Bạn vui lòng thử lại sau ít phút nhé.','I’m sorry, I cannot answer right now. Please try again in a few minutes.') }]);}finally{setChatBusy(false);}}
   function clearHistory(){try{localStorage.removeItem('wastewise-history');}catch{/* Local history is optional. */}setHistory([]);}
+  function askAssistantFromStudio(prompt:string){setChatTrigger({id:Date.now(),prompt});}
 
   return <><SiteHeader/><main id="main-content">
     <Hero onSample={()=>void runQuickDemo()} supportedCount={supportedIds.length}/>
     <StorySection/><MissionSection/>
-    <ScanStudio file={file} preview={preview} scan={scan} scanContextKey={scanId} materials={materials} supportedIds={supportedIds} busy={busy} error={error} regionBusy={regionBusy} regionError={regionError} onRegion={analyzeRegion} onChoose={choose} onAnalyze={analyze} onDemo={()=>void runQuickDemo()} onQuickDemo={id=>void runQuickDemo(id)} onRealtimeFreeze={applyRealtimeFreeze} onCorrect={correctObject} onExclude={excludeObject} onSelect={setSelected} selected={selected} onManual={toggleManual} active={active} manual={manual} corrections={corrections} excluded={excluded}/>
+    <ScanStudio file={file} preview={preview} scan={scan} scanContextKey={scanId} materials={materials} supportedIds={supportedIds} busy={busy} error={error} regionBusy={regionBusy} regionError={regionError} onRegion={analyzeRegion} onChoose={choose} onAnalyze={analyze} onDemo={()=>void runQuickDemo()} onQuickDemo={id=>void runQuickDemo(id)} onCorrect={correctObject} onExclude={excludeObject} onSelect={setSelected} selected={selected} onManual={toggleManual} active={active} manual={manual} corrections={corrections} excluded={excluded} onAskAssistant={askAssistantFromStudio}/>
     {libraryError&&<p className="connection-notice" role="status">{t('Không tải được thư viện kiến thức từ API. Hãy kiểm tra kết nối để tra cứu.','Could not load the knowledge library from the API. Check your connection to browse it.')}</p>}
     <TechnologySection health={healthError?null:health} scan={scan} supportedIds={supportedIds}/>
     <KnowledgeSections knowledge={knowledge} supportedIds={supportedIds}/><TeamSection/><ClosingSection/>
-  </main><SiteFooter history={history} materials={materials} onClear={clearHistory}/><ChatAssistant messages={chat} busy={chatBusy} onAsk={ask}/></>;
+  </main><SiteFooter history={history} materials={materials} onClear={clearHistory}/><ChatAssistant messages={chat} busy={chatBusy} onAsk={ask} externalTrigger={chatTrigger}/></>;
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><LanguageProvider><App/></LanguageProvider></StrictMode>);

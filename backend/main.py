@@ -1,4 +1,4 @@
-"""WasteWise VN HTTP API."""
+"""WasteWise VN HTTP API (2-Stage Coarse-to-Fine: YOLO26s + Local CLIP + Quick Advice)."""
 from io import BytesIO
 import math
 import os
@@ -18,8 +18,18 @@ from .recommendation_api import recommendation_router
 from .environment_news import environment_news
 from .chat import chat_status, grounded_chat
 from .admission import RequestGuards, client_key
+from .clip_classifier import LocalCLIPRefiner
+from .quick_advice import build_quick_card
 
 load_dotenv()
+
+
+class CandidateResponse(BaseModel):
+    object_id: str
+    name_vi: str
+    category_id: str
+    prob: float
+    raw_similarity: float
 
 
 class DetectionResponse(BaseModel):
@@ -34,6 +44,16 @@ class DetectionResponse(BaseModel):
     origin: str
     status: str
     model_version: str | None
+    yolo_category_id: str | None = None
+    kb_object_id: str | None = None
+    item_name_vi: str | None = None
+    match_status: str | None = None
+    stage2_override: bool = False
+    override_note_vi: str | None = None
+    clip_confidence: float | None = None
+    raw_similarity: float | None = None
+    top_candidates: list[CandidateResponse] = Field(default_factory=list)
+    quick_card: dict | None = None
 
 
 class SummaryResponse(BaseModel):
@@ -52,25 +72,46 @@ class ScanResponse(BaseModel):
     image_width: int
     image_height: int
     inference_ms: float | None = None
+    stage1_ms: float | None = None
+    stage2_ms: float | None = None
+    stage2_enabled: bool = False
+    filtered_non_waste: int = 0
     detections: list[DetectionResponse]
     summary: list[SummaryResponse]
     advice: list[dict]
     warnings: list[str]
 
 
-def build_app(mode: str | None = None, detector=None) -> FastAPI:
+class QuickAdviceRequest(BaseModel):
+    object_id: str | None = Field(default=None, max_length=100)
+    category_id: str | None = Field(default=None, max_length=100)
+    answers: dict[str, str] = Field(default_factory=dict)
+    match_status: str = Field(default="matched", max_length=40)
+    source: str = Field(default="detected", pattern="^(manual|detected|corrected)$")
+    detected_category_id: str | None = Field(default=None, max_length=100)
+
+
+def build_app(mode: str | None = None, detector=None, clip_refiner=None) -> FastAPI:
     selected_mode = mode or os.getenv("DETECTOR_MODE", "demo")
     if selected_mode not in {"demo", "real"}:
         raise ValueError("DETECTOR_MODE must be demo or real")
     provider = detector or (DemoDetector() if selected_mode == "demo" else RealYOLODetector(
         Path(os.getenv("MODEL_PATH", "weights/best.pt")), float(os.getenv("CONFIDENCE", "0.25")),
         os.getenv("INFERENCE_DEVICE", "cpu")))
-    app = FastAPI(title="WasteWise VN", version="0.1.0")
+    # In demo/unit tests without injected clip_refiner, avoid heavy HF loading unless DETECTOR_MODE == real or explicitly passed.
+    if clip_refiner is not None:
+        refiner = clip_refiner
+    elif selected_mode == "real" and detector is None:
+        refiner = LocalCLIPRefiner()
+    else:
+        refiner = LocalCLIPRefiner(enabled=False)
+
+    app = FastAPI(title="WasteWise VN", version="0.2.0")
     app.state.detector = provider
+    app.state.clip_refiner = refiner
     guards = RequestGuards(int(os.getenv("MAX_CONCURRENT_INFERENCES", "2")))
-    # Keep the original waste-type and chat APIs stable; v2 guidance is additive.
     app.include_router(recommendation_router)
-    origins = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if origin.strip()]
+    origins = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()]
     app.add_middleware(CORSMiddleware, allow_origins=origins,
                        allow_methods=["GET", "POST"], allow_headers=["*"], expose_headers=["Retry-After"])
 
@@ -93,15 +134,18 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
         return {"status": "ok", "mode": provider.mode,
                 "model_status": model_status,
                 "model_version": provider.model_version,
+                "stage2_clip_ready": bool(getattr(refiner, "ready", False)),
+                "stage2_model": f"{refiner.model_name}/{refiner.pretrained}" if getattr(refiner, "ready", False) else None,
+                "clip_catalog_count": len(getattr(refiner, "waste_items", [])),
                 "supported_category_ids": getattr(provider, "supported_category_ids",
                     [item["id"] for item in TAXONOMY["categories"] if item["detection_supported"]])}
 
     @app.get("/api/v1/ready")
     def ready():
-        """Deployment readiness: a real, loaded detector and the imported KB catalog."""
         if provider.mode != "real" or getattr(provider, "model", None) is None:
             raise HTTPException(503, detail={"code": "MODEL_NOT_READY", "message": "Real detector is not ready"})
-        return {"status": "ready", "mode": "real", "model_version": provider.model_version}
+        return {"status": "ready", "mode": "real", "model_version": provider.model_version,
+                "stage2_clip_ready": bool(getattr(refiner, "ready", False))}
 
     @app.get("/api/v1/news/environment")
     async def environment_articles(request: Request, refresh: bool = False):
@@ -120,6 +164,20 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
         if material_id not in MATERIALS:
             raise HTTPException(404, detail="Không có mục tra cứu này")
         return MATERIALS[material_id]
+
+    @app.post("/api/v1/quick-advice")
+    def quick_advice_endpoint(req: QuickAdviceRequest):
+        try:
+            return build_quick_card(
+                object_id=req.object_id,
+                category_id=req.category_id,
+                answers=req.answers,
+                match_status=req.match_status,
+                source=req.source,
+                detected_category_id=req.detected_category_id,
+            )
+        except (KeyError, ValueError) as exc:
+            raise HTTPException(422, detail=str(exc))
 
     async def read_picture(image: UploadFile) -> Image.Image:
         if image.content_type not in {"image/jpeg", "image/png", "image/webp"}:
@@ -148,12 +206,114 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
             if detection.confidence is not None and (not math.isfinite(detection.confidence) or not 0 <= detection.confidence <= 1):
                 raise HTTPException(502, detail={"code": "INVALID_DETECTION", "message": "Detector confidence must be between 0 and 1"})
 
-    def scan_response(picture: Image.Image, detections, warnings: list[str], inference_ms: float | None = None) -> dict:
+    def run_stage1(picture: Image.Image, filename: str):
+        if isinstance(provider, RealYOLODetector):
+            conf = float(os.getenv("STATIC_CONFIDENCE", "0.35"))
+            return provider.predict(picture, filename, conf_override=conf)
+        return provider.predict(picture, filename)
+
+    def refine_and_build_rows(picture: Image.Image, detections, *, apply_clip: bool):
+        kept_detections = []
+        serialized_rows = []
+        filtered_non_waste = 0
+        stage2_total_ms = 0.0
+
+        for det in detections:
+            row = det.as_dict()
+            yolo_cat = row["category_id"]
+            row["yolo_category_id"] = yolo_cat
+
+            if apply_clip and getattr(refiner, "ready", False) and det.origin == "ai":
+                clip_out = refiner.classify_crop(picture, det.bbox_xyxy, yolo_cat, det.confidence)
+                stage2_total_ms += float(clip_out.get("stage2_ms", 0.0))
+                if not clip_out.get("is_waste", True):
+                    filtered_non_waste += 1
+                    continue
+
+                final_cat = clip_out.get("category_id") or yolo_cat
+                cat_info = TAXONOMY_ITEMS.get(final_cat or "")
+                det.category_id = final_cat
+                row["category_id"] = final_cat
+                row["label"] = cat_info["name_vi"] if cat_info else row["label"]
+                row["material_id"] = (cat_info.get("material_id") if cat_info else None) or final_cat
+                row["advice_id"] = (cat_info.get("advice_id") if cat_info else None) or final_cat
+                row["status"] = "supported" if cat_info else row["status"]
+                row["kb_object_id"] = clip_out.get("kb_object_id")
+                row["item_name_vi"] = clip_out.get("item_name_vi")
+                row["match_status"] = clip_out.get("match_status")
+                row["stage2_override"] = bool(clip_out.get("stage2_override", False))
+                row["override_note_vi"] = clip_out.get("override_note_vi")
+                row["clip_confidence"] = clip_out.get("clip_confidence")
+                row["raw_similarity"] = clip_out.get("raw_similarity")
+                row["top_candidates"] = clip_out.get("top_candidates", [])
+                row["quick_card"] = build_quick_card(
+                    object_id=clip_out.get("kb_object_id"),
+                    category_id=final_cat,
+                    match_status=clip_out.get("match_status") or "matched",
+                    source="detected",
+                    detected_category_id=yolo_cat,
+                )
+            else:
+                row["kb_object_id"] = None
+                row["item_name_vi"] = row["label"]
+                row["match_status"] = "coarse_only"
+                row["stage2_override"] = False
+                row["override_note_vi"] = None
+                row["clip_confidence"] = None
+                row["raw_similarity"] = None
+                row["top_candidates"] = []
+                row["quick_card"] = None if det.origin == "illustration" else build_quick_card(
+                    object_id=None,
+                    category_id=yolo_cat,
+                    match_status="coarse_only",
+                    source="detected",
+                    detected_category_id=yolo_cat,
+                )
+
+            kept_detections.append(det)
+            serialized_rows.append(row)
+
+        if serialized_rows and any(r.get("quick_card") for r in serialized_rows):
+            paired = sorted(
+                zip(kept_detections, serialized_rows),
+                key=lambda pair: (
+                    pair[1]["quick_card"]["priority"] if pair[1].get("quick_card") else 99,
+                    -(pair[1]["confidence"] or 0.0),
+                ),
+            )
+            kept_detections = [p[0] for p in paired]
+            serialized_rows = [p[1] for p in paired]
+
+        return kept_detections, serialized_rows, filtered_non_waste, round(stage2_total_ms, 2)
+
+    def scan_response(
+        picture: Image.Image,
+        detections,
+        warnings: list[str],
+        *,
+        inference_ms: float | None = None,
+        stage1_ms: float | None = None,
+        stage2_ms: float | None = None,
+        apply_clip: bool = False,
+        serialized_override: list[dict] | None = None,
+        filtered_non_waste: int = 0,
+    ) -> dict:
+        if serialized_override is None:
+            detections, serialized_rows, filtered_non_waste, computed_s2 = refine_and_build_rows(
+                picture, detections, apply_clip=apply_clip
+            )
+            stage2_ms = stage2_ms if stage2_ms is not None else computed_s2
+        else:
+            serialized_rows = serialized_override
         summary = summarize(detections)
         return {"mode": provider.mode, "model_version": provider.model_version,
                 "inference_ms": inference_ms,
+                "stage1_ms": stage1_ms,
+                "stage2_ms": stage2_ms,
+                "stage2_enabled": bool(apply_clip and getattr(refiner, "ready", False)),
+                "filtered_non_waste": filtered_non_waste,
                 "image_width": picture.width, "image_height": picture.height,
-                "detections": [d.as_dict() for d in detections], "summary": summary,
+                "detections": serialized_rows, "summary": summary,
                 "advice": [MATERIALS[row["advice_id"]] for row in summary if row.get("advice_id") in MATERIALS],
                 "taxonomy_version": TAXONOMY["version"],
                 "supported_category_ids": getattr(provider, "supported_category_ids",
@@ -167,21 +327,45 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
             picture = await read_picture(image)
             try:
                 started_at = time.perf_counter()
-                detections = await run_in_threadpool(provider.predict, picture, image.filename or "")
-                inference_ms = round((time.perf_counter() - started_at) * 1000, 2)
+                detections = await run_in_threadpool(run_stage1, picture, image.filename or "")
+                stage1_ms = round((time.perf_counter() - started_at) * 1000, 2)
             except ModelNotReady as exc:
                 raise HTTPException(503, detail={"code": "MODEL_NOT_READY", "message": str(exc)})
             validate_detections(detections, picture.width, picture.height)
-            warnings = (["MINH HỌA: đây không phải kết quả do mô hình cung cấp. Ảnh mẫu chỉ có khung ví dụ"] if provider.mode == "demo"
-                        else ["Không phát hiện được vật thể không có nghĩa là ảnh không chứa vật liệu đó, xin vui lòng khoanh vùng vật thể chưa được phát hiện. Nếu vẫn không được phát hiện, vui lòng tra cứu thủ công"] if not detections else [])
-            return scan_response(picture, detections, warnings, inference_ms)
+
+            apply_clip = provider.mode == "real" and getattr(refiner, "ready", False)
+            kept_detections, serialized_rows, filtered_non_waste, stage2_ms = await run_in_threadpool(
+                refine_and_build_rows, picture, detections, apply_clip=apply_clip
+            )
+            total_ms = round(stage1_ms + (stage2_ms if apply_clip else 0.0), 2)
+
+            if provider.mode == "demo":
+                warnings = ["MINH HỌA: đây không phải kết quả do mô hình cung cấp. Ảnh mẫu chỉ có khung ví dụ"]
+            elif not kept_detections and filtered_non_waste > 0:
+                warnings = ["Bộ lọc Stage 2 đã loại bỏ khung nhiễu (khuôn mặt / quần áo đang mặc / nền / thùng rác). Hãy chọn ảnh chứa rác cần phân loại rồi thử lại."]
+            elif not kept_detections:
+                warnings = ["Không phát hiện được vật thể không có nghĩa là ảnh không chứa vật liệu đó, xin vui lòng khoanh vùng vật thể chưa được phát hiện. Nếu vẫn không được phát hiện, vui lòng tra cứu thủ công"]
+            else:
+                warnings = []
+
+            return scan_response(
+                picture,
+                kept_detections,
+                warnings,
+                inference_ms=total_ms,
+                stage1_ms=stage1_ms,
+                stage2_ms=stage2_ms if apply_clip else 0.0,
+                apply_clip=apply_clip,
+                serialized_override=serialized_rows,
+                filtered_non_waste=filtered_non_waste,
+            )
         finally:
             guards.inference.release()
 
     @app.post("/api/v1/scans/region", response_model=ScanResponse)
     async def scan_region(request: Request, image: UploadFile = File(...), x1: float = Form(...), y1: float = Form(...),
                           x2: float = Form(...), y2: float = Form(...)):
-        """Run the current detector on an explicit region; boxes return in full-image coordinates."""
+        """Run Stage 1 detector + Stage 2 CLIP on an explicit region; boxes return in full-image coordinates."""
         acquire_inference()
         try:
             picture = await read_picture(image)
@@ -196,14 +380,30 @@ def build_app(mode: str | None = None, detector=None) -> FastAPI:
                 return scan_response(picture, [], ["Chế độ demo không chạy YOLO lần hai; vùng khoanh cần được xác nhận thủ công trong KB."])
             crop = picture.crop((left, top, right, bottom))
             try:
+                started_at = time.perf_counter()
                 detections = await run_in_threadpool(provider.predict, crop, image.filename or "")
+                stage1_ms = round((time.perf_counter() - started_at) * 1000, 2)
             except ModelNotReady as exc:
                 raise HTTPException(503, detail={"code": "MODEL_NOT_READY", "message": str(exc)})
             validate_detections(detections, crop.width, crop.height)
             for detection in detections:
                 detection.bbox_xyxy = [detection.bbox_xyxy[0] + left, detection.bbox_xyxy[1] + top,
                                        detection.bbox_xyxy[2] + left, detection.bbox_xyxy[3] + top]
-            return scan_response(picture, detections, [] if detections else ["Mô hình vẫn chưa thể nhận diện được vật thể. Vui lòng tra cứu trong danh sách đề mục để được hỗ trợ"])
+            apply_clip = getattr(refiner, "ready", False)
+            kept_detections, serialized_rows, clip_filtered, stage2_ms = await run_in_threadpool(
+                refine_and_build_rows, picture, detections, apply_clip=apply_clip
+            )
+            return scan_response(
+                picture,
+                kept_detections,
+                [] if kept_detections else ["Mô hình vẫn chưa thể nhận diện được vật thể. Vui lòng tra cứu trong danh sách đề mục để được hỗ trợ"],
+                inference_ms=round(stage1_ms + stage2_ms, 2),
+                stage1_ms=stage1_ms,
+                stage2_ms=stage2_ms,
+                apply_clip=apply_clip,
+                serialized_override=serialized_rows,
+                filtered_non_waste=clip_filtered,
+            )
         finally:
             guards.inference.release()
 

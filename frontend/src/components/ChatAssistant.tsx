@@ -7,11 +7,27 @@ import { API_BASE } from '../lib/apiBase';
 type ChatStatus = { configured: boolean; provider: string; model: string };
 const API = API_BASE;
 
-export function ChatAssistant({ messages, busy, onAsk }: { messages: ChatMessage[]; busy: boolean; onAsk: (message:string)=>void }) {
+export function ChatAssistant({
+  messages,
+  busy,
+  onAsk,
+  externalTrigger,
+}: {
+  messages: ChatMessage[];
+  busy: boolean;
+  onAsk: (message: string) => void;
+  externalTrigger?: { id: number; prompt: string } | null;
+}) {
   const {t}=useLanguage();
   const [open,setOpen]=useState(false);
   const [text,setText]=useState('');
   const [status,setStatus]=useState<ChatStatus|null>(null);
+
+  useEffect(()=>{
+    if(!externalTrigger?.prompt)return;
+    setOpen(true);
+    setText(externalTrigger.prompt);
+  },[externalTrigger]);
 
   useEffect(()=>{
     const controller=new AbortController();

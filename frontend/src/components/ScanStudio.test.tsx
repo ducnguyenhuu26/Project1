@@ -20,15 +20,10 @@ function Harness({detections, initial = 'det-a', mode = 'real', scanId = 'scan-1
   const [selected, setSelected] = useState<string | null>(initial);
   const [corrections, setCorrections] = useState<Record<string,string>>({});
   const [excluded, setExcluded] = useState<string[]>([]);
-  return <ScanStudio file={null} preview="image.png" scan={{...scan(detections),mode}} scanContextKey={scanId} materials={materials} supportedIds={['plastic']} busy={false} error="" regionBusy={false} regionError="" onRegion={onRegion} onChoose={() => {}} onAnalyze={() => {}} onDemo={() => {}} onQuickDemo={onQuickDemo} onRealtimeFreeze={() => {}} onCorrect={(d,id) => {setCorrections(p => ({...p,[d.id]:id}));setSelected(d.id);}} onExclude={id => {setExcluded(p => [...p,id]);setSelected('manual');}} onSelect={setSelected} selected={selected} onManual={() => setSelected('manual')} active={[]} manual={[]} corrections={corrections} excluded={excluded}/>;
+  return <ScanStudio file={null} preview="image.png" scan={{...scan(detections),mode}} scanContextKey={scanId} materials={materials} supportedIds={['plastic']} busy={false} error="" regionBusy={false} regionError="" onRegion={onRegion} onChoose={() => {}} onAnalyze={() => {}} onDemo={() => {}} onQuickDemo={onQuickDemo} onCorrect={(d,id) => {setCorrections(p => ({...p,[d.id]:id}));setSelected(d.id);}} onExclude={id => {setExcluded(p => [...p,id]);setSelected('manual');}} onSelect={setSelected} selected={selected} onManual={() => setSelected('manual')} active={[]} manual={[]} corrections={corrections} excluded={excluded}/>;
 }
 afterEach(cleanup);
 describe('per detection scan flow', () => {
-  it('opens the live camera from Scan Studio', () => {
-    render(<Harness detections={[]}/>);
-    fireEvent.click(screen.getByRole('button',{name:'Quét camera trực tiếp'}));
-    expect(screen.getByRole('dialog',{name:'Quét rác Realtime qua Camera'})).toBeTruthy();
-  });
   it('runs the chosen quick scenario through the provided API flow', () => {
     const onQuickDemo=vi.fn();
     render(<Harness detections={[]} onQuickDemo={onQuickDemo}/>);
