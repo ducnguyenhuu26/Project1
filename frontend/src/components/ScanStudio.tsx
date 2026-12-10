@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
-import { ArrowRight, ImagePlus, LoaderCircle, MessageCircle, RotateCcw, ScanLine, ShieldCheck, Upload, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { ArrowRight, ClipboardPaste, ImagePlus, LoaderCircle, MessageCircle, RotateCcw, ScanLine, ShieldCheck, Upload, X } from 'lucide-react';
 import type { Detection, ItemSession, Material, Scan } from '../types';
 import { useReveal } from '../lib/useReveal';
 import { useLanguage } from '../lib/language';
@@ -34,14 +34,86 @@ export function ScanStudio(p:Props){
   const draftRef=useRef<{start:ImagePoint;end:ImagePoint}|null>(null);
   const [drawError,setDrawError]=useState('');
   const [sessions,setSessions]=useState<Record<string,ItemSession>>({});
-  useEffect(()=>{setSessions({});},[p.scanContextKey]);
+  const [pasteHint,setPasteHint]=useState('');
+  const [pasteNote,setPasteNote]=useState('');
+  useEffect(()=>{setSessions({});setPasteHint('');setPasteNote('');},[p.scanContextKey]);
+
+  const applyPastedFile=useCallback((raw:File)=>{
+    const ext=(raw.type.split('/')[1]||'png').replace('jpeg','jpg');
+    const cleanName=!raw.name||/^image\.(png|jpe?g|webp)$/i.test(raw.name)?`clipboard-${Date.now()}.${ext}`:raw.name;
+    const normalized=cleanName===raw.name?raw:new File([raw],cleanName,{type:raw.type||'image/png'});
+    setPasteNote('');
+    setPasteHint(t(`Đã dán ảnh từ clipboard: ${normalized.name}`,`Pasted image from clipboard: ${normalized.name}`));
+    p.onChoose(normalized);
+    const previewEl=document.getElementById('studio-preview');
+    if(previewEl?.scrollIntoView){
+      const rect=previewEl.getBoundingClientRect();
+      if(rect.top<0||rect.bottom>(window.innerHeight||800)){
+        previewEl.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth',block:'nearest'});
+      }
+    }
+  },[p.onChoose,t]);
+
+  useEffect(()=>{
+    function onWindowPaste(event:ClipboardEvent){
+      const target=event.target;
+      if(target instanceof HTMLElement&&(target.tagName==='INPUT'||target.tagName==='TEXTAREA'||target.tagName==='SELECT'||target.isContentEditable)){
+        return;
+      }
+      const data=event.clipboardData;
+      if(!data)return;
+      let pastedFile:File|null=null;
+      if(data.items){
+        for(const item of Array.from(data.items)){
+          if(item.kind==='file'&&item.type.startsWith('image/')){
+            pastedFile=item.getAsFile();
+            if(pastedFile)break;
+          }
+        }
+      }
+      if(!pastedFile&&data.files){
+        for(const f of Array.from(data.files)){
+          if(f.type.startsWith('image/')){pastedFile=f;break;}
+        }
+      }
+      if(!pastedFile)return;
+      event.preventDefault();
+      applyPastedFile(pastedFile);
+    }
+    window.addEventListener('paste',onWindowPaste);
+    return ()=>window.removeEventListener('paste',onWindowPaste);
+  },[applyPastedFile]);
+
+  async function pasteFromClipboard(){
+    setPasteNote('');
+    if(!navigator.clipboard?.read){
+      setPasteNote(t('Trình duyệt không hỗ trợ nút đọc clipboard trực tiếp — hãy nhấn Ctrl+V (hoặc Cmd+V) ở bất kỳ đâu trên trang.','Direct clipboard button is unsupported — press Ctrl+V (or Cmd+V) anywhere on the page.'));
+      return;
+    }
+    try{
+      const entries=await navigator.clipboard.read();
+      const mimeTypes=['image/png','image/jpeg','image/webp'];
+      for(const entry of entries){
+        const matchType=mimeTypes.find(type=>entry.types.includes(type));
+        if(matchType){
+          const blob=await entry.getType(matchType);
+          const ext=matchType.split('/')[1].replace('jpeg','jpg');
+          applyPastedFile(new File([blob],`clipboard-${Date.now()}.${ext}`,{type:matchType}));
+          return;
+        }
+      }
+      setPasteNote(t('Không thấy ảnh trong clipboard. Hãy sao chép ảnh hoặc chụp màn hình rồi nhấn Ctrl+V.','No image found in clipboard. Copy an image or screenshot first, then press Ctrl+V.'));
+    }catch{
+      setPasteNote(t('Trình duyệt chưa cấp quyền đọc clipboard qua nút bấm — bạn cứ nhấn trực tiếp Ctrl+V (hoặc Cmd+V) để dán ảnh.','Clipboard read permission denied — press Ctrl+V (or Cmd+V) directly to paste your image.'));
+    }
+  }
   const emptySession:ItemSession={confirmedObjectId:'',answers:{},recommendation:null};
   const sessionKey=p.selected&&p.selected!=='manual'&&p.scanContextKey?`${p.scanContextKey}:${p.selected}`:p.scanContextKey?`${p.scanContextKey}:manual`:'manual';
   const session=sessions[sessionKey]??emptySession;
   const updateSession=(next:ItemSession)=>setSessions(previous=>({...previous,[sessionKey]:next}));
   const clearSession=(id:string)=>{if(p.scanContextKey)setSessions(previous=>({...previous,[`${p.scanContextKey}:${id}`]:emptySession}));};
   const material=(id:string)=>p.materials.find(m=>m.id===id);
-  function drop(e:DragEvent){e.preventDefault();setDragging(false);const f=e.dataTransfer.files[0];if(f)p.onChoose(f);}
+  function drop(e:DragEvent){e.preventDefault();setDragging(false);const f=e.dataTransfer.files[0];if(f){setPasteHint('');setPasteNote('');p.onChoose(f);}}
   function boxKey(e:KeyboardEvent<SVGGElement>,id:string){if(e.key==='Enter'||e.key===' '){e.preventDefault();p.onSelect(id);}}
   function point(e:PointerEvent<SVGSVGElement>,clamp=false){return p.scan?imagePoint(e.clientX,e.clientY,e.currentTarget.getBoundingClientRect(),p.scan.image_width,p.scan.image_height,clamp):null;}
   function pointerDown(e:PointerEvent<SVGSVGElement>){if(!drawMode||p.regionBusy)return;const start=point(e);if(!start)return;e.preventDefault();e.currentTarget.setPointerCapture?.(e.pointerId);draftRef.current={start,end:start};setDraft(draftRef.current);setDrawError('');}
@@ -72,11 +144,14 @@ export function ScanStudio(p:Props){
       <p className="quick-samples-credit">{t('Ảnh mẫu từ tập huấn luyện của dự án; kết quả hiển thị là dự đoán mới của API, không phải số liệu đánh giá. Nguồn ảnh:','Sample photos are from the project training set; displayed results are fresh API predictions, not evaluation metrics. Image source:')} <a href="https://universe.roboflow.com/material-identification/garbage-classification-3/dataset/2" target="_blank" rel="noreferrer">Garbage Classification 3 v2</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
     </div>
     <div className="scan-panel reveal" id="scan-panel">
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onChange={e=>{if(e.target.files?.[0])p.onChoose(e.target.files[0]);e.currentTarget.value='';}}/>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onChange={e=>{if(e.target.files?.[0]){setPasteHint('');setPasteNote('');p.onChoose(e.target.files[0]);}e.currentTarget.value='';}}/>
       <div className="upload-column">
-      <button className={`upload-box${dragging?' drag':''}`} type="button" onClick={()=>input.current?.click()} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={drop} aria-label={t('Kéo thả ảnh hoặc chọn ảnh để phân loại','Drop or choose an image to classify')}>
-        <span className="upload-icon"><ImagePlus size={47} strokeWidth={1.2}/></span><span className="upload-heading">{t('Đưa ảnh vào hệ thống','Add an image')}</span><span className="upload-help">{t('Kéo và thả ảnh vào đây','Drag and drop an image here')}<br/>{t('hoặc chọn từ thiết bị của bạn.','or choose it from your device.')}</span><span className="choose"><Upload size={15}/> &nbsp; {t('Chọn ảnh từ thiết bị','Choose an image')}</span><span className="upload-note">JPG, PNG, WebP · {t('tối đa','up to')} 10 MB<br/>{t('Xử lý hoàn toàn local qua YOLO + CLIP.','Processed locally via YOLO + CLIP.')}</span>
+      <button className={`upload-box${dragging?' drag':''}`} type="button" onClick={()=>input.current?.click()} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={drop} aria-label={t('Kéo thả ảnh, dán Ctrl+V hoặc chọn ảnh để phân loại','Drop, paste Ctrl+V, or choose an image to classify')}>
+        <span className="upload-icon"><ImagePlus size={47} strokeWidth={1.2}/></span><span className="upload-heading">{t('Đưa ảnh vào hệ thống','Add an image')}</span><span className="upload-help">{t('Kéo thả, dán ảnh (Ctrl+V)','Drag, paste (Ctrl+V)')}<br/>{t('hoặc chọn từ thiết bị của bạn.','or choose it from your device.')}</span><span className="choose"><Upload size={15}/> &nbsp; {t('Chọn ảnh từ thiết bị','Choose an image')}</span><span className="upload-note">JPG, PNG, WebP · {t('tối đa','up to')} 10 MB<br/>{t('Xử lý hoàn toàn local qua YOLO + CLIP.','Processed locally via YOLO + CLIP.')}</span>
       </button>
+      <button className="paste-btn" type="button" onClick={pasteFromClipboard} disabled={p.busy}><ClipboardPaste size={14}/> {t('Dán ảnh (Ctrl+V)','Paste image (Ctrl+V)')}</button>
+      {pasteHint&&<p className="paste-note is-ok" role="status">{pasteHint}</p>}
+      {pasteNote&&<p className="paste-note" role="status">{pasteNote}</p>}
       </div>
       <div className={`preview${p.busy?' is-scanning':''}${p.preview?' has-image':''}${p.scan?' has-result':''}${cinematic?' is-cinematic':''}`} id="studio-preview">
         {p.preview?<img key={`photo-${cinematicKey}`} src={p.preview} alt={`${t('Ảnh cần phân loại','Image to classify')}: ${p.file?.name??t('ảnh đã chọn','selected image')}`}/>:<div className="preview-placeholder"><ImagePlus size={29}/><strong>{t('Ảnh sẽ xuất hiện tại đây','Your image will appear here')}</strong><span>{t('CHỜ ẢNH ĐẦU VÀO','WAITING FOR IMAGE')}</span></div>}

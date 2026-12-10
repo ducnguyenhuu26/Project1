@@ -16,11 +16,11 @@ import { ScanStudio } from './ScanStudio';
 const materials: Material[] = ['plastic', 'textile', 'paper'].map(id => ({ id, name: id, ai_class: null, examples: [], do: [], avoid: [], caution: '', description: '', vn_tip: '' }));
 const detection = (id: string, category_id: string): Detection => ({ id, class_id: 0, category_id, label: category_id, material_id: category_id, confidence: .8, bbox_xyxy: [10, 10, 80, 80], origin: 'ai', status: 'detected', model_version: 'yolo26s' });
 const scan = (detections: Detection[]): Scan => ({ mode: 'real', model_version: 'yolo26s', taxonomy_version: '1', supported_category_ids: ['plastic'], image_width: 200, image_height: 200, detections, summary: [], advice: [], warnings: [] });
-function Harness({detections, initial = 'det-a', mode = 'real', scanId = 'scan-1', onRegion = () => {}, onQuickDemo = () => {}}: { detections: Detection[]; initial?: string; mode?: string; scanId?: string; onRegion?: (box:[number,number,number,number])=>void; onQuickDemo?: (id:string)=>void }) {
+function Harness({detections, initial = 'det-a', mode = 'real', scanId = 'scan-1', onRegion = () => {}, onQuickDemo = () => {}, onChoose = () => {}}: { detections: Detection[]; initial?: string; mode?: string; scanId?: string; onRegion?: (box:[number,number,number,number])=>void; onQuickDemo?: (id:string)=>void; onChoose?: (file:File)=>void }) {
   const [selected, setSelected] = useState<string | null>(initial);
   const [corrections, setCorrections] = useState<Record<string,string>>({});
   const [excluded, setExcluded] = useState<string[]>([]);
-  return <ScanStudio file={null} preview="image.png" scan={{...scan(detections),mode}} scanContextKey={scanId} materials={materials} supportedIds={['plastic']} busy={false} error="" regionBusy={false} regionError="" onRegion={onRegion} onChoose={() => {}} onAnalyze={() => {}} onDemo={() => {}} onQuickDemo={onQuickDemo} onCorrect={(d,id) => {setCorrections(p => ({...p,[d.id]:id}));setSelected(d.id);}} onExclude={id => {setExcluded(p => [...p,id]);setSelected('manual');}} onSelect={setSelected} selected={selected} onManual={() => setSelected('manual')} active={[]} manual={[]} corrections={corrections} excluded={excluded}/>;
+  return <ScanStudio file={null} preview="image.png" scan={{...scan(detections),mode}} scanContextKey={scanId} materials={materials} supportedIds={['plastic']} busy={false} error="" regionBusy={false} regionError="" onRegion={onRegion} onChoose={onChoose} onAnalyze={() => {}} onDemo={() => {}} onQuickDemo={onQuickDemo} onCorrect={(d,id) => {setCorrections(p => ({...p,[d.id]:id}));setSelected(d.id);}} onExclude={id => {setExcluded(p => [...p,id]);setSelected('manual');}} onSelect={setSelected} selected={selected} onManual={() => setSelected('manual')} active={[]} manual={[]} corrections={corrections} excluded={excluded}/>;
 }
 afterEach(cleanup);
 describe('per detection scan flow', () => {
@@ -103,5 +103,36 @@ describe('per detection scan flow', () => {
     fireEvent.pointerMove(overlay,{clientX:100,clientY:130,pointerId:1});
     fireEvent.pointerUp(overlay,{clientX:100,clientY:130,pointerId:1});
     expect(onRegion).toHaveBeenCalledWith([20,30,100,130]);
+  });
+  it('accepts an image pasted via window paste event', () => {
+    const onChoose = vi.fn();
+    render(<Harness detections={[]} onChoose={onChoose}/>);
+    const pastedFile = new File(['png-bytes'], 'image.png', { type: 'image/png' });
+    const pasteEvent = new Event('paste', { bubbles: true, cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(pasteEvent, 'clipboardData', {
+      value: {
+        items: [{ kind: 'file', type: 'image/png', getAsFile: () => pastedFile }],
+        files: [pastedFile],
+      },
+    });
+    window.dispatchEvent(pasteEvent);
+    expect(onChoose).toHaveBeenCalledTimes(1);
+    const arg = onChoose.mock.calls[0][0] as File;
+    expect(arg).toBeInstanceOf(File);
+    expect(arg.type).toBe('image/png');
+    expect(arg.name).toMatch(/^clipboard-\d+\.png$/);
+  });
+  it('ignores non-image paste events without invoking onChoose', () => {
+    const onChoose = vi.fn();
+    render(<Harness detections={[]} onChoose={onChoose}/>);
+    const pasteEvent = new Event('paste', { bubbles: true, cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(pasteEvent, 'clipboardData', {
+      value: {
+        items: [{ kind: 'string', type: 'text/plain', getAsFile: () => null }],
+        files: [],
+      },
+    });
+    window.dispatchEvent(pasteEvent);
+    expect(onChoose).not.toHaveBeenCalled();
   });
 });
