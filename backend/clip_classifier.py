@@ -1,4 +1,4 @@
-"""Local Stage-2 CLIP fine-grained classifier and OOD/unknown guardrail."""
+"""Local Stage-2 CLIP fine-grained classifier (Strict 6-Class Support-Only)."""
 from __future__ import annotations
 
 import hashlib
@@ -45,7 +45,7 @@ def load_clip_catalog(path: Path = CATALOG_PATH) -> list[dict[str, Any]]:
 
 
 class LocalCLIPRefiner:
-    """Zero-shot fine-grained classifier on YOLO bounding-box crops using local OpenCLIP."""
+    """Zero-shot fine-grained classifier strictly within YOLO's coarse waste category."""
 
     def __init__(
         self,
@@ -77,6 +77,9 @@ class LocalCLIPRefiner:
         self._generic_by_cat = {
             item["category_id"]: idx for idx, item in enumerate(self.items) if item.get("role") == "generic_anchor"
         }
+        self._waste_indices_by_cat: dict[str, list[int]] = {}
+        for idx in self._waste_indices:
+            self._waste_indices_by_cat.setdefault(self.items[idx]["category_id"], []).append(idx)
         self._non_waste_indices = [idx for idx, item in enumerate(self.items) if not item.get("is_waste", True)]
 
         if self.enabled:
@@ -174,15 +177,16 @@ class LocalCLIPRefiner:
         yolo_category_id: str | None,
         yolo_conf: float | None = None,
     ) -> dict[str, Any]:
-        """Classify a cropped detection into a KB object, detect YOLO errors, or reject unknown/non-waste."""
+        """Classify a cropped detection into a fine-grained KB object within YOLO's category."""
         coarse_name = CATEGORY_NAMES_VI.get(yolo_category_id or "", "Chưa xác định")
+        short_coarse = coarse_name.split("/")[0].strip()
         if not self.ready:
             return {
                 "is_waste": True,
                 "non_waste_reason": None,
                 "category_id": yolo_category_id,
                 "kb_object_id": None,
-                "item_name_vi": f"Nhóm {coarse_name}",
+                "item_name_vi": f"Nhóm {short_coarse}",
                 "match_status": "coarse_only",
                 "stage2_override": False,
                 "override_note_vi": None,
@@ -204,133 +208,82 @@ class LocalCLIPRefiner:
         yolo_conf: float | None = None,
         stage2_ms: float = 0.0,
     ) -> dict[str, Any]:
-        """Deterministic scoring policy separated from model forward pass for easy unit testing."""
+        """Strict 6-Class Support-Only scoring: never overrides YOLO's class and never drops boxes."""
         import math
 
         coarse_name = CATEGORY_NAMES_VI.get(yolo_category_id or "", "Chưa xác định")
-        conf = float(yolo_conf) if yolo_conf is not None else 0.5
+        short_coarse = coarse_name.split("/")[0].strip()
+        cat_indices = self._waste_indices_by_cat.get(yolo_category_id or "", [])
 
-        # Softmax over waste items only for relative confidence among KB objects (CLIP scale=65).
-        waste_logits = [raw_sims[i] * 65.0 for i in self._waste_indices]
-        max_l = max(waste_logits)
-        exps = [math.exp(v - max_l) for v in waste_logits]
-        sum_exps = sum(exps)
-        waste_probs = {idx: exps[pos] / sum_exps for pos, idx in enumerate(self._waste_indices)}
-
-        # Check non-waste rejectors first (e.g., face, worn clothing, desk/wall background, trash bins, plumbing fixtures).
-        best_non_waste_idx = max(self._non_waste_indices, key=lambda i: raw_sims[i])
-        best_waste_raw_idx = max(self._waste_indices, key=lambda i: raw_sims[i])
-        nw_sim = raw_sims[best_non_waste_idx]
-        kb_best_sim = raw_sims[best_waste_raw_idx]
-        if (nw_sim >= 0.245 and nw_sim - kb_best_sim >= 0.01) or (nw_sim >= 0.28 and nw_sim >= kb_best_sim):
-            nw_item = self.items[best_non_waste_idx]
-            return {
-                "is_waste": False,
-                "non_waste_reason": nw_item["id"],
-                "category_id": None,
-                "kb_object_id": None,
-                "item_name_vi": nw_item["name_vi"],
-                "match_status": "non_waste",
-                "stage2_override": True,
-                "override_note_vi": f"Đã lọc ngoài phạm vi ({nw_item['name_vi']})",
-                "clip_confidence": round(float(nw_sim), 3),
-                "raw_similarity": round(float(nw_sim), 4),
-                "top_candidates": [],
-                "stage2_ms": stage2_ms,
-            }
-
-        # Soft prior fusion: gently favor YOLO's coarse class, NEVER blocking stronger CLIP cross-class evidence.
-        fused_scores: list[tuple[int, float]] = []
-        best_in_yolo_raw = max(
-            (raw_sims[i] for i in self._waste_indices if self.items[i]["category_id"] == yolo_category_id),
-            default=-1.0,
-        )
-        for i in self._waste_indices:
-            item = self.items[i]
-            prior = (0.025 * conf) if (yolo_category_id and item["category_id"] == yolo_category_id) else 0.0
-            fused_scores.append((i, raw_sims[i] + prior))
-
-        fused_scores.sort(key=lambda pair: pair[1], reverse=True)
-        top1_idx, _ = fused_scores[0]
-        top2_idx, _ = fused_scores[1]
-        top1_item = self.items[top1_idx]
-        top1_raw = raw_sims[top1_idx]
-        top1_prob = waste_probs[top1_idx]
-        top2_prob = waste_probs[top2_idx]
-
-        # Build top-3 alternatives for 1-click user switching.
-        top_candidates = [
-            {
-                "object_id": self.items[idx]["id"],
-                "name_vi": self.items[idx]["name_vi"],
-                "category_id": self.items[idx]["category_id"],
-                "prob": round(float(waste_probs[idx]), 3),
-                "raw_similarity": round(float(raw_sims[idx]), 3),
-            }
-            for idx, _ in fused_scores[:3]
-        ]
-
-        # Open-set unknown detection using both low absolute similarity AND competition against generic material anchor.
-        win_cat = top1_item["category_id"]
-        gen_idx = self._generic_by_cat.get(win_cat)
-        generic_sim = raw_sims[gen_idx] if gen_idx is not None else -1.0
-        if (
-            top1_raw < 0.225
-            or (generic_sim >= 0.0 and top1_raw < (generic_sim + 0.008))
-            or (generic_sim >= 0.0 and top1_raw < (generic_sim + 0.018) and top1_prob < 0.45)
-            or (top1_prob < 0.20 and (top1_prob - top2_prob) < 0.05 and top1_raw < 0.28)
-        ):
+        if not cat_indices:
             return {
                 "is_waste": True,
                 "non_waste_reason": None,
                 "category_id": yolo_category_id,
                 "kb_object_id": None,
-                "item_name_vi": f"Vật thể nhóm {coarse_name} (chưa có trong KB)",
+                "item_name_vi": short_coarse,
+                "match_status": "coarse_only",
+                "stage2_override": False,
+                "override_note_vi": None,
+                "clip_confidence": None,
+                "raw_similarity": None,
+                "top_candidates": [],
+                "stage2_ms": stage2_ms,
+            }
+
+        # Softmax strictly over KB items belonging to YOLO's predicted category (temperature=65).
+        cat_logits = [raw_sims[i] * 65.0 for i in cat_indices]
+        max_l = max(cat_logits)
+        exps = [math.exp(v - max_l) for v in cat_logits]
+        sum_exps = sum(exps)
+        cat_probs = {idx: exps[pos] / sum_exps for pos, idx in enumerate(cat_indices)}
+
+        ranked = sorted(cat_indices, key=lambda idx: raw_sims[idx], reverse=True)
+        top1_idx = ranked[0]
+        top1_item = self.items[top1_idx]
+        top1_raw = raw_sims[top1_idx]
+        top1_prob = cat_probs[top1_idx]
+
+        # Build top-3 alternatives strictly inside YOLO's predicted category.
+        top_candidates = [
+            {
+                "object_id": self.items[idx]["id"],
+                "name_vi": self.items[idx]["name_vi"],
+                "category_id": self.items[idx]["category_id"],
+                "prob": round(float(cat_probs[idx]), 3),
+                "raw_similarity": round(float(raw_sims[idx]), 3),
+            }
+            for idx in ranked[:3]
+        ]
+
+        # Within-class unknown fallback when similarity is too weak or clearly beaten by generic material anchor.
+        gen_idx = self._generic_by_cat.get(yolo_category_id or "")
+        generic_sim = raw_sims[gen_idx] if gen_idx is not None else -1.0
+        if top1_raw < 0.21 or (generic_sim >= 0.0 and (generic_sim - top1_raw) >= 0.015):
+            return {
+                "is_waste": True,
+                "non_waste_reason": None,
+                "category_id": yolo_category_id,
+                "kb_object_id": None,
+                "item_name_vi": f"{short_coarse} (món khác)",
                 "match_status": "unknown_object",
                 "stage2_override": False,
-                "override_note_vi": "Độ khớp thấp với các món mẫu trong KB; dùng hướng dẫn theo nhóm vật liệu hoặc hỏi Trợ lý AI.",
+                "override_note_vi": "Chưa khớp rõ món mẫu trong nhóm; dùng hướng dẫn chung của nhóm vật liệu.",
                 "clip_confidence": round(float(top1_prob), 3),
                 "raw_similarity": round(float(top1_raw), 4),
                 "top_candidates": top_candidates,
                 "stage2_ms": stage2_ms,
             }
 
-        # Check whether CLIP overrides YOLO's coarse class (e.g., paper -> battery_aa, or paper -> old_tshirt).
-        stage2_override = False
-        override_note_vi = None
-        final_cat = top1_item["category_id"]
-        if yolo_category_id and final_cat != yolo_category_id:
-            hazard_margin = 0.005 if top1_item.get("is_hazardous_override") else 0.020
-            if top1_raw >= 0.235 and (top1_raw - best_in_yolo_raw) >= hazard_margin:
-                stage2_override = True
-                target_cat_vi = CATEGORY_NAMES_VI.get(final_cat, final_cat)
-                override_note_vi = (
-                    f"YOLO gợi ý {coarse_name} ({round(conf * 100)}%) → CLIP hiệu chỉnh: "
-                    f"{top1_item['name_vi']} ({target_cat_vi})"
-                )
-            else:
-                # If CLIP isn't decisively stronger cross-class, stick to top candidate inside YOLO's category if decent.
-                yolo_candidates = [pair for pair in fused_scores if self.items[pair[0]]["category_id"] == yolo_category_id]
-                if yolo_candidates and raw_sims[yolo_candidates[0][0]] >= 0.22:
-                    top1_idx = yolo_candidates[0][0]
-                    top1_item = self.items[top1_idx]
-                    top1_raw = raw_sims[top1_idx]
-                    top1_prob = waste_probs[top1_idx]
-                    final_cat = top1_item["category_id"]
-                else:
-                    stage2_override = True
-                    target_cat_vi = CATEGORY_NAMES_VI.get(final_cat, final_cat)
-                    override_note_vi = f"YOLO gợi ý {coarse_name} → CLIP chọn: {top1_item['name_vi']} ({target_cat_vi})"
-
         return {
             "is_waste": True,
             "non_waste_reason": None,
-            "category_id": final_cat,
+            "category_id": yolo_category_id,
             "kb_object_id": top1_item["id"],
             "item_name_vi": top1_item["name_vi"],
             "match_status": "matched",
-            "stage2_override": stage2_override,
-            "override_note_vi": override_note_vi,
+            "stage2_override": False,
+            "override_note_vi": None,
             "clip_confidence": round(float(top1_prob), 3),
             "raw_similarity": round(float(top1_raw), 4),
             "top_candidates": top_candidates,

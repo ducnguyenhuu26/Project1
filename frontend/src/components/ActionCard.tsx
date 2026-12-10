@@ -133,9 +133,9 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         >
           <Sparkles size={12} />
           {detection.match_status === 'matched'
-            ? `Stage 2 CLIP: ${detection.item_name_vi ?? card.object_name}${clipPct ? ` (${clipPct})` : ''}`
+            ? `Stage 2 CLIP (Support-Only): ${detection.item_name_vi ?? card.object_name}${clipPct ? ` (${clipPct})` : ''}`
             : detection.match_status === 'unknown_object'
-              ? 'Stage 2 CLIP: Món lạ / Ngoài 201 mẫu KB'
+              ? `Stage 2 CLIP: Hướng dẫn chung nhóm ${yoloLabel}`
               : 'Stage 2: Dùng trực tiếp nhóm YOLO'}
         </span>
         {detection.override_note_vi && (
@@ -198,7 +198,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
 
       {!!detection.top_candidates?.length && (
         <div className="action-candidates">
-          <span>{isUnknown ? 'Gợi ý gần nhất trong KB:' : 'Không đúng món? Đổi nhanh:'}</span>
+          <span>{isUnknown ? 'Món gần nhất cùng nhóm trong KB:' : 'Không đúng món? Đổi nhanh cùng nhóm:'}</span>
           {detection.top_candidates.map((cand) => (
             <button
               type="button"

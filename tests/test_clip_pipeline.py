@@ -1,4 +1,4 @@
-"""Tests for 2-stage Coarse-to-Fine YOLO + Local CLIP + Quick Advice pipeline."""
+"""Tests for 2-stage Strict 6-Class Support-Only YOLO + Local CLIP + Quick Advice pipeline."""
 from io import BytesIO
 
 from fastapi.testclient import TestClient
@@ -26,56 +26,82 @@ def test_clip_catalog_aligns_with_kb():
     assert len(non_waste) == 5
 
 
-def test_clip_rejects_trash_bin_as_non_waste():
-    refiner = LocalCLIPRefiner(enabled=False)
-    sims = [0.10] * len(refiner.items)
-    sims[refiner._item_index["_non_waste_trash_bin"]] = 0.33
-    sims[refiner._item_index["yogurt_cup"]] = 0.22
-
-    out = refiner.score_similarities(sims, yolo_category_id="plastic", yolo_conf=0.90)
-    assert out["is_waste"] is False
-    assert out["non_waste_reason"] == "_non_waste_trash_bin"
-
-
-def test_clip_rejects_when_generic_anchor_beats_specific_kb():
+def test_clip_support_only_refines_within_yolo_class():
     refiner = LocalCLIPRefiner(enabled=False)
     sims = [0.12] * len(refiner.items)
-    sims[refiner._item_index["_generic_plastic"]] = 0.255
-    sims[refiner._item_index["shampoo_bottle"]] = 0.250
-    sims[refiner._item_index["plastic_bottle"]] = 0.248
+    sims[refiner._item_index["plastic_bottle"]] = 0.31
+    sims[refiner._item_index["foam_box"]] = 0.24
+    sims[refiner._item_index["plastic_bag"]] = 0.22
+    sims[refiner._item_index["_generic_plastic"]] = 0.26
 
-    out = refiner.score_similarities(sims, yolo_category_id="plastic", yolo_conf=0.45)
+    out = refiner.score_similarities(sims, yolo_category_id="plastic", yolo_conf=0.88)
     assert out["is_waste"] is True
-    assert out["match_status"] == "unknown_object"
-    assert out["kb_object_id"] is None
+    assert out["stage2_override"] is False
+    assert out["match_status"] == "matched"
+    assert out["category_id"] == "plastic"
+    assert out["kb_object_id"] == "plastic_bottle"
+    assert len(out["top_candidates"]) == 3
+    assert all(c["category_id"] == "plastic" for c in out["top_candidates"])
 
 
-def test_clip_overrides_yolo_misclassification_for_battery():
+def test_clip_support_only_never_overrides_yolo_class():
     refiner = LocalCLIPRefiner(enabled=False)
     sims = [0.10] * len(refiner.items)
-    cardboard_idx = refiner._item_index["cardboard"]
-    battery_idx = refiner._item_index["battery_aa"]
-    sims[cardboard_idx] = 0.16
-    sims[battery_idx] = 0.34
+    sims[refiner._item_index["cardboard"]] = 0.28
+    sims[refiner._item_index["battery_aa"]] = 0.39  # Stronger cross-class signal must NOT override YOLO
 
     out = refiner.score_similarities(sims, yolo_category_id="paper", yolo_conf=0.86)
     assert out["is_waste"] is True
+    assert out["stage2_override"] is False
+    assert out["category_id"] == "paper"
+    assert out["kb_object_id"] == "cardboard"
     assert out["match_status"] == "matched"
-    assert out["category_id"] == "battery"
-    assert out["kb_object_id"] == "battery_aa"
-    assert out["stage2_override"] is True
-    assert "Pin" in (out["override_note_vi"] or "")
+    assert all(c["category_id"] == "paper" for c in out["top_candidates"])
 
 
-def test_clip_rejects_unknown_object_outside_kb():
+def test_clip_support_only_never_drops_non_waste():
+    refiner = LocalCLIPRefiner(enabled=False)
+    sims = [0.11] * len(refiner.items)
+    sims[refiner._item_index["_non_waste_trash_bin"]] = 0.35
+    sims[refiner._item_index["_non_waste_worn_clothes"]] = 0.34
+    sims[refiner._item_index["old_tshirt"]] = 0.25
+
+    out = refiner.score_similarities(sims, yolo_category_id="textile", yolo_conf=0.88)
+    assert out["is_waste"] is True
+    assert out["non_waste_reason"] is None
+    assert out["stage2_override"] is False
+    assert out["category_id"] == "textile"
+    assert out["kb_object_id"] == "old_tshirt"
+
+
+def test_clip_support_only_unknown_when_generic_anchor_clearly_wins():
+    refiner = LocalCLIPRefiner(enabled=False)
+    sims = [0.12] * len(refiner.items)
+    sims[refiner._item_index["_generic_plastic"]] = 0.275
+    sims[refiner._item_index["shampoo_bottle"]] = 0.250
+    sims[refiner._item_index["plastic_bottle"]] = 0.245
+
+    out = refiner.score_similarities(sims, yolo_category_id="plastic", yolo_conf=0.65)
+    assert out["is_waste"] is True
+    assert out["stage2_override"] is False
+    assert out["match_status"] == "unknown_object"
+    assert out["kb_object_id"] is None
+    assert out["category_id"] == "plastic"
+    assert out["item_name_vi"] == "Nhựa (món khác)"
+
+
+def test_clip_support_only_unknown_when_low_similarity():
     refiner = LocalCLIPRefiner(enabled=False)
     sims = [0.15] * len(refiner.items)
+
     out = refiner.score_similarities(sims, yolo_category_id="plastic", yolo_conf=0.78)
     assert out["is_waste"] is True
+    assert out["stage2_override"] is False
     assert out["match_status"] == "unknown_object"
     assert out["kb_object_id"] is None
     assert out["category_id"] == "plastic"
     assert len(out["top_candidates"]) == 3
+    assert all(c["category_id"] == "plastic" for c in out["top_candidates"])
 
     card = build_quick_card(
         object_id=out["kb_object_id"],
@@ -87,18 +113,7 @@ def test_clip_rejects_unknown_object_outside_kb():
     assert card["stream_id"] == "recyclable"
 
 
-def test_clip_filters_non_waste_face_or_worn_clothes():
-    refiner = LocalCLIPRefiner(enabled=False)
-    sims = [0.11] * len(refiner.items)
-    sims[refiner._item_index["_non_waste_worn_clothes"]] = 0.32
-    sims[refiner._item_index["old_tshirt"]] = 0.21
-
-    out = refiner.score_similarities(sims, yolo_category_id="textile", yolo_conf=0.88)
-    assert out["is_waste"] is False
-    assert out["non_waste_reason"] == "_non_waste_worn_clothes"
-
-
-def test_scan_endpoint_runs_stage2_and_builds_quick_card():
+def test_scan_endpoint_runs_stage2_support_only_and_preserves_yolo_classes():
     class FakeYOLO:
         mode = "real"
         model_version = "yolo26s-fixture"
@@ -121,31 +136,33 @@ def test_scan_endpoint_runs_stage2_and_builds_quick_card():
                 return {
                     "is_waste": True,
                     "non_waste_reason": None,
-                    "category_id": "battery",
-                    "kb_object_id": "battery_aa",
-                    "item_name_vi": "Pin tiểu, pin sạc rời",
+                    "category_id": "paper",
+                    "kb_object_id": "cardboard",
+                    "item_name_vi": "Thùng carton, bìa cứng",
                     "match_status": "matched",
-                    "stage2_override": True,
-                    "override_note_vi": "YOLO gợi ý Giấy / bìa (86%) → CLIP hiệu chỉnh: Pin tiểu, pin sạc rời (Pin / ắc quy)",
+                    "stage2_override": False,
+                    "override_note_vi": None,
                     "clip_confidence": 0.91,
-                    "raw_similarity": 0.34,
+                    "raw_similarity": 0.31,
                     "top_candidates": [
-                        {"object_id": "battery_aa", "name_vi": "Pin tiểu, pin sạc rời", "category_id": "battery", "prob": 0.91, "raw_similarity": 0.34}
+                        {"object_id": "cardboard", "name_vi": "Thùng carton, bìa cứng", "category_id": "paper", "prob": 0.91, "raw_similarity": 0.31}
                     ],
                     "stage2_ms": 42.0,
                 }
             return {
-                "is_waste": False,
-                "non_waste_reason": "_non_waste_worn_clothes",
-                "category_id": None,
-                "kb_object_id": None,
-                "item_name_vi": "Quần áo đang mặc trên người",
-                "match_status": "non_waste",
-                "stage2_override": True,
-                "override_note_vi": "Đã lọc nhiễu",
-                "clip_confidence": 0.31,
-                "raw_similarity": 0.31,
-                "top_candidates": [],
+                "is_waste": True,
+                "non_waste_reason": None,
+                "category_id": "textile",
+                "kb_object_id": "old_tshirt",
+                "item_name_vi": "Áo thun, quần áo cũ",
+                "match_status": "matched",
+                "stage2_override": False,
+                "override_note_vi": None,
+                "clip_confidence": 0.84,
+                "raw_similarity": 0.29,
+                "top_candidates": [
+                    {"object_id": "old_tshirt", "name_vi": "Áo thun, quần áo cũ", "category_id": "textile", "prob": 0.84, "raw_similarity": 0.29}
+                ],
                 "stage2_ms": 38.0,
             }
 
@@ -154,14 +171,16 @@ def test_scan_endpoint_runs_stage2_and_builds_quick_card():
     assert resp.status_code == 200
     body = resp.json()
     assert body["stage2_enabled"] is True
-    assert body["filtered_non_waste"] == 1
-    assert len(body["detections"]) == 1
-    det = body["detections"][0]
-    assert det["yolo_category_id"] == "paper"
-    assert det["category_id"] == "battery"
-    assert det["kb_object_id"] == "battery_aa"
-    assert det["quick_card"]["stream_id"] == "hazardous"
-    assert len(det["quick_card"]["do_now"]) >= 1
+    assert body["filtered_non_waste"] == 0
+    assert len(body["detections"]) == 2
+    for det in body["detections"]:
+        assert det["stage2_override"] is False
+        assert det["category_id"] == det["yolo_category_id"]
+        assert det["quick_card"] is not None
+        assert len(det["quick_card"]["do_now"]) >= 1
+    by_cat = {det["category_id"]: det for det in body["detections"]}
+    assert by_cat["paper"]["kb_object_id"] == "cardboard"
+    assert by_cat["textile"]["kb_object_id"] == "old_tshirt"
 
 
 def test_quick_advice_chip_recalculation():

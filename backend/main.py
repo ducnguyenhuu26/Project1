@@ -135,6 +135,7 @@ def build_app(mode: str | None = None, detector=None, clip_refiner=None) -> Fast
                 "model_status": model_status,
                 "model_version": provider.model_version,
                 "stage2_clip_ready": bool(getattr(refiner, "ready", False)),
+                "stage2_mode": "support_only",
                 "stage2_model": f"{refiner.model_name}/{refiner.pretrained}" if getattr(refiner, "ready", False) else None,
                 "clip_catalog_count": len(getattr(refiner, "waste_items", [])),
                 "supported_category_ids": getattr(provider, "supported_category_ids",
@@ -226,11 +227,9 @@ def build_app(mode: str | None = None, detector=None, clip_refiner=None) -> Fast
             if apply_clip and getattr(refiner, "ready", False) and det.origin == "ai":
                 clip_out = refiner.classify_crop(picture, det.bbox_xyxy, yolo_cat, det.confidence)
                 stage2_total_ms += float(clip_out.get("stage2_ms", 0.0))
-                if not clip_out.get("is_waste", True):
-                    filtered_non_waste += 1
-                    continue
 
-                final_cat = clip_out.get("category_id") or yolo_cat
+                # Support-Only invariant: never override YOLO's coarse class and never drop YOLO boxes.
+                final_cat = yolo_cat if yolo_cat is not None else clip_out.get("category_id")
                 cat_info = TAXONOMY_ITEMS.get(final_cat or "")
                 det.category_id = final_cat
                 row["category_id"] = final_cat
@@ -241,7 +240,7 @@ def build_app(mode: str | None = None, detector=None, clip_refiner=None) -> Fast
                 row["kb_object_id"] = clip_out.get("kb_object_id")
                 row["item_name_vi"] = clip_out.get("item_name_vi")
                 row["match_status"] = clip_out.get("match_status")
-                row["stage2_override"] = bool(clip_out.get("stage2_override", False))
+                row["stage2_override"] = False
                 row["override_note_vi"] = clip_out.get("override_note_vi")
                 row["clip_confidence"] = clip_out.get("clip_confidence")
                 row["raw_similarity"] = clip_out.get("raw_similarity")
