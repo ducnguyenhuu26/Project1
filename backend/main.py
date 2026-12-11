@@ -410,6 +410,8 @@ def build_app(mode: str | None = None, detector=None, clip_refiner=None) -> Fast
         message: str = Field(max_length=500)
         material_ids: list[str] = Field(default_factory=list)
         category_ids: list[str] = Field(default_factory=list)
+        object_id: str | None = Field(default=None, max_length=100)
+        answers: dict[str, str] = Field(default_factory=dict)
         history: list[dict] = Field(default_factory=list, max_length=8)
 
     @app.get("/api/v1/chat/status")
@@ -427,7 +429,10 @@ def build_app(mode: str | None = None, detector=None, clip_refiner=None) -> Fast
             if role not in {'user', 'assistant'} or not isinstance(content, str) or len(content) > 1000:
                 raise HTTPException(422, detail='Lịch sử hội thoại không hợp lệ, vui lòng thử lại sau')
             history.append({'role': role, 'content': content})
-        return await grounded_chat(body.message, context, history)
+        try:
+            return await grounded_chat(body.message, context, history, body.object_id, body.answers)
+        except (KeyError, ValueError) as exc:
+            raise HTTPException(422, detail=str(exc))
 
     return app
 

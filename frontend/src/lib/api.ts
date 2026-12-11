@@ -1,4 +1,4 @@
-import type { ChatMessage, Health, Knowledge, QuickCard, Scan } from '../types';
+import type { AdviceChatContext, ChatMessage, Health, Knowledge, QuickCard, Scan } from '../types';
 import { API_BASE } from './apiBase';
 
 const API = API_BASE;
@@ -48,7 +48,7 @@ export function postQuickAdvice(payload: {
     body: JSON.stringify(payload),
   });
 }
-export const postChat = (message: string, categoryIds: string[], history: ChatMessage[] = []) => request<{ answer?: string; assistant?: 'groq' | 'knowledge_base'; grounded_in?: string }>('/api/v1/chat', {
+export const postChat = (message: string, categoryIds: string[], history: ChatMessage[] = [], context: AdviceChatContext = {}) => request<{ answer?: string; assistant?: 'groq' | 'knowledge_base'; grounded_in?: string; sources?: { id: string; title: string; url: string }[] }>('/api/v1/chat', {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ message, category_ids: categoryIds, history: history.slice(-8).map(turn=>({role:turn.role,content:turn.text})) }),
+  body: JSON.stringify({ message, category_ids: categoryIds, object_id: context.objectId, answers: context.answers, history: history.slice(-8).map(turn=>({role:turn.role,content:turn.text})) }),
 });

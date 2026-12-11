@@ -256,10 +256,10 @@ class LocalCLIPRefiner:
             for idx in ranked[:3]
         ]
 
-        # Within-class unknown fallback when similarity is too weak or clearly beaten by generic material anchor.
+        # Precision-first unknown fallback when similarity is below 0.25 or beaten by the generic material anchor.
         gen_idx = self._generic_by_cat.get(yolo_category_id or "")
         generic_sim = raw_sims[gen_idx] if gen_idx is not None else -1.0
-        if top1_raw < 0.21 or (generic_sim >= 0.0 and (generic_sim - top1_raw) >= 0.015):
+        if top1_raw < 0.25 or (generic_sim >= 0.0 and top1_raw < generic_sim):
             return {
                 "is_waste": True,
                 "non_waste_reason": None,

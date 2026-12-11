@@ -8,6 +8,7 @@ import os
 import httpx
 
 from .services import UNSUPPORTED_CHAT_ANSWER, answer_chat
+from .quick_advice import build_quick_card
 
 logger = logging.getLogger(__name__)
 SYSTEM_INSTRUCTION = """Bạn là nhân viên tư vấn thân thiện của SOICTERRA. Hãy trả lời bằng tiếng Việt tự nhiên, ấm áp và tôn trọng cảm xúc người hỏi. Mỗi câu cần có chủ ngữ, vị ngữ rõ ràng; đừng chỉ liệt kê các mệnh lệnh hoặc trả lời cộc lốc.
@@ -50,14 +51,41 @@ def chat_status() -> dict:
     }
 
 
+def item_explanation(object_id: str, answers: dict[str, str] | None = None) -> dict:
+    """Build the detailed, sourced KB answer used by the assistant panel."""
+    card = build_quick_card(object_id=object_id, answers=answers or {}, source="manual")
+    if card["object_id"] != object_id:
+        raise ValueError(f"Không có mục tra cứu: {object_id}")
+    parts = [f"{card['object_name']}:", *card["do_now"]]
+    if card.get("why") and not card.get("safety_override"):
+        parts.append(f"Lý do: {card['why']}")
+    if card["avoid_now"]:
+        parts.append(f"Cần tránh: {card['avoid_now'][0]}")
+    if card["cautions"]:
+        parts.append(f"Lưu ý: {card['cautions'][0]}")
+    return {
+        "answer": " ".join(parts),
+        "category_id": card["category_id"],
+        "object_id": object_id,
+        "sources": [{"id": src["id"], "title": src["title"], "url": src["url"]} for src in card["sources"]],
+        "safety_override": card.get("safety_override", False),
+    }
+
+
 async def grounded_chat(
     message: str,
     category_ids: list[str] | None = None,
     history: list[dict[str, str]] | None = None,
+    object_id: str | None = None,
+    answers: dict[str, str] | None = None,
 ) -> dict:
     """Use Groq only to make grounded KB answers conversational; always retain fallback."""
     history = (history or [])[-8:]
     fallback = answer_chat(message, category_ids or [])
+    if object_id:
+        fallback = item_explanation(object_id, answers)
+        if fallback["safety_override"]:
+            return {**fallback, "assistant": "knowledge_base", "grounded_in": "WasteWise curated knowledge base"}
     safety_answer = _safety_response(message)
     if safety_answer:
         return {**fallback, "answer": "Mình hiểu tình huống này có thể khiến bạn lo lắng, nên trước tiên hãy ưu tiên an toàn cho bản thân và người xung quanh. " + safety_answer, "assistant": "knowledge_base", "grounded_in": "SOICTERRA safety guidance"}
@@ -81,7 +109,7 @@ async def grounded_chat(
         bounded_history.append({"role": turn["role"], "content": content})
         budget -= len(content)
     messages.extend(reversed(bounded_history))
-    kb_answer = fallback.get("answer", "")[:450]
+    kb_answer = fallback.get("answer", "")[:900 if object_id else 450]
     kb_context = (
         f"NGUỒN KB PHÙ HỢP:\n{kb_answer}"
         if kb_answer and kb_answer != UNSUPPORTED_CHAT_ANSWER

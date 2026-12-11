@@ -3,14 +3,14 @@ import { AlertTriangle, CheckCircle2, Cpu, MessageCircle, ShieldAlert, Sparkles 
 import '../actionCard.css';
 import { postQuickAdvice } from '../lib/api';
 import { useLanguage } from '../lib/language';
-import type { Detection, QuickCard } from '../types';
+import type { AdviceChatRequest, Detection, QuickCard } from '../types';
 
 type Props = {
   detection: Detection | null;
   selectedCategory: string;
   correctionCategory?: string;
   onSelectObjectId?: (objectId: string) => void;
-  onAskAssistant?: (prompt: string) => void;
+  onAskAssistant?: (request: AdviceChatRequest) => void;
 };
 
 export function ActionCard({ detection, selectedCategory, correctionCategory, onSelectObjectId, onAskAssistant }: Props) {
@@ -185,8 +185,11 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
                   type="button"
                   key={opt.id}
                   disabled={busyChip}
-                  className={`action-chip-btn${card.answers[chip.question_id] === opt.id ? ' is-selected' : ''}`}
-                  onClick={() => updateAnswers({ ...card.answers, [chip.question_id]: opt.id })}
+                  className={`action-chip-btn${chip.selected === opt.id ? ' is-selected' : ''}`}
+                  onClick={() => updateAnswers({
+                    ...Object.fromEntries(card.quick_chips.filter((item) => item.selected).map((item) => [item.question_id, item.selected!])),
+                    [chip.question_id]: opt.id,
+                  })}
                 >
                   {opt.label}
                 </button>
@@ -223,7 +226,11 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         <button
           type="button"
           className="action-chat-btn"
-          onClick={() => onAskAssistant?.(askPrompt)}
+          onClick={() => onAskAssistant?.({
+            prompt: askPrompt,
+            objectId: card.object_id,
+            answers: Object.fromEntries(card.quick_chips.filter((chip) => chip.selected).map((chip) => [chip.question_id, chip.selected!])),
+          })}
         >
           <MessageCircle size={15} />
           {isUnknown ? 'Món lạ? Hỏi Trợ lý AI ngay' : 'Hỏi Trợ lý AI chi tiết hơn'}
@@ -231,23 +238,6 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         <small>{card.stream_label}</small>
       </div>
 
-      <details className="action-details">
-        <summary>{t('Xem giải thích kỹ thuật, lưu ý & nguồn tham khảo', 'View technical rationale & sources')}</summary>
-        {card.why && <p>{card.why}</p>}
-        {card.sources.length > 0 && (
-          <ul>
-            {card.sources.map((src) => (
-              <li key={src.id}>
-                <a href={src.url} target="_blank" rel="noreferrer">
-                  {src.id} · {src.title}
-                </a>{' '}
-                ({src.scope})
-              </li>
-            ))}
-          </ul>
-        )}
-        {card.notice && <p>{card.notice}</p>}
-      </details>
     </article>
   );
 }

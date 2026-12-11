@@ -360,24 +360,18 @@ def recommend(object_id: str, answers: dict[str, str] | None = None,
         if selected_responses:
             context_response = ' '.join(selected_responses)
 
-    safety_text = guidance['safety'].get('Nếu có vật sắc, hóa chất, mốc nặng hoặc chất bẩn không rõ')
-    if safety_text and contamination not in {'hazardous', 'unknown'} and not safety_override:
-        cautions.append(safety_text)
-
     reasons.append(f"Hướng xử lý tham khảo: {STREAMS[stream]}; chưa xác minh khả năng tiếp nhận tại địa phương.")
     # Preserve order while removing duplicate notices from layered safety rules.
     cautions = list(dict.fromkeys(cautions))
     avoid = list(dict.fromkeys(avoid))
     # Keep the structured safety fields, but give the main guidance a human voice.
     primary_advice = recommendation if safety_override else context_response
-    friendly_advice = (
-        f"Cảm ơn bạn đã cho mình biết đây là {item['name_vi'].lower()}. "
-        + ("Mình sẽ ưu tiên hướng xử lý an toàn dựa trên dấu hiệu bạn vừa mô tả. " if safety_override
-           else "Với món đồ này, mình khuyên bạn xem xét tình trạng thực tế trước khi xử lý. ")
-        + f"{primary_advice} "
-        + "Bạn cũng nên kiểm tra hướng dẫn của nơi thu gom tại địa phương trước khi bàn giao, "
-        + "vì khả năng tiếp nhận có thể khác nhau."
-    )
+    friendly_advice = primary_advice
+    practical_steps = ([recommendation] if safety_override
+                       else [step['text'] for step in guidance['practical_steps']])
+    next_step = None if safety_override else (guidance['no_collection'] or guidance['end_of_use'])
+    if next_step in practical_steps:
+        next_step = None
     return {
         'status': 'complete', 'object_id': object_id, 'object_name': item['name_vi'],
         'category_id': item['category_id'], 'source': source,
@@ -388,8 +382,8 @@ def recommend(object_id: str, answers: dict[str, str] | None = None,
         'context_response': context_response,
         'reasons': reasons, 'evidence_level': item['evidence_level'],
         'headline': guidance['headline'], 'assessment': guidance['assessment'],
-        'practical_steps': [step['text'] for step in guidance['practical_steps']],
-        'why': guidance['why'], 'next_step': guidance['no_collection'] or guidance['end_of_use'],
+        'practical_steps': practical_steps,
+        'why': guidance['why'], 'next_step': next_step,
         'source_ids': authored['source_ids'], 'review_status': authored['review_status'],
         'sources': [{'id': source_id, **RESPONSE_CATALOG['sources'][source_id]}
                     for source_id in authored['source_ids']],

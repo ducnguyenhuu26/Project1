@@ -171,9 +171,10 @@ export function RecommendationWizard({ categoryId = '', detectedCategoryId = '',
     {result?.status === 'complete' && <article className="recommend-result" aria-live="polite">
       <span>{t('HƯỚNG XỬ LÝ ĐỀ XUẤT', 'SUGGESTED HANDLING')}</span>
       <h4>{result.headline || result.stream_label}</h4>
-      {result.assessment && <p>{result.assessment}</p>}
       <p><strong>{result.stream_label}</strong></p>
-      {result.friendly_advice?<p>{result.friendly_advice}</p>:<>{result.recommendation&&<p>{result.recommendation}</p>}{result.context_response&&result.context_response!==result.recommendation&&<p>{result.context_response}</p>}</>}
+      {result.friendly_advice
+        ? !result.practical_steps?.includes(result.friendly_advice) && <p>{result.friendly_advice}</p>
+        : <>{result.recommendation && <p>{result.recommendation}</p>}{result.context_response && result.context_response !== result.recommendation && <p>{result.context_response}</p>}</>}
       <div className="recommend-result-grid">
         <div><strong>{t('CẦN TRÁNH', 'AVOID')}</strong><ul>{result.avoid?.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
         <div><strong>{t('LƯU Ý AN TOÀN', 'SAFETY NOTES')}</strong><ul>{result.cautions?.map((x, i) => <li key={i}>{x}</li>)}</ul></div>

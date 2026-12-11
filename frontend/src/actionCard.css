@@ -213,20 +213,6 @@
 .action-chat-btn:hover{
   background:var(--red);
 }
-.action-details{
-  margin-top:12px;
-  font-size:12px;
-  color:#564f48;
-}
-.action-details summary{
-  cursor:pointer;
-  font-weight:700;
-  color:#2c2723;
-}
-.action-details p,.action-details ul{
-  margin:8px 0 0;
-  line-height:1.55;
-}
 .session-basket-bar{
   display:flex;
   flex-wrap:wrap;

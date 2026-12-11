@@ -2,6 +2,7 @@ import httpx
 from fastapi.testclient import TestClient
 
 from backend.main import build_app
+from backend.chat import item_explanation
 from backend.services import answer_chat
 
 
@@ -153,6 +154,17 @@ def test_chat_status_reports_configuration_without_exposing_key(monkeypatch):
         "model": "openai/gpt-oss-20b",
     }
     assert "sensitive-test-value" not in response.text
+
+
+def test_object_explanation_moves_into_chat_with_kb_sources():
+    answer = item_explanation("banana_peel", {"contamination": "clean"})
+    assert "Gỡ tem dán" in answer["answer"]
+    assert "Lý do:" in answer["answer"]
+    assert any(source["url"].startswith("https://www.epa.gov/") for source in answer["sources"])
+
+    risky = item_explanation("banana_peel", {"contamination": "hazardous"})
+    assert "Không rửa" in risky["answer"]
+    assert "trộn với lá khô" not in risky["answer"]
 
 
 def test_hazardous_chat_questions_use_fixed_safety_guidance_without_calling_groq(monkeypatch):

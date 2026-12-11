@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .recommendations import KB, OBJECTS, QUESTIONS, STREAMS, recommend
+from .recommendations import KB, OBJECTS, QUESTIONS, RESPONSE_OBJECTS, STREAMS, recommend
 from .services import MATERIALS, TAXONOMY_ITEMS
 
 STREAM_VISUALS: dict[str, dict[str, Any]] = {
@@ -122,15 +122,29 @@ def conservative_default_answers(object_id: str) -> dict[str, str]:
     return defaults
 
 
-def _quick_chips_for_object(object_id: str, answers: dict[str, str]) -> list[dict[str, Any]]:
+def _quick_chips_for_object(
+    object_id: str, answers: dict[str, str], explicit_answers: dict[str, str]
+) -> list[dict[str, Any]]:
     item = OBJECTS[object_id]
     chips = []
     for qid in item["question_ids"]:
         q = QUESTIONS[qid]
+        if object_id == "banana_peel" and qid == "contamination":
+            chips.append({
+                "question_id": qid,
+                "label": "Vỏ chuối có nghi dính hóa chất hoặc chất lạ không?",
+                "selected": explicit_answers.get(qid),
+                "options": [
+                    {"id": "clean", "label": "Không thấy"},
+                    {"id": "hazardous", "label": "Có / nghi có"},
+                    {"id": "unknown", "label": "Không chắc"},
+                ],
+            })
+            continue
         chips.append({
             "question_id": qid,
             "label": q["label"],
-            "selected": answers.get(qid),
+            "selected": explicit_answers.get(qid),
             "options": q["options"],
         })
     return chips
@@ -164,6 +178,12 @@ def build_quick_card(
         steps = [s for s in rec.get("practical_steps", []) if s][:3]
         if not steps and rec.get("recommendation"):
             steps = [rec["recommendation"]]
+        if rec.get("safety_override") and not answers and item["default_stream"] not in {"hazardous", "medical", "sharps"}:
+            # Before the user confirms a condition, show conditional item steps.
+            steps = [step["text"] for step in RESPONSE_OBJECTS[object_id]["guidance"]["practical_steps"][:3]]
+        elif rec.get("safety_override"):
+            # A safety decision takes precedence over ordinary reuse or sorting steps.
+            steps = [rec["recommendation"]]
         primary_advice = rec["recommendation"] if rec.get("safety_override") else (rec.get("context_response") or rec["recommendation"])
 
         return {
@@ -182,14 +202,15 @@ def build_quick_card(
             "primary_advice": primary_advice,
             "do_now": steps,
             "avoid_now": rec.get("avoid", [])[:2],
-            "cautions": rec.get("cautions", [])[:2],
-            "quick_chips": _quick_chips_for_object(object_id, effective_answers),
+            "cautions": (rec.get("cautions", [])[1:] if object_id == "banana_peel" and rec.get("safety_override") else rec.get("cautions", []))[:2],
+            "quick_chips": _quick_chips_for_object(object_id, effective_answers, answers or {}),
             "answers": effective_answers,
             "why": rec.get("why"),
-            "next_step": rec.get("next_step"),
+            "next_step": None if rec.get("safety_override") or rec.get("next_step") in steps else rec.get("next_step"),
             "sources": rec.get("sources", []),
             "notice": rec.get("notice"),
             "review_status": rec.get("review_status"),
+            "safety_override": rec.get("safety_override", False),
         }
 
     # Open-set / Unknown object fallback (when item is NOT in the 201-object KB or CLIP couldn't match cleanly).

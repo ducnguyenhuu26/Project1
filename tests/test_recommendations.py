@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.main import build_app
+from backend.quick_advice import build_quick_card
 from backend.recommendations import (
     KB, OBJECTS, RESPONSE_CATALOG, TAXONOMY, recommend,
     validate_knowledge_base, validate_response_catalog,
@@ -176,6 +177,60 @@ def test_response_catalog_has_vietnamese_guidance_and_verified_references_for_ev
     assert RESPONSE_CATALOG['local_collection_verified'] is False
 
 
+def test_all_201_guides_use_item_steps_without_repeated_template_warnings():
+    blocked_phrases = (
+        'Vẫn cần xác minh tuyến thu gom thực tế',
+        'Tuy nhiên đừng tự khẳng định có chương trình thu hồi',
+        'Hãy trả lời đúng những điều bạn biết',
+        'Mình sẽ giúp bạn quyết định',
+    )
+    assert len(RESPONSE_CATALOG['objects']) == 201
+    for item in RESPONSE_CATALOG['objects']:
+        guidance = item['guidance']
+        steps = [step['text'] for step in guidance['practical_steps']]
+        assert 1 <= len(steps) <= 3, item['id']
+        assert item['source_ids'], item['id']
+        visible = ' '.join([*steps, guidance['assessment'], guidance['why'], guidance['no_collection'], OBJECTS[item['id']]['caution']])
+        assert not any(phrase in visible for phrase in blocked_phrases), item['id']
+        card = build_quick_card(item['id'])
+        assert all(line[0].isupper() for line in [*card['do_now'], *card['cautions']] if line), item['id']
+        assert all(chip['selected'] is None for chip in card['quick_chips']), item['id']
+
+
+def test_banana_peel_card_has_specific_steps_and_safe_contamination_branch():
+    ordinary = build_quick_card('banana_peel')
+    assert ordinary['stream_id'] == 'organic'
+    assert any('Gỡ tem dán' in step for step in ordinary['do_now'])
+    assert any('ủ tại nhà' in step for step in ordinary['do_now'])
+    assert not any('Hãy trả lời đúng' in step for step in ordinary['do_now'])
+    chip = ordinary['quick_chips'][0]
+    assert chip['selected'] is None
+    assert [option['id'] for option in chip['options']] == ['clean', 'hazardous', 'unknown']
+
+    risky = build_quick_card('banana_peel', answers={'contamination': 'hazardous'})
+    assert risky['stream_id'] == 'hazardous'
+    assert risky['quick_chips'][0]['selected'] == 'hazardous'
+    assert risky['next_step'] is None
+    assert all('thùng hữu cơ' not in step for step in risky['do_now'])
+    assert all('ủ tại nhà' not in step for step in risky['do_now'])
+
+    uncertain = build_quick_card('banana_peel', answers={'contamination': 'unknown'})
+    assert uncertain['stream_id'] == 'special_collection'
+    assert uncertain['next_step'] is None
+    assert all('thùng hữu cơ' not in step for step in uncertain['do_now'])
+
+
+def test_unanswered_battery_state_keeps_electronics_guidance_conditional():
+    provisional = build_quick_card('phone')
+    assert provisional['quick_chips'][1]['selected'] is None
+    assert any('Kiểm tra màn hình vỡ' in step for step in provisional['do_now'])
+    assert any('Nếu máy hoạt động an toàn' in step for step in provisional['do_now'])
+
+    damaged = build_quick_card('phone', answers={'battery_state': 'damaged'})
+    assert damaged['stream_id'] == 'hazardous'
+    assert all('Nếu máy hoạt động an toàn' not in step for step in damaged['do_now'])
+
+
 @pytest.mark.parametrize('mutation,match', [
     ('duplicate_id', 'unique'), ('bad_category', 'taxonomy'), ('bad_question', 'unknown questions'),
     ('bad_stream', 'unknown stream'), ('empty_advice', 'mandatory guidance'), ('orphan_question', 'Orphan'),
@@ -234,8 +289,8 @@ def test_hazardous_contamination_replaces_generic_cleaning_advice():
     assert result['stream_id'] == 'hazardous'
     assert result['recommendation'].startswith('Không rửa, súc, đổ bỏ')
     assert 'làm sạch sơ bộ' not in result['recommendation']
-    assert result['friendly_advice'].startswith('Cảm ơn bạn')
-    assert 'Không rửa, súc, đổ bỏ' in result['friendly_advice']
+    assert result['friendly_advice'] == result['recommendation']
+    assert result['practical_steps'] == [result['recommendation']]
     assert 'làm sạch sơ bộ' not in result['friendly_advice']
 
 

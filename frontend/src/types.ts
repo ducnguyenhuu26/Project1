@@ -43,6 +43,7 @@ export type QuickCard = {
   sources: { id: string; title: string; scope: string; url: string }[];
   notice?: string | null;
   review_status?: string | null;
+  safety_override?: boolean;
 };
 
 export type Detection = {
@@ -73,7 +74,9 @@ export type Scan = {
 export type Category = { id: string; name_vi: string; detection_supported: boolean; object_type_id: string | null; classification_level: string; material_id: string };
 export type Knowledge = { materials: Material[]; categories: Category[]; faq: { question: string; answer: string }[]; updated_at: string; sources: string[]; taxonomy_version: string };
 export type HistoryEntry = { id?: string; when: string; detected?: string[]; final?: string[]; corrected?: boolean };
-export type ChatMessage = { role: 'assistant' | 'user'; text: string; source?: 'groq' | 'knowledge_base'; groundedIn?: string };
+export type AdviceChatContext = { objectId?: string | null; answers?: Record<string, string> };
+export type AdviceChatRequest = AdviceChatContext & { prompt: string };
+export type ChatMessage = { role: 'assistant' | 'user'; text: string; source?: 'groq' | 'knowledge_base'; groundedIn?: string; sources?: { id: string; title: string; url: string }[] };
 export type Health = { status: string; mode: string; model_status: string; model_version: string | null; stage2_clip_ready?: boolean; stage2_model?: string | null; clip_catalog_count?: number; supported_category_ids: string[] };
 export type RecommendationResult = { status: string; object_id?: string; category_id?: string; stream_label?: string; headline?: string; assessment?: string; recommendation?: string; friendly_advice?: string; context_response?: string; practical_steps?: string[]; why?: string; next_step?: string; review_status?: string; sources?: { id: string; title: string; scope: string; url: string }[]; avoid?: string[]; cautions?: string[]; reasons?: string[]; notice?: string; local_collection_verified?: boolean };
 export type ItemSession = { confirmedObjectId: string; answers: Record<string, string>; recommendation: RecommendationResult | null };

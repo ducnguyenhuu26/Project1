@@ -30,7 +30,7 @@ def test_clip_support_only_refines_within_yolo_class():
     refiner = LocalCLIPRefiner(enabled=False)
     sims = [0.12] * len(refiner.items)
     sims[refiner._item_index["plastic_bottle"]] = 0.31
-    sims[refiner._item_index["foam_box"]] = 0.24
+    sims[refiner._item_index["takeout_plastic_box"]] = 0.24
     sims[refiner._item_index["plastic_bag"]] = 0.22
     sims[refiner._item_index["_generic_plastic"]] = 0.26
 
@@ -111,6 +111,20 @@ def test_clip_support_only_unknown_when_low_similarity():
     )
     assert card["mode"] == "coarse_fallback"
     assert card["stream_id"] == "recyclable"
+
+
+def test_clip_precision_first_rejects_borderline_similarity():
+    refiner = LocalCLIPRefiner(enabled=False)
+    sims = [0.12] * len(refiner.items)
+    sims[refiner._item_index["fruit_peel"]] = 0.23  # Below 0.25 precision cutoff
+    sims[refiner._item_index["_generic_organic"]] = 0.20
+
+    out = refiner.score_similarities(sims, yolo_category_id="organic", yolo_conf=0.89)
+    assert out["is_waste"] is True
+    assert out["match_status"] == "unknown_object"
+    assert out["kb_object_id"] is None
+    assert out["category_id"] == "organic"
+    assert out["item_name_vi"] == "Rác hữu cơ (món khác)"
 
 
 def test_scan_endpoint_runs_stage2_support_only_and_preserves_yolo_classes():

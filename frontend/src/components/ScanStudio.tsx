@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { ArrowRight, ClipboardPaste, ImagePlus, LoaderCircle, MessageCircle, RotateCcw, ScanLine, ShieldCheck, Upload, X } from 'lucide-react';
-import type { Detection, ItemSession, Material, Scan } from '../types';
+import type { AdviceChatRequest, Detection, ItemSession, Material, Scan } from '../types';
 import { useReveal } from '../lib/useReveal';
 import { useLanguage } from '../lib/language';
 import { RecommendationWizard } from './RecommendationWizard';
@@ -23,7 +23,7 @@ type Props={
   onCorrect:(d:Detection,id:string)=>void;onExclude:(id:string)=>void;onSelect:(id:string)=>void;
   selected:string|null;onManual:(id:string)=>void;active:string[];manual:string[];
   corrections:Record<string,string>;excluded:string[];
-  onAskAssistant?:(prompt:string)=>void;
+  onAskAssistant?:(request:AdviceChatRequest)=>void;
 };
 
 export function ScanStudio(p:Props){
@@ -208,7 +208,7 @@ export function ScanStudio(p:Props){
           <strong>Khay phiên quét ({presentDetections.length}):</strong>
           {presentDetections.map((d,i)=><button type="button" key={d.id} className="session-basket-chip" style={{borderLeftColor:d.quick_card?.bin_color??palette[d.category_id??'']??'#94a3b8'}} onClick={()=>p.onSelect(d.id)}>#{i+1} {d.item_name_vi||d.label} · {d.quick_card?.bin_label??d.category_id}</button>)}
         </div>
-        {p.onAskAssistant&&<button type="button" className="action-chat-btn" onClick={()=>p.onAskAssistant?.(basketPrompt)}><MessageCircle size={14}/> Hỏi Trợ lý xử lý khay này</button>}
+        {p.onAskAssistant&&<button type="button" className="action-chat-btn" onClick={()=>p.onAskAssistant?.({prompt:basketPrompt})}><MessageCircle size={14}/> Hỏi Trợ lý xử lý khay này</button>}
       </div>}
       {selectedDetection&&<ActionCard detection={selectedDetection} selectedCategory={selectedCategory} correctionCategory={selectedCorrection} onAskAssistant={p.onAskAssistant} onSelectObjectId={(objId)=>updateSession({confirmedObjectId:objId,answers:{},recommendation:null})}/>}
       {selectedDetection&&<p className="result-warning">Vật thể {String(p.scan!.detections.findIndex(d=>d.id===selectedDetection.id)+1).padStart(2,'0')} · YOLO gợi ý: {selectedDetection.label} ({selectedDetection.yolo_category_id??selectedDetection.category_id??'chưa xác định'}). Nhóm đang chọn: {selectedCategory||'chưa xác định'}.</p>}
