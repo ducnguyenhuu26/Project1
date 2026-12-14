@@ -58,7 +58,8 @@ describe('per detection scan flow', () => {
   it('opens manual lookup with zero detections', () => {
     render(<Harness detections={[]} initial="manual"/>);
     expect(screen.getByTestId('wizard').textContent).toContain(':manual:');
-    expect(screen.getByText('Không tìm thấy / tra cứu toàn bộ')).toBeTruthy();
+    expect(screen.queryByText('Không tìm thấy / tra cứu toàn bộ')).toBeNull();
+    expect(screen.queryByText('THÊM NHÓM VẬT LIỆU THỦ CÔNG')).toBeNull();
   });
   it('invalidates only the changed item and keeps demo visibly illustrative', () => {
     render(<Harness detections={[detection('det-a','plastic'),detection('det-b','plastic')]} mode="demo"/>);
