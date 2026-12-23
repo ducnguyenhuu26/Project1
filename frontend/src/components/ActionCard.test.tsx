@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Detection, QuickCard } from '../types';
 
+const mockPostQuickAdvice = vi.fn();
 vi.mock('../lib/language', () => ({ useLanguage: () => ({ t: (viText: string) => viText }) }));
+vi.mock('../lib/api', () => ({ postQuickAdvice: (...args: unknown[]) => mockPostQuickAdvice(...args) }));
 import { ActionCard } from './ActionCard';
 
 afterEach(cleanup);
@@ -33,4 +35,62 @@ it('keeps technical details in the assistant request instead of the action card'
   expect(onAskAssistant).toHaveBeenCalledWith({
     prompt: expect.stringContaining('Thùng carton'), objectId: 'cardboard', answers: {},
   });
+});
+
+it('renders cross_class_hint button and calls postQuickAdvice with hint category', async () => {
+  mockPostQuickAdvice.mockReset();
+  const baseCard: QuickCard = {
+    mode: 'coarse_fallback', match_status: 'unknown_object', object_id: null, object_name: 'Giấy (món khác)',
+    category_id: 'paper', stream_id: 'recyclable', stream_label: 'Tái chế', bin_label: 'TÁI CHẾ',
+    bin_color: '#1d4ed8', tone: 'recyclable', priority: 5, headline: 'Hướng dẫn chung nhóm giấy',
+    primary_advice: 'Kiểm tra loại giấy', do_now: ['Xem có tráng nhựa không'], avoid_now: ['Không bỏ lẫn rác ướt'], cautions: [],
+    quick_chips: [], answers: {}, why: null, next_step: null, sources: [],
+  };
+  const nextCard: QuickCard = {
+    ...baseCard, mode: 'kb_object', match_status: 'matched', object_id: 'milk_carton',
+    object_name: 'Hộp sữa giấy nhiều lớp', category_id: 'composite_packaging', stream_id: 'special_collection',
+    stream_label: 'Thu gom riêng', bin_label: 'THU GOM RIÊNG',
+  };
+  mockPostQuickAdvice.mockResolvedValueOnce(nextCard);
+  const detection: Detection = {
+    id: 'det-2', class_id: 1, category_id: 'paper', yolo_category_id: 'paper', label: 'Giấy', material_id: 'paper',
+    confidence: 0.85, bbox_xyxy: [1, 1, 30, 30], quick_card: baseCard, match_status: 'unknown_object',
+    origin: 'ai', status: 'supported', model_version: 'fixture',
+    cross_class_hint: {
+      object_id: 'milk_carton', name_vi: 'Hộp sữa giấy nhiều lớp',
+      category_id: 'composite_packaging', raw_similarity: 0.33, is_hazardous: false,
+    },
+  };
+  render(<ActionCard detection={detection} selectedCategory="paper" />);
+  expect(screen.getByText(/Gợi ý ngoài nhóm YOLO/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Hộp sữa giấy nhiều lớp' }));
+  await waitFor(() => {
+    expect(mockPostQuickAdvice).toHaveBeenCalledWith(expect.objectContaining({
+      object_id: 'milk_carton',
+      category_id: 'composite_packaging',
+      match_status: 'matched',
+      source: 'corrected',
+    }));
+  });
+});
+
+it('renders Stage 2 override badge text and note when stage2_override is true', () => {
+  const card: QuickCard = {
+    mode: 'kb_object', match_status: 'matched', object_id: 'fruit_peel', object_name: 'Vỏ trái cây',
+    category_id: 'organic', stream_id: 'organic', stream_label: 'Hữu cơ', bin_label: 'HỮU CƠ',
+    bin_color: '#15803d', tone: 'organic', priority: 4, headline: 'Phân loại vào rác hữu cơ',
+    primary_advice: 'Tách khỏi túi nilon', do_now: ['Cho vào thùng hữu cơ'], avoid_now: ['Không lẫn nhựa'], cautions: [],
+    quick_chips: [], answers: {}, why: null, next_step: null, sources: [],
+  };
+  const detection: Detection = {
+    id: 'det-3', class_id: 5, category_id: 'organic', yolo_category_id: 'textile',
+    label: 'Rác hữu cơ', material_id: 'organic', confidence: 0.79, clip_confidence: 0.91,
+    bbox_xyxy: [1, 1, 30, 30], quick_card: card, match_status: 'matched',
+    item_name_vi: 'Vỏ trái cây', stage2_override: true,
+    override_note_vi: 'CLIP không khớp nhóm Vải và tự điều chỉnh sang Rác hữu cơ (Vỏ trái cây).',
+    origin: 'ai', status: 'supported', model_version: 'fixture',
+  };
+  render(<ActionCard detection={detection} selectedCategory="organic" />);
+  expect(screen.getByText(/Stage 2 CLIP \(Tự sửa từ textile\): Vỏ trái cây \(91%\)/)).toBeTruthy();
+  expect(screen.getByText(/CLIP không khớp nhóm Vải và tự điều chỉnh sang Rác hữu cơ/)).toBeTruthy();
 });

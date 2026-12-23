@@ -71,13 +71,13 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
     }
   }
 
-  async function chooseCandidate(objectId: string) {
+  async function chooseCandidate(objectId: string, categoryOverride?: string) {
     setBusyChip(true);
     setChipError('');
     try {
       const updated = await postQuickAdvice({
         object_id: objectId,
-        category_id: selectedCategory,
+        category_id: categoryOverride ?? selectedCategory,
         answers: {},
         match_status: 'matched',
         source: 'corrected',
@@ -132,11 +132,13 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
           }`}
         >
           <Sparkles size={12} />
-          {detection.match_status === 'matched'
-            ? `Stage 2 CLIP (Support-Only): ${detection.item_name_vi ?? card.object_name}${clipPct ? ` (${clipPct})` : ''}`
-            : detection.match_status === 'unknown_object'
-              ? `Stage 2 CLIP: Hướng dẫn chung nhóm ${yoloLabel}`
-              : 'Stage 2: Dùng trực tiếp nhóm YOLO'}
+          {detection.stage2_override
+            ? `Stage 2 CLIP (Tự sửa từ ${yoloLabel}): ${detection.item_name_vi ?? card.object_name}${clipPct ? ` (${clipPct})` : ''}`
+            : detection.match_status === 'matched'
+              ? `Stage 2 CLIP: ${detection.item_name_vi ?? card.object_name}${clipPct ? ` (${clipPct})` : ''}`
+              : detection.match_status === 'unknown_object'
+                ? `Stage 2 CLIP: Hướng dẫn chung nhóm ${yoloLabel}`
+                : 'Stage 2: Dùng trực tiếp nhóm YOLO'}
         </span>
         {detection.override_note_vi && (
           <span>· {detection.override_note_vi}</span>
@@ -213,6 +215,24 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
               {cand.name_vi} ({Math.round(cand.prob * 100)}%)
             </button>
           ))}
+        </div>
+      )}
+
+      {detection.cross_class_hint && !correctionCategory && (
+        <div className={`action-cross-hint${detection.cross_class_hint.is_hazardous ? ' is-hazard' : ''}`}>
+          <span>
+            {detection.cross_class_hint.is_hazardous
+              ? '⚠ Cảnh báo ngoài 6 nhóm YOLO — có phải:'
+              : 'Gợi ý ngoài nhóm YOLO — có phải:'}
+          </span>
+          <button
+            type="button"
+            disabled={busyChip}
+            className="action-candidate-btn"
+            onClick={() => chooseCandidate(detection.cross_class_hint!.object_id, detection.cross_class_hint!.category_id)}
+          >
+            {detection.cross_class_hint.name_vi}
+          </button>
         </div>
       )}
 

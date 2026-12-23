@@ -11,6 +11,14 @@ export type ClipCandidate = {
   raw_similarity: number;
 };
 
+export type CrossClassHint = {
+  object_id: string;
+  name_vi: string;
+  category_id: string;
+  raw_similarity: number;
+  is_hazardous: boolean;
+};
+
 export type QuickChipOption = { id: string; label: string };
 export type QuickChip = {
   question_id: string;
@@ -50,6 +58,7 @@ export type Detection = {
   id: string; class_id: number; category_id: string | null; label: string; material_id: string | null;
   advice_id?: string | null; confidence: number | null; bbox_xyxy: [number, number, number, number];
   origin: string; status: string; model_version: string | null;
+  merged_count?: number;
   yolo_category_id?: string | null;
   kb_object_id?: string | null;
   item_name_vi?: string | null;
@@ -58,6 +67,7 @@ export type Detection = {
   override_note_vi?: string | null;
   clip_confidence?: number | null;
   raw_similarity?: number | null;
+  cross_class_hint?: CrossClassHint | null;
   top_candidates?: ClipCandidate[];
   quick_card?: QuickCard | null;
 };

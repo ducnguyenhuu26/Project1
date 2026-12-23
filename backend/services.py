@@ -28,6 +28,7 @@ class Detection:
     label: str | None = None
     status: str = "supported"
     model_version: str | None = None
+    merged_count: int = 1
 
     def as_dict(self):
         category_id = self.category_id or LEGACY_CLASS_MAP.get(self.class_id)
@@ -38,7 +39,121 @@ class Detection:
                 "advice_id": (item.get("advice_id") if item else None) or category_id,
                 "confidence": self.confidence, "bbox_xyxy": self.bbox_xyxy,
                 "origin": self.origin, "status": self.status if item else "unsupported",
-                "model_version": self.model_version}
+                "model_version": self.model_version, "merged_count": self.merged_count}
+
+
+def box_iou(a: list[float], b: list[float]) -> float:
+    ix1 = max(a[0], b[0])
+    iy1 = max(a[1], b[1])
+    ix2 = min(a[2], b[2])
+    iy2 = min(a[3], b[3])
+    inter = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
+    if inter <= 0.0:
+        return 0.0
+    area_a = max(0.0, a[2] - a[0]) * max(0.0, a[3] - a[1])
+    area_b = max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+    union = area_a + area_b - inter
+    return inter / union if union > 0.0 else 0.0
+
+
+def _boxes_close(a: list[float], b: list[float], iou_threshold: float, proximity_ratio: float) -> bool:
+    if box_iou(a, b) >= iou_threshold:
+        return True
+    scale = max(a[2] - a[0], a[3] - a[1], b[2] - b[0], b[3] - b[1], 1.0)
+    margin = proximity_ratio * scale
+    return not (a[2] + margin < b[0] or b[2] + margin < a[0] or a[3] + margin < b[1] or b[3] + margin < a[1])
+
+
+def merge_organic_clusters(
+    detections: list[Detection],
+    iou_threshold: float = 0.15,
+    proximity_ratio: float = 0.18,
+) -> list[Detection]:
+    """Merge fragmented/overlapping AI organic detections into compact union boxes."""
+    organic = [d for d in detections if d.origin == "ai" and d.category_id == "organic"]
+    if len(organic) <= 1:
+        return list(detections)
+    others = [d for d in detections if not (d.origin == "ai" and d.category_id == "organic")]
+    visited = [False] * len(organic)
+    merged: list[Detection] = []
+    for i in range(len(organic)):
+        if visited[i]:
+            continue
+        stack = [i]
+        visited[i] = True
+        comp: list[Detection] = []
+        while stack:
+            cur = stack.pop()
+            comp.append(organic[cur])
+            for j in range(len(organic)):
+                if not visited[j] and _boxes_close(
+                    organic[cur].bbox_xyxy, organic[j].bbox_xyxy, iou_threshold, proximity_ratio
+                ):
+                    visited[j] = True
+                    stack.append(j)
+        if len(comp) == 1:
+            merged.append(comp[0])
+        else:
+            best = max(comp, key=lambda d: d.confidence if d.confidence is not None else -1.0)
+            union_box = [
+                min(d.bbox_xyxy[0] for d in comp),
+                min(d.bbox_xyxy[1] for d in comp),
+                max(d.bbox_xyxy[2] for d in comp),
+                max(d.bbox_xyxy[3] for d in comp),
+            ]
+            confs = [d.confidence for d in comp if d.confidence is not None]
+            merged.append(
+                Detection(
+                    class_id=best.class_id,
+                    confidence=max(confs) if confs else None,
+                    bbox_xyxy=union_box,
+                    origin=best.origin,
+                    category_id=best.category_id,
+                    label=best.label,
+                    status=best.status,
+                    model_version=best.model_version,
+                    merged_count=sum(d.merged_count for d in comp),
+                )
+            )
+    return others + merged
+
+
+def dedupe_cross_class_overlaps(
+    detections: list[Detection],
+    iou_threshold: float = 0.70,
+    arbiter=None,
+) -> list[Detection]:
+    """Resolve tightly overlapping cross-class boxes, optionally arbitrated by CLIP."""
+    if len(detections) <= 1:
+        return list(detections)
+    ordered = sorted(detections, key=lambda d: d.confidence if d.confidence is not None else -1.0, reverse=True)
+    kept: list[Detection] = []
+    for cand in ordered:
+        matched_idx = None
+        for idx, prev in enumerate(kept):
+            if (
+                cand.category_id
+                and prev.category_id
+                and cand.category_id != prev.category_id
+                and box_iou(cand.bbox_xyxy, prev.bbox_xyxy) >= iou_threshold
+            ):
+                matched_idx = idx
+                break
+        if matched_idx is None:
+            kept.append(cand)
+            continue
+        prev = kept[matched_idx]
+        if arbiter is not None and cand.category_id and prev.category_id:
+            union_box = [
+                min(prev.bbox_xyxy[0], cand.bbox_xyxy[0]),
+                min(prev.bbox_xyxy[1], cand.bbox_xyxy[1]),
+                max(prev.bbox_xyxy[2], cand.bbox_xyxy[2]),
+                max(prev.bbox_xyxy[3], cand.bbox_xyxy[3]),
+            ]
+            winner = arbiter(union_box, [prev.category_id, cand.category_id])
+            if winner == cand.category_id:
+                kept[matched_idx] = cand
+    return kept
 
 
 class Detector(Protocol):
@@ -152,6 +267,27 @@ class RealYOLODetector:
                                     "ai", category_id, model_version=self.model_version,
                                     status="supported" if category_id else "unsupported"))
         return output
+
+    def predict_with_recovery(
+        self,
+        image: Image.Image,
+        filename: str,
+        *,
+        conf_primary: float = 0.35,
+        conf_recovery: float = 0.15,
+        max_recovery: int = 3,
+    ) -> tuple[list[Detection], list[Detection]]:
+        """Run YOLO once at min(primary, recovery) confidence and split primary vs recovery candidates."""
+        all_dets = self.predict(image, filename, conf_override=min(conf_primary, conf_recovery))
+        primary: list[Detection] = []
+        recovery: list[Detection] = []
+        for det in all_dets:
+            if det.confidence is not None and det.confidence >= conf_primary:
+                primary.append(det)
+            elif det.confidence is not None and det.confidence >= conf_recovery:
+                recovery.append(det)
+        recovery.sort(key=lambda d: d.confidence if d.confidence is not None else -1.0, reverse=True)
+        return primary, recovery[:max_recovery]
 
 
 def summarize(detections: list[Detection], corrections: dict[str, str] | None = None) -> list[dict]:

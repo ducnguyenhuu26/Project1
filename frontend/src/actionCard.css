@@ -190,6 +190,29 @@
   background:#fff1f2;
   color:#9f1239;
 }
+.action-cross-hint{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  margin-bottom:14px;
+  padding:10px 12px;
+  background:#fffbeb;
+  border:1px solid #f59e0b;
+}
+.action-cross-hint span{
+  font-size:11px;
+  font-weight:800;
+  color:#92400e;
+  letter-spacing:.03em;
+}
+.action-cross-hint.is-hazard{
+  background:#fef2f2;
+  border-color:#dc2626;
+}
+.action-cross-hint.is-hazard span{
+  color:#991b1b;
+}
 .action-footer{
   display:flex;
   flex-wrap:wrap;
