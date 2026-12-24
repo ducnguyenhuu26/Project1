@@ -218,7 +218,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         </div>
       )}
 
-      {detection.cross_class_hint && !correctionCategory && (
+      {detection.cross_class_hint && !correctionCategory && card.object_id !== detection.cross_class_hint.object_id && (
         <div className={`action-cross-hint${detection.cross_class_hint.is_hazardous ? ' is-hazard' : ''}`}>
           <span>
             {detection.cross_class_hint.is_hazardous

@@ -16,10 +16,9 @@
 \setlength{\parskip}{4pt}
 \setlength{\headheight}{15pt}
 
-% ================= MATH, TABLES, GRAPHICS & TIKZ =================
+% ================= MATH, TABLES & GRAPHICS =================
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
-\usepackage{tabularx}
 \usepackage{longtable}
 \usepackage{array}
 \usepackage{graphicx}
@@ -27,9 +26,12 @@
 \usepackage{caption}
 \usepackage{xcolor}
 \usepackage{enumitem}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{eso-pic}
 \usepackage[hidelinks]{hyperref}
+\pdfstringdefDisableCommands{%
+  \def\code#1{#1}%
+  \def\textit#1{#1}%
+}
 
 % ================= COLORS =================
 \definecolor{hustred}{HTML}{B42318}
@@ -37,11 +39,6 @@
 \definecolor{soicgreen}{HTML}{15803D}
 \definecolor{soicamber}{HTML}{B45309}
 \definecolor{soicgray}{HTML}{475569}
-\definecolor{softbg}{HTML}{F8FAFC}
-\definecolor{softblue}{HTML}{EFF6FF}
-\definecolor{softgreen}{HTML}{F0FDF4}
-\definecolor{softamber}{HTML}{FFFBEB}
-\definecolor{softred}{HTML}{FEF2F2}
 
 % ================= CAPTIONS & NUMBERING =================
 \captionsetup{font=small,labelfont=bf,skip=6pt}
@@ -89,69 +86,73 @@
 \newcommand{\code}[1]{\texttt{#1}}
 \setlist[itemize]{itemsep=2pt,topsep=4pt}
 \setlist[enumerate]{itemsep=2pt,topsep=4pt}
-\renewcommand{\arraystretch}{1.18}
+\renewcommand{\arraystretch}{1.16}
 
 \begin{document}
 
 % =====================================================================
-% TRANG BÌA (Khung đôi TikZ giống mẫu ĐH Bách khoa Hà Nội)
+% TRANG BÌA (Khung đôi eso-pic gọn trong 1 trang A4)
 % =====================================================================
 \begin{titlepage}
-  \begin{tikzpicture}[remember picture,overlay]
-    \draw[line width=2pt]
-      ([xshift=1.8cm,yshift=-1.6cm]current page.north west)
-      rectangle
-      ([xshift=-1.5cm,yshift=1.6cm]current page.south east);
-    \draw[line width=0.6pt]
-      ([xshift=1.95cm,yshift=-1.75cm]current page.north west)
-      rectangle
-      ([xshift=-1.65cm,yshift=1.75cm]current page.south east);
-  \end{tikzpicture}
+  \singlespacing
+  \AddToShipoutPictureBG*{%
+    \AtPageLowerLeft{%
+      \put(\LenToUnit{1.8cm},\LenToUnit{1.6cm}){%
+        \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{2pt}%
+        \fbox{\rule{0pt}{26.4cm}\rule{17.6cm}{0pt}}%
+      }%
+      \put(\LenToUnit{1.95cm},\LenToUnit{1.75cm}){%
+        \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
+        \fbox{\rule{0pt}{26.16cm}\rule{17.36cm}{0pt}}%
+      }%
+    }%
+  }
 
   \centering
-  \vspace*{0.4cm}
+  \vspace*{0.2cm}
   {\fontsize{13}{16}\selectfont\bfseries ĐẠI HỌC BÁCH KHOA HÀ NỘI\par}
-  \vspace{0.15cm}
-  {\fontsize{13}{16}\selectfont\bfseries TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG\par}
-  \vspace{0.2cm}
+  \vspace{0.12cm}
+  {\fontsize{12.5}{15}\selectfont\bfseries TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG\par}
+  \vspace{0.18cm}
   \rule{3.2cm}{0.5pt}\quad *** \quad\rule{3.2cm}{0.5pt}\par
 
-  \vspace{0.75cm}
+  \vspace{0.55cm}
   \IfFileExists{figures/hust_logo.png}{%
-    \includegraphics[height=3.6cm]{figures/hust_logo.png}\par
+    \includegraphics[height=3.2cm]{figures/hust_logo.png}\par
   }{%
     \fbox{%
-      \begin{minipage}[c][3.2cm][c]{2.6cm}
+      \begin{minipage}[c][2.9cm][c]{2.5cm}
         \centering\small\bfseries\color{hustred}
-        ĐẠI HỌC\\[4pt]BÁCH KHOA\\[6pt]HÀ NỘI\\[4pt]
+        ĐẠI HỌC\\[3pt]BÁCH KHOA\\[5pt]HÀ NỘI\\[4pt]
         {\scriptsize\normalfont\color{soicgray}(Thêm \code{figures/}\\ \code{hust\_logo.png})}
       \end{minipage}%
     }\par
   }
 
-  \vspace{0.8cm}
-  {\fontsize{13}{16}\selectfont\bfseries HỌC PHẦN: ĐỒ ÁN 1 (PROJECT 1)\par}
-  \vspace{0.2cm}
-  {\fontsize{11.5}{14}\selectfont\bfseries Mã học phần: [Điền mã học phần] -- Mã lớp: [Điền mã lớp]\par}
+  \vspace{0.6cm}
+  {\fontsize{12.5}{15}\selectfont\bfseries HỌC PHẦN: ĐỒ ÁN 1 (PROJECT 1)\par}
+  \vspace{0.15cm}
+  {\fontsize{11}{14}\selectfont\bfseries Mã học phần: [Điền mã học phần] -- Mã lớp: [Điền mã lớp]\par}
 
-  \vspace{0.7cm}
-  \rule{11.8cm}{0.8pt}\par
-  \vspace{0.45cm}
-  {\fontsize{12.5}{16}\selectfont\bfseries BÁO CÁO ĐỒ ÁN:\par}
+  \vspace{0.55cm}
+  \rule{11.6cm}{0.8pt}\par
   \vspace{0.35cm}
-  {\fontsize{15}{20}\selectfont\bfseries
+  {\fontsize{12}{15}\selectfont\bfseries BÁO CÁO ĐỒ ÁN:\par}
+  \vspace{0.28cm}
+  {\fontsize{14.5}{19}\selectfont\bfseries
     HỆ THỐNG NHẬN DIỆN RÁC THẢI HAI TẦNG (YOLO26s + CLIP)\\
     VÀ HƯỚNG DẪN PHÂN LOẠI AN TOÀN\\
-    THEO CƠ SỞ TRI THỨC XÁC ĐỊNH (SOICTERRA / WASTEWISE VN)\par}
-  \vspace{0.45cm}
-  \rule{11.8cm}{0.8pt}\par
-
-  \vspace{0.9cm}
-  {\fontsize{12}{15}\selectfont\bfseries Giảng viên hướng dẫn: [Điền học hàm/học vị và họ tên GVHD]\par}
+    THEO CƠ SỞ TRI THỨC XÁC ĐỊNH\\
+    (SOICTERRA / WASTEWISE VN)\par}
   \vspace{0.35cm}
-  {\fontsize{11.5}{14}\selectfont\itshape Nhóm sinh viên thực hiện: Nhóm SOICTERRA\par}
+  \rule{11.6cm}{0.8pt}\par
 
-  \vspace{0.45cm}
+  \vspace{0.65cm}
+  {\fontsize{11.5}{14}\selectfont\bfseries Giảng viên hướng dẫn: [Điền học hàm/học vị và họ tên GVHD]\par}
+  \vspace{0.28cm}
+  {\fontsize{11}{14}\selectfont\itshape Nhóm sinh viên thực hiện: Nhóm SOICTERRA\par}
+
+  \vspace{0.35cm}
   \begin{tabular}{|c|c|l|}
     \hline
     \textbf{STT} & \textbf{MSSV} & \multicolumn{1}{c|}{\textbf{Họ và tên}} \\
@@ -165,8 +166,8 @@
   \end{tabular}
 
   \vfill
-  {\fontsize{12}{15}\selectfont\bfseries HÀ NỘI, THÁNG 12 NĂM 2026\par}
-  \vspace*{0.4cm}
+  {\fontsize{11.5}{14}\selectfont\bfseries HÀ NỘI, THÁNG 12 NĂM 2026\par}
+  \vspace*{0.2cm}
 \end{titlepage}
 
 % =====================================================================
@@ -179,11 +180,11 @@
 \addcontentsline{toc}{chapter}{LỜI MỞ ĐẦU}
 \markboth{Lời mở đầu}{Lời mở đầu}
 
-Phân loại rác thải tại nguồn là khâu nền tảng quyết định hiệu quả tái chế và giảm thiểu tác động môi trường tại các đô thị Việt Nam. Tuy nhiên, trong thực tế sinh hoạt, người dùng thường gặp khó khăn ở hai câu hỏi liên tiếp: món đồ đang cầm trên tay thuộc nhóm vật liệu nào, và phải sơ chế cũng như bỏ vào luồng xử lý nào cho an toàn. Nếu chỉ dựa vào một mô hình phát hiện vật thể phân loại theo vật liệu thô (nhựa, giấy, kim loại, thủy tinh, hữu cơ, vải), hệ thống không thể tách biệt những vật phẩm có cùng chất liệu nhưng khác hẳn luồng xử lý --- điển hình là chai nhựa PET (tái chế) so với hộp xốp đựng thức ăn (rác sinh hoạt còn lại) --- cũng như dễ đưa ra chỉ dẫn sai khi gặp rác ngoài phạm vi huấn luyện (pin, hộp sữa giấy nhiều lớp, cốc giấy tráng nhựa).
+Phân loại rác tại nguồn đặt ra hai câu hỏi nối tiếp cho người dùng: vật đang cầm thuộc loại rác nào, và cần bỏ vào luồng xử lý nào để tránh nhiễm bẩn hay rủi ro an toàn. Các ứng dụng nhận diện ảnh đơn lẻ thường chỉ gán nhãn vào sáu nhóm vật liệu thô (nhựa, giấy, kim loại, thủy tinh, hữu cơ, vải). Cách làm đó không phân biệt được những vật cùng chất liệu nhưng khác luồng xử lý --- chẳng hạn chai nhựa PET (tái chế) và hộp xốp đựng thức ăn (rác sinh hoạt còn lại) --- đồng thời dễ gán nhầm khi gặp rác ngoài tập huấn luyện như pin, hộp sữa giấy nhiều lớp hay cốc giấy tráng nhựa.
 
-Báo cáo này trình bày kết quả thực hiện đồ án \textbf{Project 1} tại Trường Công nghệ Thông tin và Truyền thông, Đại học Bách khoa Hà Nội, với đề tài xây dựng hệ thống \textbf{SOICTERRA (WasteWise VN)}. Hệ thống được thiết kế theo kiến trúc nhận diện hai tầng kết hợp cơ sở tri thức xác định (\textit{Coarse-to-Fine + Deterministic Knowledge Base}), trong đó \textbf{luồng quét và nhận diện ảnh vận hành 100\% cục bộ trên CPU} mà không phụ thuộc mô hình ngôn ngữ thị giác (VLM) trả phí trên đám mây (các mô-đun trợ lý chat Groq và bản tin RSS là tiện ích mở rộng tùy chọn có dùng mạng). Trên nền tảng dữ liệu huấn luyện \code{multiclass\_final\_v8} gồm \textbf{18.332 ảnh} (6 lớp vật liệu thô), hệ thống phối hợp bộ phát hiện vật thể \textbf{YOLO26s} (kèm cơ chế cứu hộ ngưỡng thấp và hậu xử lý hình học), bộ tinh chỉnh chi tiết \textbf{CLIP ViT-B-32} theo nguyên tắc \textit{Đồng thuận trước -- Bất đồng mới kiểm chứng} với cơ chế \textbf{Unknown-Gated Cross-Class Override (\code{6cls\_only})} qua 5 chốt an toàn, và cơ sở tri thức xác định gồm \textbf{201 đồ vật / 16 nhóm / 9 luồng xử lý} (cùng trạng thái \code{UNKNOWN} trung tính khi hệ thống chưa chắc chắn), được đóng gói hoàn chỉnh bằng FastAPI và React/Vite.
+Báo cáo này trình bày thiết kế, quá trình huấn luyện và kết quả thực nghiệm của hệ thống \textbf{SOICTERRA (WasteWise VN)} trong học phần \textbf{Đồ án 1 (Project 1)} tại Trường Công nghệ Thông tin và Truyền thông, Đại học Bách khoa Hà Nội. Hệ thống tách biệt phần nhận diện hình ảnh với phần ra quyết định hướng dẫn: luồng quét ảnh chạy cục bộ trên CPU gồm bộ phát hiện vật thể \textbf{YOLO26s}, tầng tinh chỉnh zero-shot \textbf{OpenCLIP ViT-B-32} có cơ chế từ chối về trạng thái \code{UNKNOWN} trung tính khi chưa đủ chắc chắn, và cơ sở tri thức xác định (KB) gồm \textbf{201 đồ vật}. Các tiện ích hỏi đáp Groq LLM và bản tin RSS là thành phần mở rộng tùy chọn khi có kết nối mạng.
 
-Toàn bộ thiết kế kiến trúc, cơ sở toán học của từng tầng thuật toán, phân tích yêu cầu, giao diện ứng dụng, bộ \textbf{370 ca kiểm thử tự động} (345 \code{pytest} + 25 \code{vitest}) và kết quả đánh giá thực nghiệm trên \textbf{4 bộ dữ liệu độc lập} (\textbf{8.408 ảnh In-Domain} và \textbf{799 ảnh OOD phát hiện}) được trình bày có hệ thống trong năm chương của báo cáo này.
+Báo cáo đi lần lượt từ bối cảnh bài toán (Chương 1), cơ sở lý thuyết (Chương 2), thiết kế kiến trúc và dữ liệu (Chương 3), thực nghiệm và đánh giá giới hạn của mô hình (Chương 4), đến kết luận và hướng cải tiến (Chương 5). Mọi số liệu đánh giá đều nêu kèm mẫu số, điều kiện đo và các điểm còn hạn chế của tập kiểm thử để người đọc có thể kiểm tra lại trực tiếp.
 
 \newpage
 \renewcommand{\contentsname}{MỤC LỤC}
@@ -208,27 +209,34 @@ Toàn bộ thiết kế kiến trúc, cơ sở toán học của từng tầng t
 \toprule
 \textbf{Từ viết tắt} & \textbf{Diễn giải} \\
 \midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\footnotesize\textit{(Tiếp theo Danh mục từ viết tắt)}} \\
+\toprule
+\textbf{Từ viết tắt} & \textbf{Diễn giải} \\
+\midrule
 \endhead
 AMP & Huấn luyện độ chính xác hỗn hợp tự động (\textit{Automatic Mixed Precision}) \\
 API & Giao diện lập trình ứng dụng (\textit{Application Programming Interface}) \\
 CLIP & Tiền huấn luyện đối chiếu ngôn ngữ -- hình ảnh (\textit{Contrastive Language--Image Pre-training}) \\
 CORS & Chia sẻ tài nguyên khác nguồn (\textit{Cross-Origin Resource Sharing}) \\
 CPU & Bộ xử lý trung tâm (\textit{Central Processing Unit}) \\
-DFS & Thuật toán tìm kiếm theo chiều sâu (\textit{Depth-First Search}) \\
-dHash & Mã băm khác biệt hình ảnh (\textit{Difference Hash}) dùng rà soát ảnh gần trùng \\
-EXIF & Dữ liệu định dạng tệp ảnh trao đổi (\textit{Exchangeable Image File Format}) \\
+DDP & Huấn luyện song song dữ liệu phân tán (\textit{Distributed Data Parallel}) \\
+DFS & Tìm kiếm theo chiều sâu (\textit{Depth-First Search}) \\
+dHash & Mã băm khác biệt hình ảnh (\textit{Difference Hash}) \\
+EXIF & Siêu dữ liệu định dạng tệp ảnh (\textit{Exchangeable Image File Format}) \\
 IoU & Chỉ số giao trên hợp của hai khung bao (\textit{Intersection over Union}) \\
 JSON & Định dạng trao đổi dữ liệu dạng đối tượng (\textit{JavaScript Object Notation}) \\
 KB & Cơ sở tri thức xác định (\textit{Knowledge Base}) \\
 LLM & Mô hình ngôn ngữ lớn (\textit{Large Language Model}) \\
-mAP & Độ chính xác trung bình trên các lớp (\textit{Mean Average Precision} -- trung bình diện tích dưới đường cong Precision--Recall) \\
+mAP & Độ chính xác trung bình theo diện tích đường cong Precision--Recall (\textit{Mean Average Precision}) \\
 NMS & Triệt tiêu cực đại cục bộ (\textit{Non-Maximum Suppression}) \\
 OOD & Dữ liệu ngoài phân phối huấn luyện (\textit{Out-of-Distribution}) \\
 PET & Nhựa Polyethylene Terephthalate dùng làm chai nước uống \\
+pHash & Mã băm tri giác hình ảnh (\textit{Perceptual Hash}) \\
 REST & Kiến trúc chuyển giao trạng thái đại diện (\textit{Representational State Transfer}) \\
 RGB & Không gian màu Đỏ -- Lục -- Lam (\textit{Red -- Green -- Blue}) \\
 RSS & Định dạng cung cấp nội dung tin tức chuẩn hóa (\textit{Really Simple Syndication}) \\
-SHA-256 & Hàm băm mật mã an toàn 256 bit (\textit{Secure Hash Algorithm 256}) \\
+SHA-256 & Hàm băm mật mã 256 bit (\textit{Secure Hash Algorithm 256}) \\
 UI / UX & Giao diện và trải nghiệm người dùng (\textit{User Interface / User Experience}) \\
 ViT & Bộ biến đổi thị giác (\textit{Vision Transformer}) \\
 VLM & Mô hình ngôn ngữ -- thị giác lớn (\textit{Vision-Language Model}) \\
@@ -241,18 +249,18 @@ YOLO & Họ mô hình phát hiện vật thể một bước (\textit{You Only L
 \addcontentsline{toc}{chapter}{BẢNG PHÂN CÔNG CÔNG VIỆC NHÓM}
 \markboth{Bảng phân công công việc nhóm}{Bảng phân công công việc nhóm}
 
-Nhóm gồm 3 thành viên phối hợp theo ba mảng công việc chính từ dữ liệu, mô hình AI đến phát triển phần mềm full-stack và kiểm thử.
+Nhóm gồm ba thành viên, chia theo ba mảng liên kết từ dữ liệu và mô hình đến phần mềm web và kiểm thử.
 
 \vspace{0.3cm}
 \noindent\begin{tabular}{@{}p{0.8cm}p{3.1cm}p{3.3cm}p{7.6cm}@{}}
 \toprule
 \textbf{STT} & \textbf{Thành viên (MSSV)} & \textbf{Phần việc chính} & \textbf{Nhiệm vụ cụ thể} \\
 \midrule
-1 & Nguyễn Hữu Đức\newline ([Điền MSSV]) & Kiến trúc hệ thống, Stage 2 CLIP \& Đánh giá & Thiết kế kiến trúc 2 tầng, tích hợp \code{CLIP ViT-B-32}, \code{Unknown-Gated Cross-Class Override (6cls\_only)}, \code{cross\_class\_hint}, xây dựng benchmark 4 tập dữ liệu, backend FastAPI và biên soạn tài liệu kỹ thuật. \\
+1 & Nguyễn Hữu Đức\newline ([Điền MSSV]) & Kiến trúc hệ thống, Stage 2 CLIP \& Đánh giá & Thiết kế kiến trúc hai tầng, tích hợp \code{CLIP ViT-B-32}, cơ chế \code{Unknown-Gated Cross-Class Override (6cls\_only)}, \code{cross\_class\_hint}, benchmark trên 4 nguồn ảnh ngoài tập huấn luyện, backend FastAPI và tài liệu kỹ thuật. \\
 \addlinespace
-2 & Nguyễn Sỹ Thành\newline ([Điền MSSV]) & Dữ liệu ML, Huấn luyện YOLO26s \& Kiểm toán & Thu thập, chuẩn hóa và kiểm toán dataset đa nguồn \code{multiclass\_final\_v8}, rà soát nhãn/dHash, huấn luyện và đánh giá các phiên bản \code{YOLO26s} trên Kaggle 2$\times$T4. \\
+2 & Nguyễn Sỹ Thành\newline ([Điền MSSV]) & Dữ liệu ML, Huấn luyện YOLO26s \& Kiểm toán & Thu thập, chuẩn hóa và kiểm toán bộ \code{multiclass\_final\_v8}, rà soát nhãn/dHash, huấn luyện và đánh giá các phiên bản \code{YOLO26s} trên Kaggle 2$\times$T4. \\
 \addlinespace
-3 & Nguyễn Hải Yến Nhi\newline ([Điền MSSV]) & Knowledge Base, Giao diện Web \& Kiểm thử & Xây dựng và chuẩn hóa dữ liệu KB tiếng Việt (201 món), thiết kế giao diện React/Vite (Scan Studio, Action Card, Wizard, News), kiểm thử UX và hoàn thiện báo cáo/slide. \\
+3 & Nguyễn Hải Yến Nhi\newline ([Điền MSSV]) & Knowledge Base, Giao diện Web \& Kiểm thử & Xây dựng dữ liệu KB tiếng Việt (201 đồ vật), thiết kế giao diện React/Vite (Scan Studio, Action Card, Wizard, News), kiểm thử UX và hoàn thiện báo cáo/slide. \\
 \bottomrule
 \end{tabular}
 
@@ -260,336 +268,380 @@ Nhóm gồm 3 thành viên phối hợp theo ba mảng công việc chính từ 
 % CHƯƠNG 1
 % =====================================================================
 \chapter{Tổng quan đề tài và bài toán nhận diện rác thải}
+\markboth{Chương 1. Tổng quan đề tài}{Chương 1. Tổng quan đề tài}
 
-Chương này trình bày bối cảnh thực tiễn, lý do chọn đề tài, mục tiêu và phạm vi của hệ thống \textbf{SOICTERRA / WasteWise VN}, cùng quy mô dữ liệu, đóng góp chính và bố cục toàn bộ báo cáo.
+Chương này nêu lý do chọn đề tài, mục tiêu thiết kế, quy mô tài nguyên và phạm vi vận hành của hệ thống \textbf{SOICTERRA / WasteWise VN}.
 
 \section{Bối cảnh và lý do chọn đề tài}
 
-Phân loại rác tại nguồn đóng vai trò then chốt trong kinh tế tuần hoàn và quản lý chất thải đô thị tại Việt Nam. Tuy nhiên, phần lớn ứng dụng nhận diện rác hiện nay dừng lại ở việc phân loại ảnh đơn lẻ vào một tập nhỏ các nhóm vật liệu thô (nhựa, giấy, kim loại, thủy tinh, hữu cơ, vải). Cách tiếp cận này bộc lộ ba hạn chế kỹ thuật lớn khi triển khai thực tế:
+Việc phân loại rác sinh hoạt tại nguồn ở đô thị Việt Nam gặp trở ngại ngay từ bước nhận diện vật phẩm. Khi dùng mô hình phát hiện vật thể phân loại theo sáu nhóm vật liệu thô (\code{plastic}, \code{paper}, \code{metal}, \code{glass}, \code{organic}, \code{textile}), ba vấn đề thực tế xuất hiện thường xuyên:
 
 \begin{enumerate}
-  \item \textbf{Cùng vật liệu nhưng khác hoàn toàn luồng xử lý:} Trong thực tế Việt Nam, chai nước PET và hộp xốp cơm đều thuộc nhóm \code{plastic}, song chai PET thuộc luồng tái chế (\code{recyclable}), trong khi hộp xốp thuộc luồng rác sinh hoạt còn lại (\code{residual}). Tương tự, giấy in sạch khác với khăn giấy đã qua sử dụng (\code{tissue}).
-  \item \textbf{Vật ngoài phân phối (\textit{Out-of-Distribution} -- OOD) và nhu cầu biết từ chối:} Nhiều loại rác phổ biến (hộp sữa giấy Tetra Pak, cốc giấy tráng nhựa, pin tiểu, bình xịt áp suất, rác điện tử, rác hỗn hợp) không nằm trong 6 lớp huấn luyện của bộ phát hiện vật thể (tương tự thách thức đa dạng vật thể ngoài thực tế trong các bộ dữ liệu rác như TACO~\cite{taco2020}). Nếu mô hình luôn ép mọi khung hình vào 6 lớp cũ, hệ thống sẽ gán nhầm nhãn cho vật ngoài phạm vi thay vì trung thực báo chưa xác định.
-  \item \textbf{Giới hạn của ảnh 2D tĩnh và chi phí triển khai:} Một bức ảnh đơn không thể xác định chắc chắn rác có dính dầu mỡ, còn hóa chất bên trong hay còn áp suất hay không. Bên cạnh đó, việc gọi các mô hình ngôn ngữ thị giác (VLM) trên đám mây cho mọi lượt quét phát sinh chi phí định kỳ, phụ thuộc đường truyền Internet và tiềm ẩn rủi ro quyền riêng tư ảnh người dùng.
+  \item \textbf{Cùng vật liệu nhưng khác luồng xử lý:} Chai nhựa PET và hộp xốp đựng cơm đều thuộc nhóm \code{plastic}, nhưng chai PET đi vào luồng tái chế (\code{recyclable}) còn hộp xốp đi vào rác sinh hoạt còn lại (\code{residual}). Tương tự, giấy in sạch khác với khăn giấy đã sử dụng (\code{tissue}).
+  \item \textbf{Vật ngoài phạm vi huấn luyện (OOD):} Hộp sữa giấy nhiều lớp, cốc giấy tráng nhựa, pin tiểu, bình xịt áp suất và rác hỗn hợp không nằm trong sáu lớp huấn luyện (tương tự thách thức đa dạng vật thể trong TACO~\cite{taco2020}). Nếu bộ phân loại luôn ép mỗi khung hình vào sáu lớp cũ, người dùng sẽ nhận hướng dẫn sai thay vì được cảnh báo kiểm tra lại.
+  \item \textbf{Giới hạn của ảnh tĩnh 2D và chi phí suy luận:} Từ một ảnh tĩnh khó kết luận chắc chắn rác có dính dầu mỡ, còn hóa chất hay còn áp suất bên trong. Đồng thời, gọi mô hình ngôn ngữ thị giác (VLM) trên đám mây cho mọi lượt quét làm tăng chi phí, phụ thuộc đường truyền và phát sinh lo ngại về quyền riêng tư của ảnh chụp.
 \end{enumerate}
 
-Xuất phát từ thực tiễn đó, nhóm lựa chọn phát triển \textbf{SOICTERRA / WasteWise VN} theo hướng \textbf{luồng quét ảnh chạy 100\% cục bộ trên CPU}, theo thiết kế ba nhánh đơn giản và minh bạch: (i) món nằm trong phạm vi hỗ trợ và hai tầng đồng thuận thì trả đúng tên món; (ii) khi CLIP không khớp được món trong lớp YOLO (nghi ngờ YOLO đoán sai) thì đi qua cổng \code{UNKNOWN} với 5 chốt kiểm tra để tự sửa trong phạm vi 6 lớp; và (iii) khi thật sự không chắc chắn hoặc nằm ngoài phạm vi 6 lớp thì trả về trạng thái \code{UNKNOWN} trung tính (\textit{CHƯA XÁC ĐỊNH $\cdot$ CẦN KIỂM TRA}) thay vì mặc định gán vào luồng \code{TÁI CHẾ}.
+Để giải quyết đồng thời ba điểm trên, nhóm thiết kế \textbf{SOICTERRA / WasteWise VN} theo hướng chạy luồng quét ảnh cục bộ trên CPU với ba nhánh xử lý rõ ràng: (i) nếu hai tầng đồng thuận với một món trong phạm vi hỗ trợ thì trả tên món cụ thể; (ii) nếu CLIP không khớp được món nào trong lớp YOLO (tức đang nghi YOLO gán sai lớp thô) thì kiểm tra qua cổng \code{UNKNOWN} với năm chốt an toàn để chỉ tự sửa trong sáu lớp; (iii) nếu không đủ chắc chắn hoặc gặp vật ngoài sáu lớp thì trả trạng thái trung tính \code{UNKNOWN} (\textit{CHƯA XÁC ĐỊNH $\cdot$ CẦN KIỂM TRA}) thay vì mặc định đẩy vào luồng \code{TÁI CHẾ}.
 
 \section{Mục tiêu và phạm vi hệ thống}
 
-Hệ thống \textbf{SOICTERRA / WasteWise VN} hướng tới bốn mục tiêu trọng tâm: (i) phát hiện nhiều vật thể rác trong cùng một ảnh tĩnh kèm cơ chế cứu hộ ngưỡng thấp và hậu xử lý hình học; (ii) phân loại chi tiết tên món và luồng xử lý bằng \textbf{CLIP ViT-B-32} theo nguyên tắc \textit{Precision-First}, chỉ kiểm tra sửa lớp thô khi rơi vào cổng \code{UNKNOWN} và vượt đủ 5 chốt an toàn; (iii) trả về trạng thái \code{UNKNOWN} trung tính (\textit{CHƯA XÁC ĐỊNH $\cdot$ CẦN KIỂM TRA}) cho vật không chắc chắn hoặc ngoài phạm vi 6 lớp (không tự động xếp vào luồng \code{TÁI CHẾ}), kết hợp gợi ý 1 chạm và tra cứu thủ công trên \textbf{201 mục KB xác định}; và (iv) xây dựng ứng dụng web hoàn chỉnh (FastAPI + React/Vite) có kiểm soát tải CPU, kiểm định toàn vẹn checkpoint bằng SHA-256 và bộ kiểm thử tự động.
+Đồ án đặt ra bốn mục tiêu cụ thể:
+\begin{itemize}
+  \item Định vị nhiều vật thể rác trong cùng một ảnh tĩnh bằng \code{YOLO26s}, kết hợp cơ chế cứu hộ ngưỡng thấp và hậu xử lý hình học cho rác hữu cơ phân mảnh.
+  \item Tinh chỉnh tên món chi tiết bằng \code{CLIP ViT-B-32} theo hướng thận trọng: ưu tiên giữ độ chính xác của các ca tự sửa nhãn, chặn bớt vật ngoài phạm vi sáu lớp.
+  \item Cung cấp thẻ hành động ngay lập tức dựa trên cơ sở tri thức xác định (201 đồ vật, 16 nhóm, 9 luồng cùng trạng thái \code{unknown}), kèm gợi ý một chạm và tra cứu thủ công khi AI chưa chắc chắn.
+  \item Đóng gói thành ứng dụng web FastAPI + React/Vite có kiểm soát tải CPU, kiểm định toàn vẹn checkpoint bằng SHA-256 và bộ kiểm thử tự động.
+\end{itemize}
 
-Quy mô dữ liệu, mô hình và tri thức của hệ thống được tổng hợp trong Bảng~\ref{tab:scale}.
+Quy mô dữ liệu, mô hình và tri thức ở thời điểm khóa báo cáo được tóm tắt tại Bảng~\ref{tab:scale}.
 
 \begin{table}[H]
 \centering
-\caption{Quy mô dữ liệu, mô hình và cơ sở tri thức của hệ thống SOICTERRA / WasteWise VN.}
+\caption{Quy mô dữ liệu, mô hình và cơ sở tri thức của SOICTERRA / WasteWise VN.}
 \label{tab:scale}
-\begin{tabular}{@{}p{5.1cm}r p{6.8cm}@{}}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{5.2cm}r p{7.0cm}@{}}
 \toprule
-\textbf{Chỉ số hệ thống} & \textbf{Quy mô} & \textbf{Chi tiết phân bổ} \\
+\textbf{Hạng mục} & \textbf{Quy mô} & \textbf{Chi tiết phân bổ} \\
 \midrule
-Bộ dữ liệu huấn luyện (\code{multiclass\_final\_v8}) & 18.332 ảnh & 14.818 Train; 1.745 Val; 1.769 Test (6 lớp vật liệu thô) \\
-Kiểm định validation (\code{YOLO26s v8}) & 78,63\% mAP50 & Precision 84,21\%; Recall 71,18\%; mAP50--95 \textbf{60,66\%} \\
-Bộ dữ liệu đánh giá độc lập (4 tập) & 8.408 ảnh & \code{mostafaabla} (3.000); \code{vn\_test} (608); \code{ak\_rw} (2.800); \code{RealWaste} (2.000) \\
-Tập ảnh OOD kiểm chứng từ chối \code{UNKNOWN} & 799 ảnh & \code{battery} (292); \code{vn\_test} (197); \code{ak\_rw} (186); \code{RealWaste misc} (124) \\
-Catalog nguyên mẫu Stage 2 (\code{clip\_catalog.json}) & 77 mục & 37 món tự động (6 lớp); 29 món OOD gợi ý; 6 neo \code{\_generic\_*}; 5 neo \code{\_non\_waste\_*} \\
-Cơ sở tri thức xác định (\code{recommendation\_kb.json}) & 201 đồ vật & 16 nhóm taxonomy; 9 luồng xử lý (tham khảo bối cảnh \cite{luatbvmt2020}) + trạng thái \code{unknown} \\
-Kiểm thử tự động (Backend + Frontend) & 370 ca & 345 ca \code{pytest} (core) + 25 ca \code{vitest} (100\% PASS) \\
+Bộ dữ liệu huấn luyện (\code{multiclass\_final\_v8}) & 18.332 ảnh & 14.818 train; 1.745 val; 1.769 test (6 lớp thô) \\
+Đánh giá \code{val} (\code{YOLO26s v8}) & 78,47\% mAP50 & \code{model.val()}: P 84,13\%, R 71,41\%, mAP50--95 60,60\% (8.548 objects; log ep. 108: 78,63\% / 60,66\%) \\
+Nguồn ảnh ngoài tập train YOLO (In-Domain) & 8.408 ảnh & \code{mostafaabla} (3.000); \code{vn\_test} (608); \code{ak\_rw} (2.800); \code{RealWaste} (2.000) \\
+Nguồn ảnh OOD (đã phát hiện khung) & 799 / 956 ảnh & \code{battery} (292); \code{vn\_test} (197); \code{ak\_rw} (186); \code{RealWaste misc} (124); 157 ảnh MISS \\
+Catalog nguyên mẫu Stage 2 (\code{clip\_catalog.json}) & 77 mục & 37 món 6 lớp; 29 món OOD gợi ý; 6 neo \code{\_generic\_*}; 5 neo \code{\_non\_waste\_*} \\
+Cơ sở tri thức (\code{recommendation\_kb.json}) & 201 đồ vật & 16 nhóm; 9 luồng xử lý (bối cảnh \cite{luatbvmt2020}) + trạng thái \code{unknown} \\
+Bộ kiểm thử lõi tự động & 372 ca & 346 ca \code{pytest} (core) + 26 ca \code{vitest} (100\% đạt; cả thư mục \code{tests/} là 421/422) \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-\textbf{Giới hạn phạm vi.} Hệ thống tập trung xử lý ảnh tĩnh (\code{JPEG}, \code{PNG}, \code{WebP}, $\le 10$ MB, $\le 24$ MP) trên hạ tầng CPU cục bộ. Trí tuệ nhân tạo chỉ đảm nhiệm nhận diện vật thể và chất liệu; các tình trạng không chắc chắn qua ảnh 2D (nhiễm bẩn, dầu mỡ, áp suất bình xịt, pin phồng) được xử lý bằng mặc định thận trọng kết hợp xác nhận nhanh của người dùng trên giao diện.
+\textbf{Giới hạn phạm vi.} Phiên bản nhánh báo cáo xử lý ảnh tĩnh (\code{JPEG}, \code{PNG}, \code{WebP}, $\le 10$ MB, $\le 24$ MP) trên CPU cục bộ. Giao diện camera quét theo khung hình nằm trên một nhánh phát triển riêng (\code{feat/soicterra-v3-frontend}), chưa hợp nhất vào nhánh hiện tại. Mô hình AI chỉ nhận diện vật thể và vật liệu; các yếu tố khó xác định từ ảnh 2D (độ bẩn, dầu mỡ, áp suất bình xịt, tình trạng pin) dùng mặc định thận trọng kết hợp xác nhận nhanh từ người dùng.
 
 \section{Đóng góp chính và bố cục báo cáo}
 
-Hệ thống SOICTERRA / WasteWise VN đạt được bốn đóng góp chính:
+Đồ án đóng góp bốn kết quả cụ thể:
 \begin{enumerate}[label=(\roman*)]
-  \item Thiết kế và hiện thực hóa kiến trúc \textbf{phễu $6 \rightarrow 37$ (+29 gợi ý) $\rightarrow 201$ tra cứu} (YOLO 6 lớp $\rightarrow$ CLIP 37 món tự động + 29 món OOD gợi ý 1 chạm $\rightarrow$ KB 201 món tra cứu thủ công) với luồng quét ảnh chạy hoàn toàn trên CPU local, tránh phải gán nhãn bounding box cho hàng chục nghìn ảnh theo từng món nhỏ.
-  \item Đề xuất và kiểm chứng thực nghiệm cơ chế \textbf{Unknown-Gated Cross-Class Override (\code{6cls\_only})} theo nguyên tắc \textit{Đồng thuận trước -- Bất đồng mới kiểm chứng} với 5 chốt kiểm soát. Trên bản đánh giá sạch v2 (đã bật \code{merge\_organic\_clusters} và luồng \code{unknown} trung tính), cấu hình \textbf{Production ($Y = 0,85$)} đạt \textbf{314 : 1} (314 đúng, 1 đúng thành sai, 13 sai sang sai khác trên 328 override; \textbf{144 : 0} trên tập kiểm chứng \code{held\_out} 50\%), \textbf{85,86\%} \code{OOD Block} (\textbf{87,36\%} \code{Safe OOD Stream}; \textbf{99,66\%} trên \code{battery}) và \textbf{83,75\%} \code{ak\_rw} 4-Stream Macro Recall khi \code{matched} (\textbf{42,67\%} E2E khi không đoán mặc định ca \code{unknown}).
-  \item Đưa ra quyết định kỹ thuật dựa trên thực nghiệm: loại bỏ checkpoint \code{YOLO26s v9} bị \textit{catastrophic forgetting} (\code{keremberke} mAP50 tụt $-11,87\%$, \code{alistairking textile} tụt từ 31,5\% xuống 3,0\%), loại bỏ \code{Soft-Prior + Gate} (sửa sai 302 ca, \code{Safe-OOD} thấp hơn) và \code{6cls\_plus\_ood} (gây 2,21\%--5,45\% False OOD).
-  \item Đóng gói sản phẩm hoàn chỉnh theo chuẩn kỹ thuật phần mềm: kiểm định toàn vẹn checkpoint bằng SHA-256, \code{BoundedSemaphore}, fail-fast KB validator, thẻ hành động \code{UNKNOWN} trung tính không mặc định tái chế, giao diện minh bạch dấu vết Stage 1 $\rightarrow$ Stage 2 và \textbf{370 ca kiểm thử tự động} (345 \code{pytest} + 25 \code{vitest}).
+  \item \textbf{Dữ liệu đa nguồn và mô hình phát hiện \code{YOLO26s v8}:} Hợp nhất 5 nguồn dữ liệu thành \code{multiclass\_final\_v8} (18.332 ảnh), huấn luyện mới từ \code{yolo26s.pt} trên Kaggle 2$\times$T4 (123 epochs, checkpoint tốt nhất ở epoch 108), đạt 78,47\% mAP@0.5 và 60,60\% mAP@0.5:0.95 trên tập \code{val} 1.745 ảnh / 8.548 objects; giữ nguyên \code{v8} thay vì \code{v9} sau khi đo hiện tượng quên trên tập đa vật thể gốc.
+  \item \textbf{Phân tích lỗi Stage 1 và hậu xử lý đặc thù:} Kiểm toán hiện tượng phân mảnh box hữu cơ trên \code{kaggle\_bbox384} (125 ảnh, 205 GT), đo trực tiếp tác động của \code{merge\_organic\_clusters} (cắt 97,9\% box dư hữu cơ tại \code{conf = 0,35}), xây dựng \code{Tier-1 Recovery} một lượt suy luận và phân tích ma trận nhầm lẫn $6 \times 7$ trên 8.408 ảnh ngoài tập train.
+  \item \textbf{Tầng tinh chỉnh \code{CLIP ViT-B-32} và hiệu chỉnh ngưỡng:} Áp dụng mô hình phễu $6 \rightarrow 37\,(+29) \rightarrow 201$ với cơ chế \code{Unknown-Gated Cross-Class Override (6cls\_only)}, tách trạng thái \code{UNKNOWN} trung tính khỏi \code{coarse\_only}, và thực hiện tìm kiếm lưới trên tập \code{dev} (50\%) để hiệu chỉnh cặp ngưỡng gợi ý một chạm Stage 2C.
+  \item \textbf{Ứng dụng web hoàn chỉnh và kiểm thử tự động:} Tích hợp FastAPI và React/Vite với kiểm soát đồng thời \code{BoundedSemaphore(2)}, kiểm định hash SHA-256 của checkpoint, fail-fast KB validator, minh bạch dấu vết hai tầng trên giao diện và 372 ca kiểm thử lõi vượt qua.
 \end{enumerate}
 
-Phần còn lại của báo cáo gồm: \textbf{Chương 2} trình bày cơ sở lý thuyết và công nghệ nền tảng; \textbf{Chương 3} đi sâu thiết kế kiến trúc, luồng xử lý và công thức toán học của từng tầng; \textbf{Chương 4} trình bày môi trường triển khai, giao diện và kết quả đánh giá định lượng trên 4 bộ dữ liệu; \textbf{Chương 5} tổng kết, nêu hạn chế và hướng phát triển.
+Các chương tiếp theo trình bày cơ sở lý thuyết (Chương 2), thiết kế kiến trúc và thuật toán (Chương 3), thực nghiệm cùng phân tích hạn chế của đánh giá (Chương 4), và kết luận kèm hướng phát triển (Chương 5).
 
 % =====================================================================
 % CHƯƠNG 2
 % =====================================================================
 \chapter{Cơ sở lý thuyết và công nghệ nền tảng}
+\markboth{Chương 2. Cơ sở lý thuyết}{Chương 2. Cơ sở lý thuyết}
 
-\section{Kiến trúc nhận diện hai tầng (\textit{Coarse-to-Fine}) và phễu $6 \rightarrow 37 (+29) \rightarrow 201$}
+\section{Kiến trúc hai tầng (\textit{Coarse-to-Fine}) và phễu tri thức $6 \rightarrow 37 (+29) \rightarrow 201$}
 
-Thay vì ép một mô hình phát hiện vật thể duy nhất gánh toàn bộ hàng trăm loại rác (dẫn đến loãng nhãn, mất cân bằng dữ liệu nặng và chi phí gán nhãn bounding box rất lớn), hệ thống tổ chức tri thức theo mô hình \textbf{phễu ba tầng} $6 \rightarrow 37\,(+29) \rightarrow 201$:
+Thay vì huấn luyện một bộ phát hiện vật thể duy nhất cho hàng trăm loại rác --- cách làm đòi hỏi chi phí gán nhãn khung bao lớn và dễ bị mất cân bằng nặng --- hệ thống tổ chức nhận diện theo phễu ba mức:
 \begin{itemize}
-  \item \textbf{Tầng 1 -- Stage 1 (6 lớp vật liệu thô):} \code{plastic}, \code{paper}, \code{metal}, \code{glass}, \code{organic}, \code{textile}. Số lớp nhỏ giúp mô hình định vị bounding box ổn định và đạt độ khái quát cao.
-  \item \textbf{Tầng 2 -- Stage 2 (37 món tự động + 29 món OOD gợi ý + 11 neo kiểm soát):} gồm 37 món phổ biến thuộc 6 lớp YOLO được phép tự động khớp tên (\code{foam\_box} so với \code{plastic\_bottle}, \code{tissue} so với \code{paper\_sheet}) và 29 món OOD phổ biến chỉ dùng cho gợi ý 1 chạm khi rơi vào \code{UNKNOWN}, đi kèm 6 neo tổng quát (\code{\_generic\_*}) và 5 neo phi-rác (\code{\_non\_waste\_*}).
-  \item \textbf{Tầng 3 -- Cơ sở tri thức nghiệp vụ (201 đồ vật / 16 nhóm / 9 luồng + \code{unknown}):} giữ trọn tri thức đầy đủ (kể cả rác y tế, hóa chất, thuốc hết hạn, linh kiện điện tử) cho tra cứu thủ công, điểm hạ cánh khi AI trả \code{UNKNOWN} và làm nguồn tri thức cho trợ lý AI. 135/201 món còn lại không được nhồi vào CLIP zero-shot để tránh nhiễu chéo trong không gian cosine (\textit{prototype interference}).
+  \item \textbf{Stage 1 (6 lớp vật liệu thô):} \code{plastic}, \code{paper}, \code{metal}, \code{glass}, \code{organic}, \code{textile}. Số lớp gọn giúp việc định vị khung bao ổn định hơn.
+  \item \textbf{Stage 2 (77 nguyên mẫu CLIP):} gồm 37 món thuộc sáu lớp YOLO được phép tự khớp tên, 29 món OOD chỉ phục vụ gợi ý một chạm khi rơi vào \code{UNKNOWN}, 6 neo tổng quát (\code{\_generic\_*}) và 5 neo phi-rác (\code{\_non\_waste\_*}).
+  \item \textbf{Stage 3 (201 đồ vật trong KB):} lưu đầy đủ quy tắc xử lý (gồm cả rác y tế, hóa chất, sắc nhọn, điện tử) cho tra cứu thủ công, bước xác nhận sau \code{UNKNOWN} và nguồn dữ liệu cho trợ lý hỏi đáp. 135 món còn lại không được đưa vào danh sách zero-shot của CLIP để hạn chế nhiễu chéo giữa các nguyên mẫu văn bản gần nghĩa.
 \end{itemize}
 
-\section{Phát hiện vật thể thời gian thực với YOLO26s}
+\section{Phát hiện vật thể một bước với YOLO26s}
 
-Họ mô hình \textbf{YOLO} (\textit{You Only Look Once})~\cite{redmon2016yolo,ultralytics} thực hiện đồng thời nhiệm vụ hồi quy tọa độ khung bao (\code{bbox\_xyxy}) và phân loại đối tượng trong một lượt lan truyền xuôi duy nhất. Phiên bản \textbf{YOLO26s} (quy mô \textit{small}, khoảng 9,47 triệu tham số, 20,8 GFLOPs tại \code{imgsz = 640}) mang lại sự cân bằng tốt giữa độ chính xác và tốc độ suy luận trên CPU máy tính phổ thông. Các chỉ số đánh giá chuẩn gồm Precision ($P$), Recall ($R$), chỉ số giao trên hợp \textbf{IoU} giữa hai khung bao $A, B$:
+Họ mô hình \textbf{YOLO} (\textit{You Only Look Once})~\cite{redmon2016yolo,ultralytics} giải đồng thời bài toán hồi quy khung bao và phân loại đối tượng trong một lượt lan truyền xuôi. Checkpoint \code{YOLO26s} đang dùng trong dự án (\code{outputs/best.pt}) có khoảng 9,47 triệu tham số và 20,8 GFLOPs sau \textit{fuse} tại kích thước ảnh $640 \times 640$. Kiến trúc thuộc dạng \textit{anchor-free}, gồm \textit{Backbone} trích xuất đặc trưng đa tỷ lệ, \textit{Neck} (FPN/PAN) hợp nhất ở ba mức phân giải $P_3, P_4, P_5$ (lưới $80 \times 80$, $40 \times 40$, $20 \times 20$), và \textit{Head} dự đoán trực tiếp xác suất lớp cùng tọa độ biên.
+
+Điểm khác biệt quan trọng so với các đời YOLOv8/v11 là \textbf{YOLO26 đã loại bỏ Distribution Focal Loss (DFL)}~\cite{ultralytics}: kiểm tra trực tiếp \code{Detect} head trong checkpoint \code{best.pt} xác nhận \code{reg\_max = 1} và mô-đun \code{dfl = Identity()}, đồng thời nhật ký huấn luyện ghi nhận thành phần \code{train/l1\_loss} và \code{val/l1\_loss}. Hàm mất mát tổng hợp gồm hồi quy hình học dựa trên \textbf{IoU} ($\mathcal{L}_{\mathrm{box}}$), phân loại nhị phân có trọng số ($\mathcal{L}_{\mathrm{cls}}$) và hồi quy khoảng cách \textbf{L1} ($\mathcal{L}_{\mathrm{l1}}$):
 \begin{equation}
-  \mathrm{IoU}(A, B) = \frac{|A \cap B|}{|A \cup B|},
+  \mathcal{L}_{\mathrm{total}} = \lambda_{\mathrm{box}}\,\mathcal{L}_{\mathrm{box}} + \lambda_{\mathrm{cls}}\,\mathcal{L}_{\mathrm{cls}} + \lambda_{\mathrm{l1}}\,\mathcal{L}_{\mathrm{l1}}.
 \end{equation}
-cùng \textbf{mAP50} (tại ngưỡng $\mathrm{IoU} = 0,50$) và \textbf{mAP50--95} (trung bình trên 10 ngưỡng $\mathrm{IoU} \in [0,50; 0,95]$ với bước $0,05$).
 
-\section{Học biểu diễn Ảnh--Văn bản bằng học đối chiếu (CLIP / OpenCLIP ViT-B-32)}
+Chất lượng định vị và phân loại trên tập kiểm định được đo bằng $\mathrm{IoU}$, độ chính xác ($P$), độ bao phủ ($R$) và \textbf{mAP}:
+\begin{equation}
+  \mathrm{IoU}(A, B) = \frac{|A \cap B|}{|A \cup B|}, \qquad
+  P = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP}}, \qquad
+  R = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FN}},
+\end{equation}
+\begin{equation}
+  \mathrm{AP}_c = \int_{0}^{1} P_c(r)\,dr, \qquad
+  \mathrm{mAP} = \frac{1}{C}\sum_{c=1}^{C}\mathrm{AP}_c.
+\end{equation}
+Chỉ số \textbf{mAP@0.5} đo tại ngưỡng $\mathrm{IoU} = 0,50$, còn \textbf{mAP@0.5:0.95} lấy trung bình trên 10 ngưỡng từ $0,50$ đến $0,95$ với bước $0,05$. Trong bài toán rác thải thực tế, ba hiện tượng lỗi cần theo dõi sát ở tầng phát hiện là: (i) phân mảnh nhiều box con bên trong một đống rác hữu cơ; (ii) dịch chuyển miền (\textit{domain shift}) ở những lớp chỉ có một nguồn ảnh huấn luyện; và (iii) quên nghiêm trọng (\textit{catastrophic forgetting}) khi fine-tune cục bộ trên một tập nhỏ.
 
-\textbf{CLIP} (\textit{Contrastive Language--Image Pre-training})~\cite{radford2021clip} huấn luyện đồng thời bộ mã hóa ảnh $E_{\mathrm{img}}(\cdot)$ (kiến trúc Vision Transformer -- ViT-B-32~\cite{dosovitskiy2021vit}) và bộ mã hóa văn bản $E_{\mathrm{txt}}(\cdot)$ sao cho các cặp ảnh--mô tả đúng nằm gần nhau trong không gian nhúng chuẩn hóa $L_2$. Nhờ đó, \textbf{OpenCLIP ViT-B-32} (\code{laion2b\_s34b\_b79k})~\cite{ilharco2021openclip} có khả năng phân loại \textbf{zero-shot}: chỉ cần khai báo danh sách mô tả tiếng Anh (\code{prompts}) trong tệp cấu hình JSON, hệ thống có thể thêm, bớt hoặc gộp các loại rác đặc thù Việt Nam mà không phải thu thập ảnh hay huấn luyện lại mô hình.
+\section{Học biểu diễn ảnh--văn bản với OpenCLIP ViT-B-32}
 
-Độ tương đồng giữa đặc trưng ảnh $\hat{\mathbf{f}}$ và nguyên mẫu văn bản $\hat{\mathbf{t}}_m$ được đo bằng cosine similarity:
+\textbf{CLIP} (\textit{Contrastive Language--Image Pre-training})~\cite{radford2021clip} huấn luyện đồng thời bộ mã hóa ảnh $E_{\mathrm{img}}(\cdot)$ (Vision Transformer \code{ViT-B-32}~\cite{dosovitskiy2021vit}) và bộ mã hóa văn bản $E_{\mathrm{txt}}(\cdot)$ để đưa cặp ảnh--mô tả đúng về gần nhau trên không gian nhúng chuẩn hóa $L_2$. Nhờ vậy, \textbf{OpenCLIP ViT-B-32} (\code{laion2b\_s34b\_b79k})~\cite{ilharco2021openclip} hỗ trợ phân loại \textbf{zero-shot}: việc bổ sung hoặc chỉnh mô tả món rác trong \code{clip\_catalog.json} không cần thu thập ảnh hay huấn luyện lại trọng số.
+
+Độ tương đồng giữa vector đặc trưng ảnh $\hat{\mathbf{f}}$ và nguyên mẫu văn bản $\hat{\mathbf{t}}_m$ là tích vô hướng chuẩn hóa (cosine similarity):
 \begin{equation}
   s_m = \hat{\mathbf{f}}^\top \hat{\mathbf{t}}_m \in [-1, 1].
 \end{equation}
-Với \code{ViT-B-32}, giá trị $s_m$ của các ảnh rác thường tập trung trong dải hẹp $[0,15; 0,35]$, vì vậy các cơ chế chuẩn hóa tỷ lệ khung hình (\textit{letterbox}), kết hợp đa tỷ lệ (\textit{dual-scale}), nhiệt độ softmax phù hợp ($\tau$) và neo đối chứng đóng vai trò quyết định đến độ tin cậy đầu ra.
+Với \code{ViT-B-32}, điểm $s_m$ của ảnh rác thường tập trung trong khoảng hẹp $[0,15; 0,35]$. Điều này đòi hỏi giữ tỷ lệ khung hình khi cắt ảnh (\textit{letterbox}), kết hợp ngữ cảnh đa tỷ lệ, chọn hệ số nhiệt độ softmax ($\tau$) thích hợp và dùng các neo đối chứng (\textit{generic} và \textit{non-waste}) để tránh gán bừa.
 
-\section{Cơ sở tri thức xác định và mô hình trợ lý AI bám sát tri thức}
+\section{Cơ sở tri thức xác định và trợ lý AI bám sát tri thức}
 
-Trong các bài toán liên quan đến an toàn (pin phồng, hóa chất, bình xịt, vật sắc nhọn, rác y tế), mô hình sinh văn bản tự do dễ phát sinh ảo giác (\textit{hallucination}). Hệ thống áp dụng nguyên tắc \textbf{tách biệt quyết định và diễn đạt}: mọi luồng xử lý, cảnh báo và bước sơ chế được tính toán bằng \textbf{hệ luật xác định} trên \code{recommendation\_kb.json}, còn mô hình LLM (Groq \code{openai/gpt-oss-20b}) chỉ đóng vai trò diễn đạt lại câu trả lời một cách tự nhiên dựa trên ngữ cảnh KB được cung cấp, kèm cơ chế ngắt khẩn cấp trả thẳng chỉ dẫn an toàn cố định khi phát hiện từ khóa nguy hiểm.
+Đối với rác tiềm ẩn nguy cơ an toàn (pin phồng, hóa chất, bình xịt, vật sắc nhọn, chất thải y tế), việc để mô hình ngôn ngữ lớn (LLM) tự quyết định cách xử lý dễ dẫn đến thông tin sai lệch. Hệ thống áp dụng nguyên tắc tách biệt quyết định và diễn đạt: mọi luồng xử lý, cảnh báo và bước sơ chế được tính bằng luật xác định trên \code{recommendation\_kb.json}, còn LLM (Groq \code{openai/gpt-oss-20b}) chỉ diễn đạt lại dựa trên ngữ cảnh KB, đi kèm bộ lọc từ khóa khẩn cấp trả thẳng hướng dẫn an toàn cố định.
 
 \section{Nền tảng dịch vụ web và kiểm định thống kê McNemar}
 
-Tầng dịch vụ được xây dựng bằng \textbf{FastAPI}~\cite{fastapi} (REST API bất đồng bộ, xác thực lược đồ với Pydantic và thực thi tác vụ CPU-bound trong \code{run\_in\_threadpool}). Giao diện người dùng sử dụng \textbf{React + TypeScript + Vite} với lớp phủ SVG chuẩn tọa độ gốc ảnh và proxy \code{/api}. Để xác minh sự cải thiện giữa phương án mới và baseline \code{YOLO26s v8} không phải do ngẫu nhiên, báo cáo sử dụng kiểm định nhị thức chính xác hai phía (\textit{exact two-sided McNemar test})~\cite{mcnemar1947} trên số ca sửa đúng $H$ (\textit{Helped}) và số ca sửa sai $U$ (\textit{Hurt}):
+Tầng dịch vụ sử dụng \textbf{FastAPI}~\cite{fastapi} với Pydantic kiểm tra lược đồ dữ liệu và chạy tác vụ suy luận CPU trong \code{run\_in\_threadpool}. Giao diện xây dựng bằng \textbf{React + TypeScript + Vite}, vẽ lớp phủ SVG theo tọa độ ảnh gốc và gọi API qua proxy \code{/api}. Khi so sánh thay đổi dự đoán lớp thô giữa hai phương án trên cùng tập ảnh, báo cáo sử dụng kiểm định nhị thức hai phía chính xác (\textit{exact two-sided McNemar test})~\cite{mcnemar1947} trên số ca sửa đúng $H$ (\textit{Helped}) và sửa sai $U$ (\textit{Hurt}):
 \begin{equation}
   p = \mathrm{binomtest}(H,\, H + U,\, 0,5).
 \end{equation}
+Cần lưu ý rằng kiểm định này chỉ đánh giá sự khác biệt về tỷ lệ đúng/sai lớp vật liệu thô trên cặp $(H, U)$, không trực tiếp kiểm định độ phủ hay chất lượng hướng dẫn xử lý cuối cùng.
 
 % =====================================================================
 % CHƯƠNG 3
 % =====================================================================
 \chapter{Phân tích, thiết kế kiến trúc và thuật toán}
+\markboth{Chương 3. Thiết kế kiến trúc và thuật toán}{Chương 3. Thiết kế kiến trúc và thuật toán}
 
-\section{Phân tích yêu cầu chức năng, phi chức năng và biểu đồ Use Case}
+\section{Yêu cầu chức năng, phi chức năng và biểu đồ Use Case}
 
-Trước khi đi vào kiến trúc thuật toán, các yêu cầu phần mềm của hệ thống \textbf{SOICTERRA / WasteWise VN} được xác định rõ theo mục tiêu vận hành cục bộ và nguyên tắc từ chối khi không chắc chắn (\textit{Precision-First Abstention}).
+Thiết kế phần mềm của \textbf{SOICTERRA / WasteWise VN} bám theo hai ưu tiên chính: luồng quét ảnh chạy cục bộ trên CPU và từ chối trung thực khi hệ thống chưa đủ chắc chắn.
 
 \textbf{Yêu cầu chức năng (FR):}
 \begin{itemize}
-  \item \textbf{FR1 -- Quét ảnh tĩnh và định vị đa vật thể:} Người dùng tải ảnh (\code{JPEG}, \code{PNG}, \code{WebP}), kéo thả hoặc dán từ clipboard (\code{Ctrl+V}); hệ thống phát hiện khung bao, hỗ trợ quét lại vùng khoanh ($\ge 16 \times 16$ px) và gom cụm rác hữu cơ rời rạc.
-  \item \textbf{FR2 -- Tinh chỉnh chi tiết hai tầng và kiểm chứng chéo:} Khi YOLO và CLIP đồng thuận trong cùng lớp vật liệu thì trả tên món cụ thể; khi bất đồng (rơi vào \code{UNKNOWN}), hệ thống kiểm tra qua 5 chốt để sửa sang lớp khác trong phạm vi 6 lớp nếu thật sự chắc chắn.
-  \item \textbf{FR3 -- Xử lý trung thực trạng thái \code{UNKNOWN}:} Với vật không chắc chắn hoặc nằm ngoài phạm vi 6 lớp, hệ thống hiển thị thẻ \code{CHƯA XÁC ĐỊNH $\cdot$ CẦN KIỂM TRA} (màu trung tính, không mặc định gán luồng \code{TÁI CHẾ}), kèm Top-3 ứng viên cùng nhóm và gợi ý 1 chạm OOD (\code{cross\_class\_hint}) nếu đạt ngưỡng.
-  \item \textbf{FR4 -- Tra cứu và hỏi đáp bám sát tri thức:} Cung cấp công cụ tìm kiếm không dấu, wizard hướng dẫn trên 201 món KB xác định, và trợ lý AI hội thoại (Groq LLM tùy chọn, tự động chuyển về KB nội bộ khi không có khóa API hoặc mất mạng).
-  \item \textbf{FR5 -- Tổng hợp tin tức môi trường và lịch sử phiên quét:} Đọc bản tin RSS từ danh sách báo chính thống (tùy chọn khi có mạng, cache 24h) và lưu tối đa 12 lượt quét gần nhất trên \code{localStorage}.
+  \item \textbf{FR1 -- Quét ảnh tĩnh và định vị đa vật thể:} Hỗ trợ tải ảnh (\code{JPEG}, \code{PNG}, \code{WebP}), kéo thả, dán từ clipboard (\code{Ctrl+V}), vẽ khung bao và khoanh vùng quét lại ($\ge 16 \times 16$ px).
+  \item \textbf{FR2 -- Tinh chỉnh hai tầng và kiểm chứng chéo:} Khi YOLO và CLIP đồng thuận trong cùng lớp thì trả tên món cụ thể; khi bất đồng (rơi vào \code{UNKNOWN}), hệ thống kiểm tra qua năm chốt để sửa sang lớp khác trong sáu lớp nếu đủ chắc chắn.
+  \item \textbf{FR3 -- Xử lý trạng thái \code{UNKNOWN}:} Vật chưa chắc chắn hoặc ngoài phạm vi sáu lớp được gắn huy hiệu trung tính \code{CHƯA XÁC ĐỊNH $\cdot$ CẦN KIỂM TRA} (không mặc định gán luồng \code{TÁI CHẾ}), kèm Top-3 ứng viên cùng nhóm và gợi ý OOD một chạm (\code{cross\_class\_hint}) nếu đạt ngưỡng.
+  \item \textbf{FR4 -- Tra cứu và hỏi đáp bám sát KB:} Hỗ trợ tìm kiếm không dấu và wizard trên 201 món KB; cung cấp trợ lý hội thoại Groq LLM (tùy chọn, tự quay về KB khi thiếu khóa API hoặc mất mạng).
+  \item \textbf{FR5 -- Bản tin môi trường và lịch sử phiên:} Đọc RSS từ danh sách báo uy tín (tùy chọn khi có mạng, cache 24 giờ) và lưu tối đa 12 lượt quét gần nhất trên \code{localStorage} (chỉ lưu nhãn tóm tắt, không lưu ảnh gốc).
 \end{itemize}
 
 \textbf{Yêu cầu phi chức năng (NFR):}
 \begin{itemize}
-  \item \textbf{NFR1 -- Riêng tư và vận hành cục bộ cho luồng quét:} Toàn bộ quá trình suy luận ảnh (YOLO26s + CLIP ViT-B-32 + KB) chạy 100\% trên CPU máy tính người dùng, không gửi ảnh ra ngoài.
-  \item \textbf{NFR2 -- Kiểm soát tài nguyên và toàn vẹn mô hình:} Giới hạn đồng thời \code{BoundedSemaphore(2)}, dung lượng $\le 10$ MB, độ phân giải $\le 24$ MP, kiểm tra mã băm SHA-256 của checkpoint và fail-fast KB validator khi khởi động.
-  \item \textbf{NFR3 -- Tính minh bạch và giải thích được:} Giao diện luôn giữ nguyên nhãn gốc Stage 1 (\code{yolo\_category\_id}) và hiển thị thanh dấu vết Stage 1 $\rightarrow$ Stage 2 khi có tự sửa hoặc từ chối \code{UNKNOWN}.
-  \item \textbf{NFR4 -- Chất lượng kiểm thử:} Có bộ kiểm thử tự động backend (\code{pytest}) và frontend (\code{vitest}) bao phủ luồng chính, trường hợp biên và xác thực lược đồ API.
+  \item \textbf{NFR1 -- Riêng tư luồng quét:} Suy luận ảnh (YOLO26s, CLIP ViT-B-32, KB) chạy cục bộ trên CPU, không gửi ảnh ra dịch vụ ngoài.
+  \item \textbf{NFR2 -- Kiểm soát tải và toàn vẹn mô hình:} Giới hạn \code{BoundedSemaphore(2)}, ảnh $\le 10$ MB và $\le 24$ MP, kiểm tra SHA-256 checkpoint và fail-fast validator cho KB lúc khởi động.
+  \item \textbf{NFR3 -- Minh bạch dấu vết:} Luôn lưu giữ nhãn gốc \code{yolo\_category\_id} bên cạnh nhãn cuối và hiển thị rõ thanh truy vết Stage 1 $\rightarrow$ Stage 2 khi có tự sửa hoặc trả \code{UNKNOWN}.
+  \item \textbf{NFR4 -- Kiểm thử tự động:} Bao phủ luồng chính, trường hợp biên và lược đồ API bằng \code{pytest} (backend) và \code{vitest} (frontend).
 \end{itemize}
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[
-  actor/.style={rectangle,rounded corners=6pt,draw=soicblue,fill=softblue,thick,align=center,font=\small\bfseries,minimum width=2.2cm,minimum height=1.1cm},
-  uc/.style={ellipse,draw=soicgray,fill=softbg,thick,align=center,font=\footnotesize,minimum width=3.5cm,minimum height=0.82cm,inner sep=3pt},
-  arr/.style={-{Stealth[length=2mm]},thick,draw=soicgray},
-  ext/.style={rectangle,rounded corners=3pt,draw=soicamber,fill=softamber,thick,align=center,font=\footnotesize\bfseries,minimum width=2.5cm,minimum height=0.88cm}
-]
-  \node[actor] (u) at (0,0) {Người dùng\\cuối};
-  \node[uc] (uc1) at (4.8,2.1) {Quét ảnh / Dán Ctrl+V\\\& Quét lại vùng};
-  \node[uc] (uc2) at (4.8,0.8) {Xem Quick Action Card\\\& Xác nhận \code{UNKNOWN}};
-  \node[uc] (uc3) at (4.8,-0.6) {Tra cứu \& Wizard\\201 món KB};
-  \node[uc] (uc4) at (4.8,-2.0) {Hỏi Trợ lý AI\\\& Xem tin RSS};
-  \node[ext] (e1) at (9.6,1.4) {CPU Local\\(YOLO + CLIP + KB)};
-  \node[ext] (e2) at (9.6,-2.0) {Dịch vụ ngoài (tùy chọn)\\Groq API / RSS};
-
-  \draw[arr] (u.east) -- (uc1.west);
-  \draw[arr] (u.east) -- (uc2.west);
-  \draw[arr] (u.east) -- (uc3.west);
-  \draw[arr] (u.east) -- (uc4.west);
-  \draw[arr,dashed] (uc1.east) -- (e1.west);
-  \draw[arr,dashed] (uc2.east) -- (e1.west);
-  \draw[arr,dashed] (uc3.east) -- (e1.west);
-  \draw[arr,dashed] (uc4.east) -- (e2.west);
-\end{tikzpicture}
-\caption{Biểu đồ Use Case tổng quan của hệ thống SOICTERRA / WasteWise VN (tách rõ lõi quét cục bộ và tiện ích mạng tùy chọn).}
+\includegraphics[width=0.94\textwidth]{figures/fig_usecase.jpg}
+\caption{Biểu đồ Use Case tổng quan của SOICTERRA / WasteWise VN (tách lõi quét cục bộ và tiện ích mạng tùy chọn).}
 \label{fig:usecase}
 \end{figure}
 
-\section{Tổng quan kiến trúc hệ thống và tổ chức mã nguồn}
+\section{Kiến trúc tổng thể và tổ chức mã nguồn}
 
-Hệ thống \textbf{SOICTERRA / WasteWise VN} được thiết kế theo đường ống bốn tầng nối tiếp có khả năng truy vết đầy đủ từ ảnh đầu vào đến thẻ hành động đầu ra (Hình~\ref{fig:arch}).
+Hệ thống tổ chức thành bốn tầng xử lý nối tiếp từ ảnh đầu vào đến thẻ hành động trên trình duyệt (Hình~\ref{fig:arch}). Bảng~\ref{tab:mechanisms} tóm tắt các cơ chế kỹ thuật chính, còn Bảng~\ref{tab:repo} liệt kê phân công mô-đun trong kho mã nguồn.
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[
-  node distance=0.45cm and 0.65cm,
-  box/.style={rectangle,rounded corners=3pt,draw=soicgray,thick,align=center,font=\small,minimum height=0.88cm,inner sep=5pt},
-  t0/.style={box,fill=softbg,draw=soicgray,text width=11.4cm},
-  t1/.style={box,fill=softblue,draw=soicblue,text width=11.4cm},
-  t2/.style={box,fill=softamber,draw=soicamber,text width=5.2cm},
-  t2ok/.style={box,fill=softgreen,draw=soicgreen,text width=5.2cm},
-  t2err/.style={box,fill=softred,draw=hustred,text width=5.2cm},
-  arr/.style={-{Stealth[length=2.5mm]},thick,draw=soicgray}
-]
-  \node[t0] (in) {\textbf{Tầng 0: Admission Control \& Chuẩn hóa} (\code{main.py}, \code{admission.py})\\
-    \footnotesize JPEG/PNG/WebP $\le$10 MB, $\le$24 MP $\cdot$ EXIF transpose $\cdot$ \code{BoundedSemaphore(2)} $\cdot$ SHA-256 Manifest};
-  \node[t1,below=of in] (s1) {\textbf{Tầng 1: Stage 1 YOLO26s} (\code{services.py})\\
-    \footnotesize 1 lượt \code{conf=0,15} (\code{imgsz=640}) $\rightarrow$ Primary ($\ge$0,35) / Recovery (0,15--0,35, tối đa 3 box)};
-  \node[t1,below=of s1] (pp) {\textbf{Hậu xử lý hình học \& Recovery Tier-1}\\
-    \footnotesize \code{merge\_organic\_clusters} (DFS) $\cdot$ \code{dedupe\_cross\_class\_overlaps} (IoU$\ge$0,70 + CLIP arbiter)};
-  \node[t2,text width=11.4cm,below=of pp] (s2a) {\textbf{Tầng 2A: CLIP ViT-B-32 Support-Only + Hierarchical Stream} (\code{clip\_classifier.py})\\
-    \footnotesize Dual-Scale Letterbox (0,06/0,24; 0,65/0,35) $\cdot$ 77 prototypes $\cdot$ Softmax $\tau=65$ $\cdot$ \code{textile=0,24}};
-  \node[t2ok,below left=0.55cm and -5.2cm of s2a] (ok) {\textbf{Chốt \code{MATCHED}}\\
-    \footnotesize Giữ nguyên nhãn YOLO\\ Không kích hoạt Override};
-  \node[t2,below right=0.55cm and -5.2cm of s2a] (s2b) {\textbf{Tầng 2B: Unknown-Gated Override}\\
-    \footnotesize Chỉ \code{6cls\_only} $\cdot$ 5 chốt ($Y \le 0,85$)\\ Đạt: sửa nhóm; Trượt: \code{UNKNOWN} + 2C Hint};
-  \node[t0,below=2.15cm of s2a,fill=softgreen,draw=soicgreen] (kb) {\textbf{Tầng 3: Deterministic KB \& Quick Action Card} (\code{recommendations.py}, \code{quick\_advice.py})\\
-    \footnotesize 201 món / 16 nhóm / 9 luồng + trạng thái \code{unknown} trung tính (không mặc định tái chế) $\cdot$ \code{quick\_chips} 1 chạm};
-  \node[t2err,text width=11.4cm,below=of kb] (fe) {\textbf{Tầng 4 \& Giao diện: FastAPI + React/Vite + Grounded Chat (Groq/KB) + RSS News}\\
-    \footnotesize Minh bạch dấu vết Stage 1 $\rightarrow$ Stage 2 $\cdot$ Cảnh báo đỏ OOD nguy hại $\cdot$ 13 REST Endpoints};
-
-  \draw[arr] (in) -- (s1);
-  \draw[arr] (s1) -- (pp);
-  \draw[arr] (pp) -- (s2a);
-  \draw[arr] (s2a.south) -| node[pos=0.25,above,font=\scriptsize\bfseries,color=soicgreen]{Đạt} (ok.north);
-  \draw[arr] (s2a.south) -| node[pos=0.25,above,font=\scriptsize\bfseries,color=soicamber]{\code{UNKNOWN}} (s2b.north);
-  \draw[arr] (ok.south) |- (kb.west);
-  \draw[arr] (s2b.south) |- (kb.east);
-  \draw[arr] (kb) -- (fe);
-\end{tikzpicture}
+\includegraphics[width=0.92\textwidth]{figures/fig_arch.jpg}
 \caption{Sơ đồ kiến trúc tổng thể bốn tầng xử lý của hệ thống SOICTERRA / WasteWise VN.}
 \label{fig:arch}
 \end{figure}
 
-Bảng~\ref{tab:mechanisms} tóm tắt sáu cơ chế thiết kế cốt lõi cùng lợi ích thực tế đạt được, còn Bảng~\ref{tab:repo} liệt kê cấu trúc mã nguồn theo mô-đun.
-
 \begin{table}[H]
 \centering
-\caption{Tổng hợp các cơ chế thiết kế kiến trúc cốt lõi và lợi ích thực tế.}
+\caption{Tóm tắt các cơ chế thiết kế chính và tác dụng thực tế.}
 \label{tab:mechanisms}
-\begin{tabular}{@{}p{3.1cm}p{5.8cm}p{5.7cm}@{}}
+\small
+\begin{tabular}{@{}p{3.0cm}p{5.8cm}p{5.6cm}@{}}
 \toprule
-\textbf{Tầng / Thành phần} & \textbf{Giải pháp thiết kế trong SOICTERRA} & \textbf{Lợi ích thực tế đạt được} \\
+\textbf{Tầng / Thành phần} & \textbf{Giải pháp thiết kế} & \textbf{Tác dụng} \\
 \midrule
-Kiểm soát \& Toàn vẹn mô hình & \code{RequestGuards} (\code{Semaphore=2}) + EXIF transpose + \code{model\_manifest.json} (SHA-256) & Ngăn treo CPU, loại lỗi ảnh dọc điện thoại và phát hiện chép nhầm checkpoint lúc khởi động \\
-Stage 1 \& Recovery & Chạy \code{YOLO26s} \textbf{1 lượt} ở \code{conf=0,15}, tách Primary ($\ge$0,35) và Recovery (0,15--0,35) & Giữ ảnh nền sạch đồng thời cứu lại vật thể bị \code{MISS} khi YOLO và CLIP đồng thuận \\
-Hậu xử lý hình học & \code{merge\_organic\_clusters} (DFS) + \code{dedupe\_cross\_class\_overlaps} (IoU$\ge$0,70) & Gom gọn rác hữu cơ bị cắt vụn; loại bỏ box chồng khác lớp trên cùng 1 vật thể \\
-Stage 2 Mã hóa & \code{pad\_to\_square} + Dual-Scale (0,06/0,24; 0,65/0,35) + Batched CLIP + SHA-256 cache & Giữ nguyên tỷ lệ vật thể cao/mảnh; giảm độ trễ CPU nhờ gom 1 lượt forward pass \\
-Stage 2 Quyết định & Support-Only + Hierarchical Stream ($\tau=65$) + Unknown-Gated \code{6cls\_only} (5 chốt) & Sửa đúng/sai \textbf{314 : 1} (328 override, 13 \code{w2w}), \textbf{85,86\%} từ chối OOD (\textbf{87,36\%} \code{Safe OOD Stream}) \\
-Tầng Tri thức \& UI & Deterministic KB (201 món) + thẻ \code{unknown} trung tính + \code{cross\_class\_hint} 1 chạm & Không đoán bừa luồng \code{TÁI CHẾ} khi chưa chắc chắn; giữ quyền kiểm soát trong tay người dùng \\
+Kiểm soát \& toàn vẹn & \code{RequestGuards} (\code{Semaphore=2}), xoay EXIF, \code{model\_manifest.json} (SHA-256) & Tránh treo CPU, sửa lỗi ảnh chụp dọc và phát hiện nhầm checkpoint lúc khởi động \\
+Stage 1 \& cứu hộ & Chạy \code{YOLO26s} một lượt ở \code{conf=0,15}, tách Primary ($\ge$0,35) và Recovery (0,15--0,35) & Không chạy detector hai lần; chỉ cứu box yếu khi YOLO và CLIP đồng thuận \\
+Hậu xử lý hình học & \code{merge\_organic\_clusters} (DFS) và \code{dedupe\_cross\_class\_overlaps} (IoU$\ge$0,70) & Giảm box hữu cơ phân mảnh; phân xử hai khung khác lớp đè lên cùng một vật \\
+Stage 2 mã hóa & \code{pad\_to\_square}, Dual-Scale (0,06/0,24; 0,65/0,35), batched CLIP, cache SHA-256 & Giữ tỷ lệ vật thể cao/mảnh; giảm thời gian CPU nhờ gom batch một lượt \\
+Stage 2 quyết định & Support-Only, Hierarchical Stream ($\tau=65$), Unknown-Gated \code{6cls\_only} (5 chốt) & Giữ tỷ lệ sửa đúng/sai trong miền 314:1 (95,73\%) và chặn 85,86\% OOD đã phát hiện \\
+Tầng KB \& giao diện & Deterministic KB (201 món), thẻ \code{unknown} trung tính, \code{cross\_class\_hint} một chạm & Tránh mặc định đẩy vật chưa chắc chắn vào luồng tái chế; để người dùng xác nhận \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{longtable}{@{}p{4.3cm}p{10.5cm}@{}}
-\caption{Tổ chức các thư mục và tệp mã nguồn chính của hệ thống.}
+\caption{Cấu trúc thư mục và tệp mã nguồn chính của hệ thống.}
 \label{tab:repo} \\
 \toprule
 \textbf{Thư mục / Tệp} & \textbf{Vai trò và thành phần tiêu biểu} \\
 \midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\footnotesize\textit{(Tiếp theo Bảng~\ref{tab:repo})}} \\
+\toprule
+\textbf{Thư mục / Tệp} & \textbf{Vai trò và thành phần tiêu biểu} \\
+\midrule
 \endhead
-\code{backend/main.py} & Ứng dụng FastAPI điều phối Stage 1 $\rightarrow$ Stage 2 $\rightarrow$ KB, kiểm tra upload và các endpoint \code{/api/v1/*}. \\
-\code{backend/admission.py} & \code{RequestGuards} (\code{BoundedSemaphore} và sliding-window rate limiter theo IP). \\
+\code{backend/main.py} & FastAPI điều phối Stage 1 $\rightarrow$ Stage 2 $\rightarrow$ KB, kiểm tra ảnh tải lên và các endpoint \code{/api/v1/*}. \\
+\code{backend/admission.py} & \code{RequestGuards} (\code{BoundedSemaphore} và bộ giới hạn tốc độ trượt theo IP). \\
 \code{backend/services.py} & \code{load\_model\_manifest} (SHA-256), \code{RealYOLODetector}, \code{predict\_with\_recovery}, hậu xử lý hình học. \\
 \code{backend/clip\_classifier.py} & \code{LocalCLIPRefiner}, Dual-Scale Letterbox, Hierarchical Stream, Unknown-Gated Override, \code{cross\_class\_hint}. \\
-\code{backend/clip\_catalog.json} & Danh mục 77 prototype tiếng Anh/Việt (37 món 6 lớp + 29 OOD + 6 generic + 5 non-waste). \\
-\code{backend/recommendations.py} & Bộ kiểm định fail-fast và động cơ luật an toàn xác định \code{recommend()}. \\
+\code{backend/clip\_catalog.json} & Danh mục 77 nguyên mẫu (37 món 6 lớp + 29 OOD + 6 generic + 5 non-waste). \\
+\code{backend/recommendations.py} & Fail-fast validator và bộ luật xác định \code{recommend()}. \\
 \code{backend/quick\_advice.py} & \code{STREAM\_VISUALS} (priority 1--7), \code{conservative\_default\_answers}, \code{build\_quick\_card}. \\
-\code{backend/recommendation\_api.py} & Router \code{/api/v1/recommendations/*} (tra cứu không dấu, chi tiết món, wizard). \\
+\code{backend/recommendation\_api.py} & Router \code{/api/v1/recommendations/*} (tìm kiếm không dấu, chi tiết món, wizard). \\
 \code{backend/chat.py} & Adapter Groq LLM bám sát KB kèm ngắt an toàn khẩn cấp \code{\_safety\_response}. \\
-\code{backend/environment\_news.py} & Bộ tổng hợp RSS môi trường từ whitelist \code{TRUSTED\_DOMAINS}, cache JSON 24h. \\
-\code{backend/*.json} & Dữ liệu \code{recommendation\_kb.json}, \code{response\_catalog\_v21.json}, \code{taxonomy.json}, \code{knowledge.json}. \\
-\code{frontend/src/main.tsx} & State machine trung tâm (\code{AbortController}, request versioning, lịch sử \code{localStorage}). \\
+\code{backend/environment\_news.py} & Tổng hợp RSS môi trường từ danh sách \code{TRUSTED\_DOMAINS}, cache JSON 24 giờ. \\
+\code{backend/*.json} & \code{recommendation\_kb.json}, \code{response\_catalog\_v21.json}, \code{taxonomy.json}, \code{knowledge.json}. \\
+\code{frontend/src/main.tsx} & State machine (\code{AbortController}, request versioning, lịch sử \code{localStorage}). \\
 \code{frontend/src/components/} & \code{ScanStudio.tsx}, \code{ActionCard.tsx}, \code{RecommendationWizard.tsx}, \code{ChatAssistant.tsx}, \code{EnvironmentalNews.tsx}. \\
-\code{ml/scripts/}, \code{ml/notebooks/} & Pipeline rà soát dHash, xây dựng \code{multiclass\_final\_v8}, huấn luyện Kaggle 2$\times$T4 và audit. \\
-\code{tests/}, \code{frontend/src/**/*.test.*} & Bộ kiểm thử tự động gồm 345 ca \code{pytest} (core) và 25 ca \code{vitest}. \\
+\code{ml/scripts/}, \code{ml/notebooks/} & Rà soát dHash, xây dựng \code{multiclass\_final\_v8}, huấn luyện Kaggle 2$\times$T4 và đánh giá v2. \\
+\code{tests/}, \code{frontend/src/**/*.test.*} & Bộ kiểm thử tự động gồm 346 ca \code{pytest} lõi và 26 ca \code{vitest}. \\
 \bottomrule
 \end{longtable}
 
-\section{Thiết kế Tầng 0: Kiểm soát truy cập, chuẩn hóa EXIF và kiểm định SHA-256}
+\section{Thiết kế Tầng 0: Kiểm soát truy cập, chuẩn hóa EXIF và SHA-256}
 
 \begin{enumerate}
-  \item \textbf{Giới hạn đồng thời và tần suất (\code{backend/admission.py}):} Hệ thống sử dụng \code{BoundedSemaphore(2)} ở chế độ không chặn (\textit{non-blocking}) để bảo vệ CPU local; yêu cầu vượt ngưỡng lập tức nhận mã HTTP \code{503} kèm \code{Retry-After: 2}. Bộ đếm trượt dựa trên \code{OrderedDict} tối đa 10.000 khóa \code{(scope, client\_ip)} giới hạn 10 yêu cầu/60 giây cho \code{/api/v1/chat} và 1 yêu cầu/60 giây cho làm mới tin tức.
-  \item \textbf{Kiểm tra biên và xoay EXIF (\code{backend/main.py}):} Chỉ chấp nhận \code{image/jpeg}, \code{image/png}, \code{image/webp} (\code{415}); dung lượng tối đa 10 MB (\code{413}); tổng số điểm ảnh $\le 24.000.000$ (ngăn \textit{decompression bomb}); gọi \code{raw.verify()} trước khi decode và \code{ImageOps.exif\_transpose(raw).convert("RGB")} để đồng bộ hướng ảnh chụp dọc. Mọi tọa độ box đầu ra được kiểm tra hữu hạn và nằm trong kích thước ảnh (\code{502}).
-  \item \textbf{Kiểm định \code{model\_manifest.json} (\code{backend/services.py}):} Trước khi nạp \code{best.pt}, \code{load\_model\_manifest(..., require\_checkpoint\_hash=True)} đối chiếu \code{taxonomy\_version}, tính liên tục của \code{class\_id} từ 0, khớp tên lớp \code{model.names} và \textbf{mã băm SHA-256} (64 ký tự hex).
+  \item \textbf{Giới hạn đồng thời và tần suất (\code{backend/admission.py}):} \code{BoundedSemaphore(2)} chạy không chặn để bảo vệ CPU cục bộ; yêu cầu vượt ngưỡng nhận mã \code{HTTP 503} kèm \code{Retry-After: 2}. Bộ đếm trượt dựa trên \code{OrderedDict} (tối đa 10.000 khóa \code{(scope, client\_ip)}) giới hạn 10 yêu cầu/60 giây cho \code{/api/v1/chat} và 1 yêu cầu/60 giây cho làm mới RSS. \code{client\_key()} chỉ dùng địa chỉ kết nối trực tiếp (\code{request.client.host}) vì ứng dụng chưa đặt reverse proxy tin cậy.
+  \item \textbf{Kiểm tra biên và xoay ảnh EXIF (\code{backend/main.py}):} Chỉ chấp nhận \code{image/jpeg}, \code{image/png}, \code{image/webp} (\code{415}); dung lượng tối đa 10 MB (\code{413}); tổng điểm ảnh $\le 24.000.000$ để chặn \textit{decompression bomb}; gọi \code{raw.verify()} trước khi giải mã và \code{ImageOps.exif\_transpose(raw).convert("RGB")} để đồng bộ hướng ảnh chụp dọc. Tọa độ box đầu ra được kiểm tra hữu hạn và nằm trong biên ảnh (\code{502}).
+  \item \textbf{Kiểm định \code{model\_manifest.json} (\code{backend/services.py}):} Trước khi nạp \code{best.pt}, hàm \code{load\_model\_manifest(..., require\_checkpoint\_hash=True)} kiểm tra \code{taxonomy\_version}, tính liên tục của \code{class\_id} từ 0, khớp tên lớp \code{model.names} và đối chiếu mã băm SHA-256 (64 ký tự hex).
 \end{enumerate}
 
-\section{Thiết kế Tầng 1: YOLO26s hai ngưỡng, cứu hộ Tier-1 và hậu xử lý hình học}
+\section{Thiết kế Tầng 1: Dữ liệu, huấn luyện YOLO26s v8 và hậu xử lý}
 
-Thay vì chạy YOLO hai lần tốn gấp đôi thời gian CPU, hàm \code{predict\_with\_recovery} chạy duy nhất \textbf{1 lượt} ở \code{conf = 0,15} (\code{imgsz = 640}, bảo vệ bằng \code{\_predict\_lock}) rồi tách thành \code{primary} ($\ge 0,35$) và \code{recovery} ($0,15 \le \text{conf} < 0,35$, tối đa 3 box). Khi \code{primary} rỗng hoàn toàn, ứng viên \code{recovery} $b$ chỉ được nâng cấp (\code{origin = "ai\_recovery"}) khi YOLO và CLIP \textbf{đồng thuận tuyệt đối}:
+\subsection{Hợp nhất nguồn dữ liệu và kiểm toán \code{multiclass\_final\_v8}}
+
+Bộ dữ liệu \code{multiclass\_final\_v8} gồm \textbf{18.332 ảnh} cho sáu lớp vật liệu thô. Bản \code{v8} kế thừa \code{multiclass\_final\_v7} (16.855 ảnh) và chỉ bổ sung \textbf{1.477 ảnh đã rà soát} từ \code{trash\_detection\_hf\_cc\_by\_4} vào tập \code{train}. Toàn bộ \textbf{3.490 tệp của tập \code{val}} (1.745 ảnh kèm 1.745 tệp nhãn) được xác minh giống hệt theo đường dẫn và SHA-256 giữa \code{v7} và \code{v8}; tập \code{test} nội bộ (1.769 ảnh) cũng được giữ nguyên và chưa mở đánh giá (ghi nhận \code{test\_evaluated: false} trong manifest \code{v8}). Phân bổ chi tiết nằm ở Bảng~\ref{tab:dataset_sources} và Bảng~\ref{tab:dataset_classes}.
+
+\begin{table}[H]
+\centering
+\caption{Phân bổ 5 nguồn dữ liệu tạo nên bộ \code{multiclass\_final\_v8} (18.332 ảnh).}
+\label{tab:dataset_sources}
+\small
+\begin{tabular}{@{}l r r r r p{4.0cm}@{}}
+\toprule
+\textbf{Nguồn dữ liệu} & \textbf{Train} & \textbf{Val} & \textbf{Test} & \textbf{Tổng} & \textbf{Ghi chú} \\
+\midrule
+\code{roboflow\_garbage\_v3\_v2} & 8.347 & 1.045 & 1.047 & 10.439 & Đa lớp, nền thực tế đa dạng \\
+\code{knr\_pet7\_v2} & 4.080 & 527 & 539 & 5.146 & Chai nhựa, lon, thủy tinh \\
+\code{mrs\_trash\_textile\_only} & 722 & 147 & 159 & 1.028 & Nguồn duy nhất của \code{textile} \\
+\code{taco\_odbl}~\cite{taco2020} & 192 & 26 & 24 & 242 & Chỉ giữ ảnh giấy phép ODbL \\
+\code{trash\_detection\_hf\_cc\_by\_4} & +1.477 & 0 & 0 & 1.477 & Bổ sung riêng cho \code{v8 train} \\
+\midrule
+\textbf{Tổng (\code{multiclass\_final\_v8})} & \textbf{14.818} & \textbf{1.745} & \textbf{1.769} & \textbf{18.332} & \code{val}/\code{test} giữ nguyên từ \code{v7} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Phân bố số ảnh chứa lớp và số bounding box theo sáu lớp (chi tiết \code{train} từ \code{v7 audit}; \code{val}/\code{test} giữ nguyên ở \code{v8}).}
+\label{tab:dataset_classes}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r r@{}}
+\toprule
+\textbf{Lớp} & \multicolumn{2}{c}{\textbf{Train (\code{v7}, 13.341 ảnh)}} & \multicolumn{2}{c}{\textbf{Val (1.745 ảnh)}} & \multicolumn{2}{c}{\textbf{Test (1.769 ảnh)}} & \textbf{Box / ảnh (val)} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+ & Ảnh & Boxes & Ảnh & Boxes & Ảnh & Boxes & \\
+\midrule
+\code{plastic} & 5.394 & 8.888 & 691 & 1.182 & 703 & 1.309 & 1,71 \\
+\code{paper} & 2.590 & 7.185 & 320 & 1.014 & 322 & 870 & 3,17 \\
+\code{metal} & 1.550 & 4.767 & 195 & 512 & 193 & 638 & 2,63 \\
+\code{glass} & 2.151 & 6.103 & 268 & 850 & 271 & 892 & 3,17 \\
+\code{organic} & 1.828 & \textbf{35.509} & 228 & \textbf{4.830} & 229 & \textbf{5.029} & \textbf{21,18} \\
+\code{textile} & \textbf{722} & \textbf{827} & \textbf{147} & \textbf{160} & \textbf{159} & \textbf{177} & 1,09 \\
+\midrule
+\textbf{Tổng} & \textbf{13.341*} & \textbf{63.279} & \textbf{1.745*} & \textbf{8.548} & \textbf{1.769*} & \textbf{8.915} & 4,90 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+{\footnotesize\textit{Ghi chú:} (*) Một ảnh đa vật thể có thể chứa nhiều lớp; số ảnh nền không nhãn là 16 (\code{train}), 1 (\code{val}), 1 (\code{test}). Tập \code{v8 train} có 14.818 ảnh sau khi cộng thêm 1.477 ảnh \code{trash\_detection\_hf\_cc\_by\_4}.}
+\end{table}
+
+Bảng~\ref{tab:dataset_classes} cho thấy hai đặc điểm ảnh hưởng trực tiếp tới hiệu năng và thiết kế hậu xử lý:
+\begin{itemize}
+  \item Lớp \code{organic} có mật độ khung bao cao bất thường (khoảng 19,4--21,2 box/ảnh, chiếm hơn nửa tổng số box) vì rác hữu cơ thường được gán nhãn rời từng mảnh vụn. Đây là lý do trực tiếp nhóm xây dựng bước gom cụm \code{merge\_organic\_clusters}.
+  \item Lớp \code{textile} ít mẫu nhất (827 box trong \code{v7 train}) và chỉ đến từ một nguồn duy nhất (\code{mrs\_trash\_detection\_textile\_only}), làm tăng nguy cơ sụt giảm độ bao phủ khi sang tập ảnh khác bối cảnh.
+\end{itemize}
+
+Về kiểm toán, trong kho mã nguồn hiện lưu báo cáo \code{ml/reports/multiclass\_final\_v7\_audit.json} (loại ảnh chứa \code{cigarette\_litter} nguyên ảnh thay vì xóa box đơn lẻ, kiểm tra giấy phép ODbL của TACO, 0 cặp trùng chính xác và 0 rò rỉ nhóm xuyên split). Đối với bản \code{v8}, tệp \code{audit\_report.json} đi kèm dataset xác nhận ảnh giải mã hợp lệ, box chuẩn, khớp SHA-256 manifest và không có trùng lặp chính xác hoặc rò rỉ nhóm nguồn xuyên split; danh sách ứng viên gần trùng từ sàng lọc dHash cần được đọc theo quy trình rà soát thủ công chứ không mặc định coi mọi cặp đều trùng tuyệt đối.
+
+\subsection{Quy trình huấn luyện \code{YOLO26s v8} trên Kaggle 2$\times$T4}
+
+Thay vì fine-tune tiếp từ checkpoint cũ, mô hình \code{wastewise\_yolo26s\_v8\_fresh\_2t4} (notebook \code{ml/notebooks/wastewise\_final\_kaggle\_v8\_fresh\_2t4.ipynb}) được huấn luyện mới hoàn toàn từ \code{yolo26s.pt} (SHA-256 \code{646f8bc3...}) theo cơ chế DDP trên hai GPU Tesla T4:
+\begin{itemize}
+  \item \textbf{Tiền kiểm trước khi chạy:} cố định \code{ultralytics==8.4.210}, đối chiếu SHA-256 trọng số gốc, kiểm tra \code{dataset\_manifest.json} (\code{11e78286...}) và chạy thử 1 epoch trên 1\% dữ liệu với 2 GPU.
+  \item \textbf{Siêu tham số:} \code{imgsz = 640}, \code{global batch = 16} (8/GPU), \code{workers = 2/GPU}, \code{AMP = True}, \code{seed = 42}, \code{deterministic = True}, \code{optimizer = "auto"}, \code{patience = 15}, \code{close\_mosaic = 10}.
+  \item \textbf{Kết thúc phiên:} tham số \code{time = 10h} tận dụng trọn phiên Kaggle, ghi nhận 123 epoch và chọn checkpoint tốt nhất tại \textbf{epoch 108} (SHA-256 \code{606c31c1...}).
+\end{itemize}
+
+\subsection{Suy luận hai ngưỡng, cứu hộ Tier-1 và hậu xử lý hình học}
+
+Hàm \code{predict\_with\_recovery} chạy \textbf{một lượt} YOLO26s ở \code{conf = 0,15} (\code{imgsz = 640}, bảo vệ bởi \code{\_predict\_lock}) để không nhân đôi thời gian CPU, rồi tách thành \code{primary} ($\ge 0,35$) và \code{recovery} ($0,15 \le \text{conf} < 0,35$, tối đa 3 ứng viên điểm cao nhất). Khi \code{primary} rỗng, ứng viên \code{recovery} $b$ chỉ được nâng cấp (\code{origin = "ai\_recovery"}) khi YOLO và CLIP đồng thuận:
 \begin{equation}
   \mathrm{promote}(b) \iff \mathrm{matched} \;\land\; (\neg \mathrm{stage2\_override}) \;\land\; (s_{\mathrm{raw}} \ge 0,28) \;\land\; (s_{\mathrm{raw}} > s_{\mathrm{nw,max}}).
 \end{equation}
 
-Đối với rác hữu cơ bị cắt vụn, \code{merge\_organic\_clusters} duyệt DFS tìm thành phần liên thông trên các khung \code{organic} (\code{origin == "ai"}). Hai khung $a, b$ nối cạnh khi:
+Tiếp theo, \code{merge\_organic\_clusters} duyệt DFS tìm thành phần liên thông giữa các khung \code{organic} (\code{origin == "ai"}) nối cạnh khi:
 \begin{equation}
   \mathrm{IoU}(a, b) \ge 0,15 \;\;\lor\;\; \mathrm{dist}_{\infty}(a, b) \le 0,18 \cdot \max(w_a, h_a, w_b, h_b).
 \end{equation}
-Mỗi cụm được gộp thành khung bao hợp nhất (\textit{union box}), giữ \code{max(confidence)} và lưu tổng số mảnh gốc vào \code{merged\_count}; 5 lớp vật liệu cứng được giữ nguyên tách biệt. Tiếp theo, \code{dedupe\_cross\_class\_overlaps} kiểm tra các cặp khung khác lớp chồng khít ($\mathrm{IoU} \ge 0,70$, ví dụ \code{glass} đè lên \code{plastic} trên ly nhựa trong suốt) và gọi CLIP \code{arbitrate\_classes} trên khung hợp nhất để giữ đúng 1 lớp.
+Mỗi cụm được gộp thành khung hợp nhất (\textit{union box}), giữ \code{max(confidence)} và lưu số mảnh gốc ở \code{merged\_count}; năm lớp còn lại giữ tách biệt. Cuối cùng, \code{dedupe\_cross\_class\_overlaps} kiểm tra các cặp box khác lớp có $\mathrm{IoU} \ge 0,70$ (ví dụ \code{glass} đè \code{plastic} trên ly nhựa trong) và gọi CLIP \code{arbitrate\_classes} trên khung hợp nhất để giữ một lớp.
 
 \section{Thiết kế Tầng 2: CLIP Dual-Scale Letterbox, Hierarchical Stream và Unknown-Gated Override}
 
 \subsection{Mã hóa nguyên mẫu văn bản và ảnh Dual-Scale Letterbox}
 
-Mỗi mục $m \in \{1, \dots, 77\}$ trong \code{clip\_catalog.json} được mã hóa bằng \textbf{prompt ensemble} theo mẫu \code{"a photo of \{text\}"}, chuẩn hóa $L_2$ từng prompt rồi trung bình hóa:
+Mỗi mục $m \in \{1, \dots, 77\}$ trong \code{clip\_catalog.json} được mã hóa theo mẫu prompt \code{"a photo of \{text\}"}, chuẩn hóa $L_2$ từng prompt rồi trung bình hóa và chuẩn hóa lại:
 \begin{equation}
   \hat{\mathbf{t}}_m = \frac{\frac{1}{K_m}\sum_{k=1}^{K_m} \hat{\mathbf{e}}_{m,k}}{\left\|\frac{1}{K_m}\sum_{k=1}^{K_m} \hat{\mathbf{e}}_{m,k}\right\|_2} \in \mathbb{R}^D.
 \end{equation}
-Ma trận $T \in \mathbb{R}^{77 \times D}$ được lưu cache theo mã băm SHA-256 trên đĩa. Mỗi khung phát hiện được đệm vuông bằng trung vị màu RGB viền ngoài (\code{pad\_to\_square}) để tránh méo tỷ lệ vật thể cao/mảnh, cắt ở hai tỷ lệ (\code{pad = 0,06} và \code{0,24}), gom toàn bộ $2N$ ảnh vào một batch duy nhất và trộn đặc trưng:
+Ma trận $T \in \mathbb{R}^{77 \times D}$ được cache trên đĩa theo mã băm SHA-256 của tên model và nội dung catalog. Với mỗi khung phát hiện, \code{pad\_to\_square} đệm vuông bằng trung vị RGB viền ngoài để tránh làm méo vật thể cao/mảnh, cắt ở hai tỷ lệ (\code{pad = 0,06} và \code{0,24}), gom $2N$ ảnh vào một lượt forward pass rồi trộn đặc trưng:
 \begin{equation}
   \hat{\mathbf{f}}_i = \frac{0,65\,\hat{\mathbf{v}}_{i,\mathrm{tight}} + 0,35\,\hat{\mathbf{v}}_{i,\mathrm{ctx}}}{\left\|0,65\,\hat{\mathbf{v}}_{i,\mathrm{tight}} + 0,35\,\hat{\mathbf{v}}_{i,\mathrm{ctx}}\right\|_2}, \qquad \mathbf{s}_i = \hat{\mathbf{f}}_i^\top T^\top \in \mathbb{R}^{77}.
 \end{equation}
 
-\subsection{Bước 2A --- Support-Only và Hierarchical Stream Scoring ($\tau = 65$)}
+\subsection{Bước 2A --- Support-Only và Hierarchical Stream ($\tau = 65$)}
 
-Đầu tiên, hệ thống tính softmax có nhiệt độ $\tau = 65,0$ chỉ trên tập món $\mathcal{C}_{\mathrm{yolo}}$ thuộc đúng lớp YOLO đoán:
+Hệ thống tính softmax với nhiệt độ $\tau = 65,0$ trên tập món $\mathcal{C}_{\mathrm{yolo}}$ thuộc đúng lớp YOLO dự đoán:
 \begin{equation}
   p_j = \frac{\exp(65 \cdot s_j)}{\sum_{k \in \mathcal{C}_{\mathrm{yolo}}} \exp(65 \cdot s_k)}, \qquad j \in \mathcal{C}_{\mathrm{yolo}}.
 \end{equation}
-Nhằm khắc phục hiện tượng ``chia phiếu'' giữa nhiều món cùng luồng tái chế so với một món \code{residual} (ví dụ \code{tissue}), xác suất được cộng dồn theo luồng xử lý trước khi chọn món đứng đầu:
+Để hạn chế hiện tượng nhiều món cùng luồng \code{recyclable} chia nhỏ xác suất khiến thua một món \code{residual} như \code{tissue}, xác suất được cộng dồn theo luồng xử lý trước khi lấy món đứng đầu:
 \begin{equation}
   u^* = \arg\max_{u \in \mathcal{U}} \sum_{\substack{j \in \mathcal{C}_{\mathrm{yolo}} \\ \mathrm{stream}(j)=u}} p_j, \qquad j^* = \arg\max_{\substack{j \in \mathcal{C}_{\mathrm{yolo}} \\ \mathrm{stream}(j)=u^*}} s_j.
 \end{equation}
-Hệ thống chốt \code{matched} ngay (đóng cổng \code{UNKNOWN}, không bao giờ override) khi thỏa:
+Hệ thống chốt \code{matched} ngay (không xét override) khi:
 \begin{equation}
   \label{eq:s2a_gate}
   s_{j^*} \ge \theta_{\min}(c_{\mathrm{yolo}}) \;\;\land\;\; s_{j^*} \ge s_{\mathrm{generic}}(c_{\mathrm{yolo}}),
 \end{equation}
-với $\theta_{\min}(\mathrm{textile}) = 0,24$ (tăng từ 0,21 để chặn lỗi giấy trắng vo viên bị hút vào khăn lau) và $\theta_{\min}(c) = 0,25$ với 5 lớp còn lại.
+trong đó $\theta_{\min}(\mathrm{textile}) = 0,24$ và $\theta_{\min}(c) = 0,25$ cho năm lớp còn lại.
 
 \subsection{Bước 2B --- Unknown-Gated Cross-Class Override (\code{6cls\_only})}
 
-Chỉ khi \eqref{eq:s2a_gate} \textbf{không thỏa} (rơi vào cổng \code{UNKNOWN}), hệ thống mới tìm ứng viên mạnh nhất thuộc \textbf{5 lớp YOLO còn lại} ($\mathcal{W}_6 \setminus \mathcal{C}_{\mathrm{yolo}}$, tuyệt đối loại trừ 29 món OOD):
+Chỉ khi điều kiện~\eqref{eq:s2a_gate} không thỏa (rơi vào cổng \code{UNKNOWN}), hệ thống mới tìm ứng viên mạnh nhất trong \textbf{năm lớp YOLO còn lại} ($\mathcal{W}_6 \setminus \mathcal{C}_{\mathrm{yolo}}$, không gồm 29 món OOD):
 \begin{equation}
   k^* = \arg\max_{k \in \mathcal{W}_6 \setminus \mathcal{C}_{\mathrm{yolo}}} s_k, \qquad s_{\mathrm{in,max}} = \max_{j \in \mathcal{C}_{\mathrm{yolo}}} s_j, \qquad s_{\mathrm{nw,max}} = \max_{n \in \mathcal{N}_{\mathrm{nw}}} s_n.
 \end{equation}
-Việc tự điều chỉnh nhóm (\code{stage2\_override = True}, \code{match\_status = "matched"}) chỉ được phép khi \textbf{đồng thời vượt qua đủ 5 chốt an toàn}:
+Việc tự đổi lớp (\code{stage2\_override = True}) chỉ diễn ra khi đồng thời vượt qua năm chốt:
 \begin{equation}
   \label{eq:s2b_guards}
   \begin{cases}
-    s_{k^*} \ge 0,28 & \text{(Chốt 1: độ giống tuyệt đối mạnh)} \\
-    s_{k^*} - s_{\mathrm{in,max}} \ge 0,08 & \text{(Chốt 2: áp đảo rõ lớp YOLO)} \\
+    s_{k^*} \ge 0,28 & \text{(Chốt 1: độ giống tuyệt đối đủ mạnh)} \\
+    s_{k^*} - s_{\mathrm{in,max}} \ge 0,08 & \text{(Chốt 2: vượt rõ lớp YOLO ban đầu)} \\
     s_{k^*} \ge s_{\mathrm{generic}}(c(k^*)) & \text{(Chốt 3: thắng neo chung lớp đích)} \\
     s_{k^*} \ge s_{\mathrm{nw,max}} + 0,02 & \text{(Chốt 4: thắng rõ neo phi-rác)} \\
     \mathrm{conf}_{\mathrm{yolo}} \le 0,85 & \text{(Chốt 5: không đè ca YOLO quá tự tin)}
   \end{cases}
 \end{equation}
-Tại \code{backend/main.py}, một hàng rào phòng thủ thứ hai độc lập tiếp tục kiểm tra \code{category\_id} $\in$ \code{YOLO\_SIX\_CLASSES}; mọi yêu cầu override sang OOD đều bị chặn cứng và đưa về \code{unknown\_object}.
+Ở tầng điều phối \code{backend/main.py}, một lớp kiểm tra độc lập tiếp tục xác minh \code{category\_id} $\in$ \code{YOLO\_SIX\_CLASSES}; mọi yêu cầu override ra ngoài sáu lớp đều bị chặn về \code{unknown\_object}.
 
-\subsection{Bước 2C --- Fallback \code{UNKNOWN} và Gợi ý OOD 1 chạm (\code{cross\_class\_hint})}
+\subsection{Bước 2C --- Fallback \code{UNKNOWN} và gợi ý OOD một chạm}
 
-Nếu trượt bất kỳ chốt nào ở \eqref{eq:s2b_guards}, hệ thống giữ nguyên \code{match\_status = "unknown\_object"} (không gán bừa), trả về \code{Chưa xác định (nghi \{nhóm YOLO\})} kèm \code{top\_candidates} (top-3 cùng nhóm). Song song, \code{\_compute\_cross\_class\_hint} quét toàn bộ 66 món KB ngoài lớp YOLO (gồm cả 29 món OOD) và phát gợi ý 1 chạm $h^*$ khi thỏa (cặp ngưỡng $0,26$ / $0,08$ được hiệu chỉnh qua Grid Search trên tập \code{dev} 50\%):
+Nếu trượt bất kỳ chốt nào ở~\eqref{eq:s2b_guards}, hệ thống giữ \code{match\_status = "unknown\_object"} và trả về \code{Chưa xác định (nghi \{nhóm YOLO\})} kèm Top-3 món cùng nhóm. Song song, hàm \code{\_compute\_cross\_class\_hint} quét 66 món ngoài lớp YOLO (gồm cả 29 món OOD) và hiển thị gợi ý một chạm $h^*$ khi thỏa cặp ngưỡng $0,26 / 0,08$ (được hiệu chỉnh bằng Grid Search trên \code{dev} 50\%):
 \begin{equation}
   s_{h^*} \ge 0,26 \;\land\; s_{h^*} \ge \max(s_{j^*}, s_{\mathrm{in,max}}) + 0,08 \;\land\; s_{h^*} \ge s_{\mathrm{nw,max}} + 0,02 \;\land\; s_{h^*} \ge s_{\mathrm{generic}}(c(h^*)).
 \end{equation}
 
 \section{Thiết kế Tầng 3: Cơ sở tri thức xác định và Quick Action Card}
 
-Mô-đun \code{backend/recommendations.py} kiểm định chéo fail-fast ngay khi khởi động giữa \code{recommendation\_kb.json}, \code{response\_catalog\_v21.json} (\code{schema\_version == "2.1"}) và \code{taxonomy.json}. Chuỗi luật xác định \code{recommend()} áp dụng thứ tự ưu tiên nghiêm ngặt: \code{default\_stream} $\rightarrow$ luật tái sử dụng (\code{REUSE\_ELIGIBLE}) $\rightarrow$ luật nhiễm bẩn (\code{contamination}) $\rightarrow$ luật rủi ro đặc thù (\code{battery\_state}, \code{hot}, \code{pressure}, \code{bulb\_type}, \code{chemical\_state}, \code{coating}, \code{sharp}) $\rightarrow$ khóa luồng cố định (\code{hazardous}, \code{medical}, \code{sharps}).
+Mô-đun \code{backend/recommendations.py} kiểm định chéo khi khởi động giữa \code{recommendation\_kb.json}, \code{response\_catalog\_v21.json} (\code{schema\_version == "2.1"}) và \code{taxonomy.json}. Chuỗi luật \code{recommend()} áp dụng thứ tự ưu tiên: \code{default\_stream} $\rightarrow$ luật tái sử dụng (\code{REUSE\_ELIGIBLE}) $\rightarrow$ nhiễm bẩn (\code{contamination}) $\rightarrow$ rủi ro đặc thù (\code{battery\_state}, \code{hot}, \code{pressure}, \code{bulb\_type}, \code{chemical\_state}, \code{coating}, \code{sharp}) $\rightarrow$ khóa luồng cố định (\code{hazardous}, \code{medical}, \code{sharps}).
 
-Hàm \code{conservative\_default\_answers()} thiết lập mặc định thận trọng cho nhóm rủi ro (bình xịt giả định còn áp suất, tàn thuốc giả định chưa nguội, pin/bóng đèn/thủy tinh mặc định \code{unknown}) để hiển thị \textbf{Quick Action Card 0 cú bấm}. Đặc biệt, nhánh \code{match\_status == "unknown\_object"} được tách riêng khỏi \code{coarse\_only} (người dùng tự chọn nhóm thủ công): khi hệ thống từ chối nhận diện, \code{build\_quick\_card()} trả về \code{stream\_id = "unknown"} (huy hiệu trung tính \code{CHƯA XÁC ĐỊNH $\cdot$ CẦN KIỂM TRA}, màu \code{\#64748b}, priority 4) thay vì tự động tra luồng mặc định \code{recyclable} của nhóm YOLO. Kết quả phát hiện được sắp xếp tăng dần theo mức ưu tiên tại Bảng~\ref{tab:streams}.
+Hàm \code{conservative\_default\_answers()} đặt mặc định thận trọng cho nhóm rủi ro (bình xịt giả định còn áp suất, tàn thuốc giả định chưa nguội, pin/bóng đèn/thủy tinh mặc định \code{unknown}) để hiển thị thẻ hành động ngay mà không cần điền biểu mẫu nhiều bước. Nhánh \code{match\_status == "unknown\_object"} được tách khỏi \code{coarse\_only}: khi AI từ chối, \code{build\_quick\_card()} trả về \code{stream\_id = "unknown"} (huy hiệu xám \code{CHƯA XÁC ĐỊNH $\cdot$ CẦN KIỂM TRA}, priority 4) thay vì dùng luồng mặc định của nhóm YOLO. Thứ tự ưu tiên hiển thị nằm trong Bảng~\ref{tab:streams}.
 
 \begin{table}[H]
 \centering
-\caption{Thứ tự ưu tiên hiển thị của 9 luồng xử lý KB và trạng thái \code{unknown} trong \code{Quick Action Card}.}
+\caption{Thứ tự ưu tiên của chín luồng xử lý KB và trạng thái \code{unknown} trong \code{Quick Action Card}.}
 \label{tab:streams}
+\small
 \begin{tabular}{@{}c l l c l@{}}
 \toprule
 \textbf{Priority} & \textbf{\code{stream\_id}} & \textbf{Nhãn huy hiệu (\code{bin\_label})} & \textbf{Mã màu} & \textbf{\code{tone}} \\
@@ -608,37 +660,21 @@ Hàm \code{conservative\_default\_answers()} thiết lập mặc định thận 
 \end{tabular}
 \end{table}
 
-\section{Thiết kế Tầng 4: Trợ lý AI bám sát KB và tổng hợp bản tin RSS}
+\section{Thiết kế Tầng 4: Trợ lý AI bám sát KB và bản tin RSS}
 
 \begin{itemize}
-  \item \textbf{Trợ lý AI (\code{backend/chat.py}):} Thiết lập hai lớp ngắt an toàn trước khi gọi Groq LLM (\code{openai/gpt-oss-20b}, \code{temperature=0,25}, \code{max\_tokens=500}, ngân sách prompt 3.500 ký tự, lịch sử tối đa 8 lượt): trả thẳng từ KB khi \code{safety\_override == True} hoặc khi gặp từ khóa khẩn cấp (\textit{pin phồng}, \textit{bốc khói}, \textit{kim tiêm}, \textit{hóa chất}, \textit{đang cháy}). Khi thiếu \code{GROQ\_API\_KEY}, toàn bộ hội thoại tự động chạy thuần KB.
-  \item \textbf{Bản tin môi trường (\code{backend/environment\_news.py}):} Tổng hợp RSS tiếng Việt từ Google Tin tức, VnExpress và Báo Tuổi Trẻ qua whitelist 14 báo chính thống (\code{TRUSTED\_DOMAINS}), giới hạn tải 2 MB và lưu cache JSON 24 giờ (tối đa 25 bài).
+  \item \textbf{Trợ lý AI (\code{backend/chat.py}):} Dùng Groq \code{openai/gpt-oss-20b} (\code{temperature = 0,25}, \code{max\_tokens = 500}, ngân sách prompt 3.500 ký tự, lịch sử tối đa 8 lượt). Hai lớp ngắt an toàn chạy trước khi gọi LLM: trả thẳng từ KB khi \code{safety\_override == True} hoặc khi phát hiện từ khóa khẩn cấp (\textit{pin phồng, bốc khói, kim tiêm, hóa chất, đang cháy}). Thiếu \code{GROQ\_API\_KEY}, hội thoại tự chạy thuần KB.
+  \item \textbf{Bản tin môi trường (\code{backend/environment\_news.py}):} Tổng hợp RSS tiếng Việt từ danh sách whitelist 14 báo uy tín (\code{TRUSTED\_DOMAINS}), giới hạn tải 2 MB và cache JSON 24 giờ (tối đa 10 bài mới và 15 bài cũ hơn).
 \end{itemize}
 
-\section{Thiết kế giao diện người dùng (React/Vite) và luồng tương tác}
+\section{Thiết kế giao diện người dùng và luồng yêu cầu}
 
-Frontend sử dụng \code{AbortController} kết hợp bộ đếm phiên bản (\code{requestVersion}, \code{regionRequestVersion}) để loại bỏ \textit{race condition} khi đổi ảnh liên tục, lưu tối đa 12 lượt quét vào \code{localStorage}. \code{ScanStudio.tsx} hỗ trợ tải tệp, kéo thả, dán \code{Ctrl+V}, 3 ảnh thử nhanh, vẽ SVG chuẩn tọa độ gốc và khoanh vùng quét lại ($\ge 16 \times 16$ px). \code{ActionCard.tsx} hiển thị thanh truy vết minh bạch Stage 1 $\rightarrow$ Stage 2 (nền cam khi \code{stage2\_override}), \code{quick\_chips}, \code{Top-3} đổi nhanh và thanh gợi ý OOD 1 chạm (nền đỏ khi \code{is\_hazardous}). Luồng thực thi một yêu cầu quét ảnh được tóm lược ở Hình~\ref{fig:flow}.
+Frontend dùng \code{AbortController} và bộ đếm phiên bản (\code{requestVersion}, \code{regionRequestVersion}) để loại \textit{race condition} khi đổi ảnh liên tục, lưu tối đa 12 lượt quét vào \code{localStorage}. \code{ScanStudio.tsx} hỗ trợ tải tệp, kéo thả, dán \code{Ctrl+V}, 3 ảnh thử nhanh, vẽ SVG đúng tọa độ gốc và khoanh vùng quét lại ($\ge 16 \times 16$ px). \code{ActionCard.tsx} giữ thanh truy vết Stage 1 $\rightarrow$ Stage 2 (hiện rõ cả nhóm gốc YOLO lẫn nhóm sau override), \code{quick\_chips}, Top-3 đổi nhanh và thanh gợi ý OOD một chạm tự ẩn sau khi người dùng bấm chọn. Luồng thực thi một yêu cầu quét ảnh được tóm lược tại Hình~\ref{fig:flow}.
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[
-  node distance=0.4cm,
-  stepbox/.style={rectangle,rounded corners=2.5pt,draw=soicblue,fill=softbg,thick,align=center,font=\footnotesize,minimum height=0.82cm,text width=2.55cm,inner sep=4pt},
-  arr/.style={-{Stealth[length=2.2mm]},thick,draw=soicgray}
-]
-  \node[stepbox] (a) {\textbf{1. Frontend}\\Upload / Ctrl+V\\(\code{timeout 60s})};
-  \node[stepbox,right=0.45cm of a] (b) {\textbf{2. FastAPI}\\Semaphore(2)\\EXIF, $\le$10 MB};
-  \node[stepbox,right=0.45cm of b] (c) {\textbf{3. YOLO26s}\\\code{conf=0,15}\\Primary/Recovery};
-  \node[stepbox,right=0.45cm of c] (d) {\textbf{4. Hậu xử lý}\\Merge organic\\Dedupe IoU$\ge$0,70};
-  \node[stepbox,right=0.45cm of d] (e) {\textbf{5. CLIP + KB}\\2A/2B/2C\\Quick Card (1$\rightarrow$7)};
-
-  \draw[arr] (a) -- (b);
-  \draw[arr] (b) -- (c);
-  \draw[arr] (c) -- (d);
-  \draw[arr] (d) -- (e);
-  \draw[arr,dashed,draw=soicgreen] (e.south) -- ++(0,-0.45) -| node[pos=0.25,below,font=\scriptsize\bfseries,color=soicgreen]{Trả \code{ScanResponse} JSON (box, dấu vết, \code{quick\_card}, \code{cross\_class\_hint})} (a.south);
-\end{tikzpicture}
-\caption{Luồng xử lý tuần tự một yêu cầu quét ảnh (\code{POST /api/v1/scans}) từ trình duyệt đến Backend và phản hồi ngược lại giao diện.}
+\includegraphics[width=\textwidth]{figures/fig_flow.jpg}
+\caption{Luồng xử lý tuần tự yêu cầu quét ảnh (\code{POST /api/v1/scans}) từ trình duyệt đến Backend.}
 \label{fig:flow}
 \end{figure}
 
@@ -646,182 +682,387 @@ Frontend sử dụng \code{AbortController} kết hợp bộ đếm phiên bản
 % CHƯƠNG 4
 % =====================================================================
 \chapter{Triển khai hệ thống, kiểm thử và đánh giá thực nghiệm}
+\markboth{Chương 4. Triển khai và thực nghiệm}{Chương 4. Triển khai và thực nghiệm}
 
-\section{Môi trường huấn luyện dữ liệu và triển khai cục bộ}
+\section{Môi trường huấn luyện và triển khai cục bộ}
 
-Tập dữ liệu \code{multiclass\_final\_v8} (18.332 ảnh: 14.818 train, 1.745 val, 1.769 test) kế thừa \code{v7} và bổ sung 1.477 ảnh đã rà soát từ \code{trash\_detection\_hf\_cc\_by\_4} vào tập train (giữ nguyên toàn bộ 3.490 tệp ảnh/nhãn validation để so sánh công bằng). Báo cáo kiểm toán \code{audit\_report.json} xác nhận mọi ảnh giải mã hợp lệ, bounding box chuẩn, hash khớp manifest và không có trùng lặp chính xác hoặc rò rỉ nhóm nguồn giữa các split (kèm sàng lọc gần trùng bằng dHash). Cấu hình môi trường huấn luyện và triển khai được trình bày ở Bảng~\ref{tab:env}.
+Cấu hình môi trường huấn luyện \code{YOLO26s v8} trên Kaggle 2$\times$T4 và triển khai cục bộ CPU được liệt kê ở Bảng~\ref{tab:env}.
 
 \begin{table}[H]
 \centering
 \caption{Cấu hình môi trường huấn luyện Kaggle 2$\times$T4 và triển khai cục bộ CPU.}
 \label{tab:env}
-\begin{tabular}{@{}p{3.1cm}p{5.8cm}p{5.7cm}@{}}
+\small
+\begin{tabular}{@{}p{3.0cm}p{5.8cm}p{5.6cm}@{}}
 \toprule
-\textbf{Thành phần} & \textbf{Huấn luyện (\code{YOLO26s v8})} & \textbf{Triển khai cục bộ (Production)} \\
+\textbf{Thành phần} & \textbf{Huấn luyện (\code{YOLO26s v8})} & \textbf{Triển khai cục bộ} \\
 \midrule
-Phần cứng & Kaggle 2$\times$ GPU Tesla T4 & Laptop Windows, CPU local (\code{device=cpu}) \\
-Mô hình Stage 1 & Train fresh từ \code{yolo26s.pt} (123 epochs, best epoch 108) & \code{YOLO26s} + \code{model\_manifest.json} (SHA-256) \\
+Phần cứng & Kaggle 2$\times$ GPU Tesla T4 & Máy phát triển Windows, CPU (\code{device=cpu}) \\
+Stage 1 & Train mới từ \code{yolo26s.pt} (123 ep., best ep. 108) & \code{YOLO26s} + \code{model\_manifest.json} (SHA-256) \\
 Thiết lập Stage 1 & \code{imgsz=640}, batch 16, AMP, 2 worker/GPU & \code{STATIC\_CONF=0,35}, \code{RECOVERY\_CONF=0,15} \\
-Mô hình Stage 2 & Zero-shot (không cần huấn luyện) & \code{OpenCLIP ViT-B-32} (\code{laion2b}), cache SHA-256 \\
-Dịch vụ API \& Web & --- & FastAPI (\code{127.0.0.1:8001}) + Vite React (\code{5175}) \\
-Cơ chế bảo vệ & Manifest SHA-256, \code{audit\_report.json} & $\le$2 luồng đồng thời, $\le$10 MB, $\le$24 MP, rate limit \\
+Stage 2 & Zero-shot (không huấn luyện) & \code{OpenCLIP ViT-B-32} (\code{laion2b}), cache SHA-256 \\
+Dịch vụ web & --- & FastAPI (\code{127.0.0.1:8001}) + Vite React (\code{5175}) \\
+Giới hạn an toàn & Manifest SHA-256, \code{audit\_report.json} & $\le$2 luồng đồng thời, $\le$10 MB, $\le$24 MP, rate limit \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Giao diện ứng dụng và trải nghiệm tương tác người dùng}
+\section{Giao diện ứng dụng và kiểm thử tự động}
 
-Ứng dụng web \textbf{SOICTERRA} cung cấp trọn bộ bốn nhóm màn hình tương tác: (i) \textbf{Scan Studio} (tải ảnh, kéo thả, dán \code{Ctrl+V}, 3 ảnh thử nhanh, lớp phủ SVG 16 màu và khoanh vùng quét lại $\ge 16 \times 16$ px); (ii) \textbf{Quick Action Card} (hiển thị ngay nhãn thùng rác, việc nên làm/cần tránh, \code{quick\_chips} và thanh truy vết Stage 1 $\rightarrow$ Stage 2 đổi màu cam khi tự sửa); (iii) \textbf{Phòng thủ OOD \& Recommendation Wizard} (\code{Top-3} cùng nhóm, nút gợi ý 1 chạm nền đỏ khi nguy hại và tra cứu không dấu 201 món KB); và (iv) \textbf{Trợ lý AI \& Bản tin môi trường} (chat bám sát KB có nguồn trích dẫn và RSS báo chính thống). \textit{(Nhóm chèn thêm ảnh chụp màn hình thực tế từ \code{http://localhost:5175} tại mục này khi in nộp.)}
+Giao diện web gồm bốn khu vực chính: \textbf{Scan Studio} (nhận ảnh, dán \code{Ctrl+V}, 3 ảnh mẫu, lớp phủ SVG và khoanh vùng quét lại), \textbf{Quick Action Card} (huy hiệu thùng rác, việc nên làm/cần tránh, \code{quick\_chips} và thanh truy vết Stage 1 $\rightarrow$ Stage 2), \textbf{Phòng thủ OOD \& Recommendation Wizard} (Top-3 cùng nhóm, gợi ý một chạm viền đỏ khi nguy hại và tra cứu 201 món KB không dấu), và \textbf{Trợ lý AI \& Bản tin môi trường}. \textit{(Chèn ảnh chụp màn hình thực tế từ \code{http://localhost:5175} trước khi in nộp.)}
 
-\section{Kết quả thực nghiệm và đánh giá định lượng}
-
-\subsection{Kiểm thử tự động toàn hệ thống (371 ca kiểm thử)}
-
-Toàn bộ bộ kiểm thử lõi backend và frontend vượt qua \textbf{371/371} ca kiểm thử tự động, đồng thời biên dịch tĩnh \code{tsc -b \&\& vite build} không có lỗi (Bảng~\ref{tab:tests}).
+Toàn bộ bộ kiểm thử lõi backend và frontend đạt \textbf{372/372 ca PASS}, biên dịch tĩnh \code{tsc -b \&\& vite build} không có lỗi (Bảng~\ref{tab:tests}).
 
 \begin{table}[H]
 \centering
-\caption{Kết quả bộ 371 ca kiểm thử tự động Backend (\code{pytest}) và Frontend (\code{vitest}).}
+\caption{Kết quả bộ 372 ca kiểm thử tự động lõi (Backend \code{pytest} và Frontend \code{vitest}).}
 \label{tab:tests}
-\begin{tabular}{@{}p{4.8cm}c c p{6.2cm}@{}}
+\small
+\begin{tabular}{@{}p{4.6cm}c c p{6.0cm}@{}}
 \toprule
-\textbf{Bộ kiểm thử} & \textbf{Số ca} & \textbf{Kết quả} & \textbf{Phạm vi kiểm chứng chính} \\
+\textbf{Bộ kiểm thử} & \textbf{Số ca} & \textbf{Kết quả} & \textbf{Phạm vi kiểm chứng} \\
 \midrule
-\code{test\_clip\_pipeline.py}, \code{test\_recommendations.py}, \code{test\_api.py} & 346 & 346/346 PASS & Manifest SHA-256, upload limits, KB validator, letterbox, \code{textile=0,24}, gom cụm hữu cơ, Tier-1 Recovery, 5 chốt Override, ngưỡng Stage 2C (\code{0,26/0,08}), chặn OOD, thẻ \code{unknown} trung tính \\
-\code{frontend/src/**/*.test.*} & 25 & 25/25 PASS & 6 tệp test (\code{ActionCard}, \code{ScanStudio}, \code{RecommendationWizard}, \code{region}, \code{regionScan}, \code{useReveal}) \\
+\code{test\_clip\_pipeline.py}, \code{test\_recommendations.py}, \code{test\_api.py} & 346 & 346/346 PASS & Manifest SHA-256, upload limits, KB validator, letterbox, \code{textile=0,24}, gom cụm hữu cơ, Recovery, 5 chốt Override, ngưỡng Stage 2C (\code{0,26/0,08}), thẻ \code{unknown} \\
+\code{frontend/src/**/*.test.*} & 26 & 26/26 PASS & 6 tệp test (\code{ActionCard}, \code{ScanStudio}, \code{RecommendationWizard}, \code{region}, \code{regionScan}, \code{useReveal}) \\
 \midrule
-\textbf{Tổng cộng} & \textbf{371} & \textbf{371/371 PASS} & \textbf{Đạt 100\% bộ ca kiểm thử lõi đã viết} \\
+\textbf{Tổng bộ lõi} & \textbf{372} & \textbf{372/372 PASS} & Đạt 100\% bộ kiểm thử lõi \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textit{Ghi chú:} Thư mục \code{tests/} còn chứa một số bài kiểm thử script huấn luyện Kaggle phụ thuộc font hệ thống Ultralytics và một ca test contract \code{/api/v1/health} cũ trước khi tích hợp Stage 2 CLIP (không ảnh hưởng luồng runtime sản phẩm).
+\textit{Ghi chú:} Khi chạy toàn bộ thư mục \code{tests/}, kết quả đạt \textbf{421/422}; ca duy nhất thất bại là bài kiểm tra contract cũ của \code{/api/v1/health} (\code{tests/test\_multiclass\_architecture.py}) so sánh nguyên văn JSON từ trước khi bổ sung các trường Stage 2 CLIP. Riêng tệp \code{requirements-production.txt} hiện chưa liệt kê \code{open-clip-torch} nên cần bổ sung khi đóng gói Docker production.
 
-\subsection{Đo độ trễ suy luận thực tế trên CPU cục bộ}
+\section{Đo độ trễ suy luận trên CPU cục bộ}
 
-Bảng~\ref{tab:latency} trình bày kết quả đo độ trễ warm-run thực tế trên CPU máy phát triển Windows (chế độ offline, \code{device=cpu}) đối với đúng checkpoint \code{wastewise\_yolo26s\_v8\_fresh\_2t4} và \code{OpenCLIP ViT-B-32/laion2b\_s34b\_b79k} trên ảnh thử \code{debug\_banana\_peel\_ground.jpg} ($960 \times 640$ px).
+Bảng~\ref{tab:latency} tổng hợp cả phép đo từng tầng riêng lẻ lẫn phép đo đầu cuối thực tế của endpoint \code{POST /api/v1/scans} qua FastAPI TestClient trên 125 ảnh (\code{kaggle\_bbox384}, sau 1 lượt làm nóng, chạy tuần tự từng ảnh bằng cả YOLO26s v8 và CLIP ViT-B-32 trên CPU máy phát triển Windows).
 
 \begin{table}[H]
 \centering
 \caption{Độ trễ suy luận warm-run đo thực tế trên CPU cục bộ (\code{device=cpu}).}
 \label{tab:latency}
-\begin{tabular}{@{}p{4.8cm}r r r p{4.2cm}@{}}
+\small
+\begin{tabular}{@{}p{5.1cm}r r r p{3.6cm}@{}}
 \toprule
-\textbf{Thành phần} & \textbf{Số lần đo} & \textbf{Median} & \textbf{P95} & \textbf{Ghi chú} \\
+\textbf{Thành phần / phép đo} & \textbf{Số mẫu} & \textbf{Median} & \textbf{P95} & \textbf{Ghi chú} \\
 \midrule
-Stage 1: \code{YOLO26s v8} (\code{imgsz=640}) & 15 & 215,20 ms & 266,24 ms & Đo bằng \code{ml/scripts/benchmark.py} \\
-Stage 2: \code{CLIP ViT-B-32} (1 crop dual-scale) & 10 & 250,28 ms & 302,91 ms & Cold load 20,20 giây lúc khởi động \\
+Stage 1: \code{YOLO26s v8} (\code{imgsz=640}) & 15 lượt & 215,20 ms & 266,24 ms & Ảnh thử $960 \times 640$ \\
+Stage 2: \code{CLIP ViT-B-32} (1 crop dual-scale) & 10 lượt & 250,28 ms & 302,91 ms & Cold load 20,20 s lúc mở \\
 \midrule
-\textbf{Ước tính nối tiếp (ảnh 1 vật thể)} & --- & \textbf{$\approx$465,48 ms} & \textbf{$\approx$569,15 ms} & Chưa tính I/O HTTP \& gom batch nhiều box \\
+\code{inference\_ms} qua API thật & 125 ảnh & 475,16 ms & 739,38 ms & Chưa tính I/O HTTP \\
+\textbf{Toàn yêu cầu \code{POST /api/v1/scans}} & \textbf{125 ảnh} & \textbf{483,53 ms} & \textbf{746,33 ms} & FastAPI TestClient local \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Giao thức đánh giá sạch v2 và định nghĩa các chỉ số thực nghiệm}
+Các số liệu trên phụ thuộc cấu hình máy và tải nền tại thời điểm đo; không cộng hai phân vị P95 đo rời để suy ra P95 tổng. Đồng thời, trường \code{inference\_ms} trong backend hiện chưa cộng lượt CLIP chọn ứng viên cứu hộ và bước phân xử box chồng lấn nên phép đo toàn yêu cầu phản ánh sát trải nghiệm hơn.
 
-Phiên bản đánh giá sạch v2 (\code{ml/notebooks/eval\_v2\_clean.ipynb}) chạy đúng luồng suy luận production: YOLO26s một lượt ở \code{conf = 0,15} (tách \code{Primary} $\ge 0,35$ đã qua \code{merge\_organic\_clusters} và tối đa 3 box \code{Recovery} ở 0,15--0,35), CLIP Dual-Scale Letterbox, trạng thái \code{unknown\_object} trả đúng \code{stream\_id = "unknown"} (không mặc định gán \code{recyclable}), và chia phân tầng 50/50 \code{dev}/\code{held\_out} theo từng \code{(dataset, folder)}. Đồng thời, các nhãn luồng chuẩn từng bị mặc định nhầm trong bản đánh giá cũ đã được sửa đúng theo KB (\code{styrofoam\_cups} $\rightarrow$ \code{residual}, \code{plastic\_straws} $\rightarrow$ \code{residual}, \code{plastic\_trash\_bags} $\rightarrow$ \code{special\_collection}, \code{paper\_cup} $\rightarrow$ \code{special\_collection}; riêng \code{tea\_bags} giữ \code{organic} để tương đương phạm vi 6 lớp YOLO). Các chỉ số gồm:
+\section{Giao thức đánh giá v2 và định nghĩa chỉ số}
+
+Bộ đánh giá v2 (\code{ml/notebooks/eval\_v2\_clean.ipynb}) dùng một khung đại diện mỗi ảnh (ưu tiên $\mathrm{conf} \times \sqrt{\text{diện tích}}$) trước bước Recovery, áp dụng đúng quy tắc chấm Stage 2 của backend (CLIP Dual-Scale Letterbox, \code{unknown\_object} $\rightarrow$ \code{stream\_id = "unknown"}) trên bốn nguồn ảnh ngoài tập huấn luyện YOLO: \code{mostafaabla} (3.000 ảnh~\cite{mostafaabla}), \code{vn\_test} (608 ảnh~\cite{vntrash}), \code{ak\_rw} (2.800 ảnh~\cite{alistairking}) và \code{RealWaste} (2.000 ảnh~\cite{realwaste}), tổng cộng \textbf{8.408 ảnh In-Domain} và \textbf{956 ảnh OOD} (trong đó \textbf{799 ảnh} có phát hiện khung). Nhãn luồng chuẩn được đồng bộ theo KB (\code{styrofoam\_cups}, \code{plastic\_straws} $\rightarrow$ \code{residual}; \code{plastic\_trash\_bags}, \code{paper\_cup} $\rightarrow$ \code{special\_collection}; \code{tea\_bags} giữ \code{organic} để khớp sáu lớp YOLO). Lưu ý thêm: phân hệ Recovery và phân xử box chồng lấn ở API thực tế khác với phép chấm một khung đại diện trong notebook nên được báo riêng.
+
+Các chỉ số sử dụng trong chương này gồm:
 \begin{itemize}
-  \item \textbf{\code{6-Class Acc} (MB, VN, AK, RW):} tỷ lệ ảnh In-Domain được gán đúng lớp trong 6 lớp YOLO (ảnh \code{MISS} tính là sai). Lưu ý: tập con \code{RealWaste} 15\% ở Bảng~\ref{tab:v9} khác với tập con 2.000 ảnh \code{RealWaste} ở Bảng~\ref{tab:t1}.
-  \item \textbf{\code{Helped (H)}, \code{Hurt (U)}, \code{Wrong$\rightarrow$Wrong (w2w)}:} $H$ là ca từ \emph{sai $\rightarrow$ đúng}, $U$ là ca từ \emph{đúng $\rightarrow$ sai}, còn \code{w2w} là override từ \emph{sai $\rightarrow$ vẫn sai lớp khác} (ở \code{7. Production}, tổng 328 override = 314 $H$ + 1 $U$ + 13 \code{w2w}, độ chính xác override 95,73\%).
-  \item \textbf{\code{In-Domain Unknown (In-UNK)} và \code{Matched Coverage (Cov)}:} tỷ lệ ảnh In-Domain đã phát hiện bị Stage 2 từ chối về \code{unknown\_object} (và phần bù $\text{Cov} = 100\% - \text{In-UNK}$).
-  \item \textbf{\code{False Hint (F-Hint)} và \code{False Hazard Hint (Haz)}:} tỷ lệ ảnh In-Domain đã phát hiện bị kích hoạt gợi ý 1 chạm sai (trong đó \code{Haz} là gợi ý gắn cờ \code{is\_hazardous = True}).
-  \item \textbf{\code{OOD Block (OOD Blk)} và \code{Safe OOD Stream (Safe-OOD)}:} \code{OOD Blk} là tỷ lệ ảnh trong 799 ảnh OOD phát hiện được đưa về \code{unknown\_object}; \code{Safe-OOD} là tỷ lệ ảnh OOD có luồng đầu ra là \code{unknown} hoặc trùng đúng luồng chuẩn (không bị đẩy nhầm vào \code{recyclable}/\code{organic}/\code{reuse}).
-  \item \textbf{\code{1-Tap Hint Recall}:} tỷ lệ ảnh OOD có nhãn cụ thể (\textbf{675 ảnh}: \code{battery} 292, \code{vn\_test} 197, \code{ak\_rw} 186; không tính 124 ảnh \code{RealWaste misc\_trash}) được \code{cross\_class\_hint} gọi đúng tên món.
-  \item \textbf{\code{Stream Precision (M)} so với \code{Stream Recall (E2E)}:} tách riêng độ chính xác luồng \emph{khi đã khớp món (M)} và độ đúng luồng \emph{end-to-end (E2E)} trong đó ca \code{unknown} không được tính là đoán trúng luồng. Với \code{ak\_rw}, 4 luồng theo KB và mặc định thận trọng gồm: \code{organic}, \code{recyclable}, \code{residual}, \code{special\_collection}.
-  \item \textbf{Kiểm định McNemar ($p$):} kiểm định nhị thức chính xác hai phía trên cặp $(H, U)$ so với baseline (và bắt cặp trực tiếp giữa \code{P0} với \code{P1}, \code{P7}); ghi \code{---} khi $H = U = 0$ và $p < 10^{-4}$ khi rất nhỏ.
+  \item \textbf{6-Class Acc (Macro / Micro):} tỷ lệ ảnh In-Domain gán đúng lớp trong sáu lớp YOLO (ảnh \code{MISS} tính là sai). Macro lấy trung bình đều bốn nguồn; Micro gộp toàn bộ 8.408 ảnh. Khi từ chối chốt món (\code{UNKNOWN}), lớp vật liệu nghi ngờ vẫn được chấm trong chỉ số này.
+  \item \textbf{Độ phủ (\code{Cov}) và độ đúng khi khớp (\code{Matched Acc}):} tách rõ độ phủ trên ảnh đã phát hiện ($\text{matched}/7.564$) và trên toàn bộ ảnh ($\text{matched}/8.408$); độ đúng lớp khi đã chốt món ($\text{matched đúng lớp}/\text{matched}$); và tỷ lệ vừa khớp món vừa đúng lớp trên toàn ảnh.
+  \item \textbf{Sửa nhãn (\code{H}, \code{U}, \code{w2w}):} $H$ (\textit{Helped}: sai $\rightarrow$ đúng), $U$ (\textit{Hurt}: đúng $\rightarrow$ sai), \code{w2w} (sai $\rightarrow$ vẫn sai lớp khác). Độ chính xác override chỉ tính trên các lần đổi lớp \textbf{trong miền}; các lần đổi lớp trên ảnh OOD (29 ca ở Production) được báo tách riêng.
+  \item \textbf{\code{OOD Block} và \code{Safe-OOD}:} \code{OOD Block} là tỷ lệ ảnh OOD đã phát hiện bị đưa về \code{unknown\_object} (mẫu số 799); \code{Safe-OOD} là tỷ lệ ảnh OOD \textit{từ chối hoặc rơi đúng luồng chuẩn} ($(\text{unknown} + \text{đúng luồng})/799$). Chỉ số này khác với tỷ lệ ``không rơi vào tái chế'' (744/799 do có 55 ảnh rơi vào \code{recyclable}).
+  \item \textbf{\code{1-Tap Hint Recall}:} tỷ lệ ảnh OOD có nhãn món đối chiếu (675 ảnh có phát hiện; 706 nếu tính cả MISS; không gồm 124 ảnh \code{RealWaste misc\_trash}) được \code{cross\_class\_hint} gọi đúng mã món.
+  \item \textbf{Tỷ lệ kích hoạt gợi ý trong miền (\code{ID Hint Trig}) và \code{False Hazard Hint}:} \code{ID Hint Trig} đo tỷ lệ ảnh In-Domain đã phát hiện có bật gợi ý một chạm (mẫu số 7.564). Không gọi chỉ số này là ``False Hint'' vì nhiều ảnh In-Domain không có nhãn món để đối chiếu và một phần gợi ý thực chất đúng mã món. \code{False Hazard Hint} đo riêng tỷ lệ gợi ý trong miền gắn cờ \code{is\_hazardous = True}.
+  \item \textbf{Luồng xử lý (\code{VN Str}, \code{AK M-Str}):} tách độ đúng khi đã khớp (M) và trên toàn bộ tập (E2E, nơi \code{unknown} không được tính là đoán trúng luồng). Với \code{ak\_rw}, một phần nhãn luồng chuẩn được ánh xạ từ chính KB nên chỉ số này chủ yếu đo mức nhất quán với quy tắc.
 \end{itemize}
 
-\subsection{Kết quả huấn luyện YOLO26s (\code{v7} vs \code{v8}) và phân tích loại bỏ \code{v9}}
+\section{Đánh giá tầng Stage 1: YOLO26s v8 và hậu xử lý}
 
-Trên cùng tập validation 1.745 ảnh, \code{YOLO26s v8} cải thiện đồng đều cả bốn chỉ số so với \code{v7} (Bảng~\ref{tab:v7v8}). Khi thử nghiệm fine-tune \code{YOLO26s v9} bằng dữ liệu auto-label \code{vn-trash-classification} trộn \code{RealWaste} trên Colab T4 (Bảng~\ref{tab:v9}), mô hình bị \textbf{quên nghiêm trọng (\textit{catastrophic forgetting})} trên tập đa vật thể gốc nên bị loại bỏ hoàn toàn.
+\subsection{So sánh phiên bản \code{v7}, \code{v8} và lý do loại bỏ \code{v9}}
+
+Trên cùng tập \code{val} đóng băng (1.745 ảnh / 8.548 objects), \code{YOLO26s v8} tăng đều cả bốn chỉ số so với \code{v7} (Bảng~\ref{tab:v7v8}). Thử nghiệm fine-tune nối tiếp \code{YOLO26s v9} trên dữ liệu auto-label nhỏ (\code{vn-trash} + \code{RealWaste}) làm giảm mạnh năng lực trên tập đa vật thể gốc nên bị loại bỏ (Bảng~\ref{tab:v9}).
 
 \begin{table}[H]
 \centering
-\caption{So sánh kết quả validation giữa \code{YOLO26s v7} và \code{YOLO26s v8} (1.745 ảnh).}
+\caption{Kết quả validation tổng hợp giữa \code{YOLO26s v7} và \code{YOLO26s v8} (1.745 ảnh / 8.548 objects).}
 \label{tab:v7v8}
+\small
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 \textbf{Phiên bản} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP50} & \textbf{mAP50--95} \\
 \midrule
 \code{YOLO26s v7} & 83,60\% & 69,39\% & 77,43\% & 59,43\% \\
-\textbf{\code{YOLO26s v8} (được chọn)} & \textbf{84,21\%} & \textbf{71,18\%} & \textbf{78,63\%} & \textbf{60,66\%} \\
+\code{YOLO26s v8} (log epoch 108 --- \code{results.csv}) & 84,21\% & 71,18\% & 78,63\% & 60,66\% \\
+\textbf{\code{YOLO26s v8} (đánh giá độc lập \code{model.val()})} & \textbf{84,13\%} & \textbf{71,41\%} & \textbf{78,47\%} & \textbf{60,60\%} \\
 \midrule
-Chênh lệch & +0,61\% & +1,79\% & +1,20\% & +1,23\% \\
+Chênh lệch (\code{v8} ep.108 $-$ \code{v7}) & +0,61 pp & +1,79 pp & +1,20 pp & +1,23 pp \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Hiện tượng quên nghiêm trọng (\textit{Catastrophic Forgetting}) của \code{YOLO26s v9} so với \code{v8}.}
+\caption{So sánh \code{YOLO26s v8} và thử nghiệm \code{v9} (hiện tượng quên trên tập đa vật thể gốc).}
 \label{tab:v9}
-\begin{tabular}{@{}llrrl@{}}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrr p{4.6cm}@{}}
 \toprule
 \textbf{Tập kiểm thử} & \textbf{Chỉ số} & \textbf{\code{v8}} & \textbf{\code{v9}} & \textbf{Nhận định} \\
 \midrule
-\code{RealWaste} (15\%) & Acc 6 lớp & 47,81\% & \textbf{93,73\%} & Tăng mạnh (trong domain fine-tune) \\
-\code{vn-trash Test/} & Acc 6 lớp & 81,41\% & \textbf{87,99\%} & Tăng (trong domain VN) \\
-\code{keremberke test} & \textbf{mAP50} & \textbf{79,23\%} & 67,36\% & \textbf{Tụt $-11,87\%$} (quên nặng) \\
-\code{keremberke test} & \textbf{mAP50--95} & \textbf{59,40\%} & 50,93\% & \textbf{Tụt $-8,47\%$} (quên nặng) \\
-\code{keremberke test} & Recall & \textbf{72,93\%} & 58,09\% & Tụt $-14,84\%$ \\
-\code{alistairking} (zero-shot) & Detect / Acc & \textbf{94,18\% / 56,68\%} & 75,14\% / 52,00\% & \code{textile} sụp 31,5\% $\rightarrow$ 3,0\% \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Đối chứng 7 phương án trên 4 bộ dữ liệu độc lập}
-
-Đánh giá thực nghiệm trên đúng tham số production (\code{ViT-B-32}, \code{textile=0,24}, \code{T\_other=0,28}, \code{M\_margin=0,08}, \code{NW\_margin=0,02}, \code{Y=0,85}, Dual-Scale Letterbox, Hierarchical Stream, \code{UNKNOWN\_STREAM="unknown"}) với tổng \textbf{8.408 ảnh In-Domain} (\code{mostafaabla}: 3.000~\cite{mostafaabla}; \code{vn\_test}: 608~\cite{vntrash}; \code{ak\_rw}: 2.800~\cite{alistairking}; \code{RealWaste}: 2.000~\cite{realwaste}) và \textbf{799 ảnh OOD phát hiện} được trình bày trong Bảng~\ref{tab:t1}, Hình~\ref{fig:t1} và Hình~\ref{fig:cov_ood}.
-
-\begin{table}[H]
-\centering
-\caption{Kết quả đối chứng 7 phương án trên 4 bộ dữ liệu (bản đánh giá sạch v2: 8.408 ảnh In-Domain + 799 ảnh OOD).}
-\label{tab:t1}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lrrrrrrrrrrrrrrr@{}}
-\toprule
-\textbf{Phương án} & \textbf{MB} & \textbf{VN} & \textbf{AK} & \textbf{RW} & \textbf{TB 4} & \textbf{H:U (w2w)} & \textbf{$p$} & \textbf{F-OOD} & \textbf{In-UNK} & \textbf{F-Hint (Haz)} & \textbf{OOD Blk} & \textbf{Safe-OOD} & \textbf{Hint} & \textbf{VN Str(M/E2E)} & \textbf{AK M-Str(M/E2E)} \\
-\midrule
-1. YOLO26s v8 Only & 88,67\% & 81,41\% & 56,82\% & 42,35\% & 67,31\% & 0:0 (0) & --- & 0,00\% & 0,00\% & 0,00\% (0,00\%) & 0,00\% & 0,00\% & 0,00\% & --- / 80,59\% & --- / 33,91\% \\
-2. Support-Only & 88,67\% & 81,41\% & 56,82\% & 42,35\% & 67,31\% & 0:0 (0) & --- & 0,00\% & 44,09\% & 10,14\% (1,00\%) & 89,49\% & 90,36\% & 34,81\% & 74,29\% / 51,32\% & 80,68\% / 34,58\% \\
-3. Soft-Prior (No Rej) & 94,57\% & 91,12\% & 81,93\% & 50,10\% & 79,43\% & 1396:302 (198) & $<10^{-4}$ & 0,00\% & 0,00\% & 0,00\% (0,00\%) & 0,00\% & 13,02\% & 0,00\% & 75,68\% / 73,68\% & 73,29\% / 68,30\% \\
-4. Soft-Prior + Gate (Fair) & 94,57\% & 91,12\% & 81,93\% & 50,10\% & 79,43\% & 1396:302 (198) & $<10^{-4}$ & 0,00\% & 30,26\% & 0,63\% (0,20\%) & 69,09\% & 77,72\% & 15,11\% & 79,44\% / 60,36\% & 79,24\% / 51,00\% \\
-5. \code{6cls\_plus\_ood} ($Y$=1,0) & 90,07\% & 83,39\% & 66,75\% & 44,15\% & 71,09\% & 422:54 (145) & $<10^{-4}$ & 2,21\% & 35,88\% & 1,93\% (0,11\%) & 54,07\% & 86,86\% & 6,52\% & 72,99\% / 53,78\% & 79,21\% / 45,32\% \\
-6. \code{6cls\_only} (Base, $Y$=1,0) & 90,77\% & 84,21\% & 67,25\% & 46,05\% & 72,07\% & 451:5 (13) & $<10^{-4}$ & 0,00\% & 37,89\% & 3,94\% (0,90\%) & 81,23\% & 85,73\% & 30,52\% & 74,66\% / 53,78\% & 79,97\% / 45,22\% \\
-\textbf{7. \code{6cls\_only} (Prod, $Y$=0,85)} & \textbf{90,57\%} & \textbf{83,55\%} & \textbf{63,14\%} & \textbf{45,65\%} & \textbf{70,73\%} & \textbf{314:1 (13)} & \textbf{$<10^{-4}$} & \textbf{0,00\%} & \textbf{39,75\%} & \textbf{5,80\% (0,91\%)} & \textbf{85,86\%} & \textbf{87,36\%} & \textbf{32,74\%} & \textbf{74,88\% / 53,45\%} & \textbf{83,75\% / 42,67\%} \\
+\code{RealWaste} (tập con 15\%) & Acc 6 lớp & 47,81\% & \textbf{93,73\%} & Tăng trong miền fine-tune \\
+\code{vn-trash Test/} & Acc 6 lớp & 81,41\% & \textbf{87,99\%} & Tăng trong miền VN \\
+\code{keremberke test} & \textbf{mAP50} & \textbf{79,23\%} & 67,36\% & Giảm 11,87 pp (quên nặng) \\
+\code{keremberke test} & \textbf{mAP50--95} & \textbf{59,40\%} & 50,93\% & Giảm 8,47 pp (quên nặng) \\
+\code{keremberke test} & Recall & \textbf{72,93\%} & 58,09\% & Giảm 14,84 pp \\
+\code{alistairking} (zero-shot) & Detect / Acc & \textbf{94,18\% / 56,68\%} & 75,14\% / 52,00\% & \code{textile} giảm 31,5\% $\rightarrow$ 3,0\% \\
 \bottomrule
 \end{tabular}%
 }
-\vspace{2pt}
-{\footnotesize\textit{Ghi chú:} \code{F-OOD = 0,00\%} ở dòng 1, 2, 3, 4, 6, 7 là đảm bảo theo thiết kế (không auto-override sang lớp OOD). Độ chính xác riêng của các ca override: dòng 4 là 73,63\% (1.396/1.896), dòng 5 là 67,95\% (422/621), dòng 6 là \textbf{96,16\%} (451/469), và dòng 7 là \textbf{95,73\%} (314/328). \code{VN Precision} khi \code{matched}: 67,05\% (dòng 7); \code{AK Precision}: 81,22\% (dòng 7).}
+\end{table}
+
+\subsection{Kết quả từng lớp trên tập \code{val} nội bộ (1.745 ảnh / 8.548 objects)}
+
+Bảng~\ref{tab:yolo_val_perclass} và Hình~\ref{fig:yolo_val} trình bày chi tiết từng lớp của \code{YOLO26s v8} từ lệnh \code{model.val()}. Chênh lệch khoảng 0,1--0,2 pp so với dòng log epoch 108 là sai lệch bình thường khi Ultralytics đánh giá lại độc lập.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả kiểm định từng lớp của \code{YOLO26s v8} trên tập \code{val} nội bộ (1.745 ảnh / 8.548 objects).}
+\label{tab:yolo_val_perclass}
+\small
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+\textbf{Lớp} & \textbf{Ảnh} & \textbf{Objects} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@0.5} & \textbf{mAP@0.5:0.95} \\
+\midrule
+\code{Plastic} & 691 & 1.182 & 91,70\% & 77,50\% & 87,09\% & 68,61\% \\
+\code{Paper} & 320 & 1.014 & 77,07\% & 57,00\% & 66,51\% & 51,15\% \\
+\code{Metal} & 195 & 512 & 79,76\% & 80,82\% & 83,58\% & 62,98\% \\
+\code{Glass} & 268 & 850 & 87,43\% & 58,71\% & 67,89\% & 52,95\% \\
+\code{Organic} & 228 & 4.830 & 79,55\% & 60,79\% & 68,63\% & \textbf{39,02\%} \\
+\code{Textile} & 147 & 160 & 89,27\% & 93,64\% & \textbf{97,12\%} & \textbf{88,87\%} \\
+\midrule
+\textbf{Tổng (Macro)} & \textbf{1.745} & \textbf{8.548} & \textbf{84,13\%} & \textbf{71,41\%} & \textbf{78,47\%} & \textbf{60,60\%} \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/fig1_method_comparison.png}
-\caption{So sánh đối chứng 7 phương án trên 4 bộ dữ liệu (bản đánh giá sạch v2): (a) độ chính xác 6 lớp; (b) đánh đổi giữa \code{OOD Block Rate} và \code{In-Domain Unknown Rate}.}
+\includegraphics[width=\textwidth]{figures/fig_yolo_val_perclass.jpg}
+\caption{Hiệu năng từng lớp của \code{YOLO26s v8}: (a) chỉ số trên tập \code{val} nội bộ (theo box); (b) đối chiếu trực quan với F1 và Recall theo ảnh trên 4 nguồn ngoài tập huấn luyện (các đại lượng khác đơn vị nên không trừ trực tiếp).}
+\label{fig:yolo_val}
+\end{figure}
+
+\code{Plastic} và \code{Metal} cho độ cân bằng tốt giữa Precision và Recall. Lớp \code{Organic} đạt mAP@0.5 là 68,63\% nhưng \textbf{mAP@0.5:0.95 giảm còn 39,02\%} do 4.830 khung bao mảnh vụn có biên không sắc nét, dễ khớp ở $\mathrm{IoU} = 0,50$ nhưng khó khít ở $\mathrm{IoU} \ge 0,75$. Với \code{Textile}, kết quả nội bộ cao nhất (97,12\% mAP@0.5; Recall theo box 93,64\%) phản ánh tính đồng nhất của nguồn đơn lẻ \code{mrs\_trash\_detection\_textile\_only}; sang 4 nguồn ảnh ngoài miền, Recall theo ảnh chỉ còn 42,00\%. Báo cáo không trừ trực tiếp 97,12\% với 42,00\% vì hai chỉ số khác định nghĩa và đơn vị đo (AP theo box và Recall theo ảnh).
+
+\subsection{Kiểm toán \code{kaggle\_bbox384}, quét ngưỡng \code{conf} và tác động gom cụm hữu cơ}
+
+Trên mẫu đa vật thể \code{kaggle\_bbox384} (125 ảnh, 205 GT boxes thuộc 5 lớp, không có GT \code{textile}), Bảng~\ref{tab:yolo_bbox384} so sánh \code{v7} với \code{v8} (SHA-256 \code{606c31c1...}). Kết quả trung bình 5 lớp của \code{v8} đạt 81,81\% mAP50 và 56,15\% mAP50--95 --- thấp hơn nhẹ so với \code{v7} (83,87\% / 57,21\%) trên tập nhỏ 125 ảnh này, cho thấy \code{v8} không vượt \code{v7} trên mọi tập con dù thắng rõ ở \code{val} 1.745 ảnh.
+
+\begin{table}[H]
+\centering
+\caption{So sánh \code{YOLO26s v7} và \code{v8} trên \code{kaggle\_bbox384} (125 ảnh, 205 GT boxes, 5 lớp).}
+\label{tab:yolo_bbox384}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l rrrr rrrr@{}}
+\toprule
+\textbf{Lớp} & \multicolumn{4}{c}{\textbf{\code{YOLO26s v7}}} & \multicolumn{4}{c}{\textbf{\code{YOLO26s v8}}} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9}
+ & P & R & mAP50 & mAP50--95 & P & R & mAP50 & mAP50--95 \\
+\midrule
+\code{plastic} & 70,30\% & 73,53\% & 82,29\% & 55,84\% & 63,02\% & 70,59\% & \textbf{82,75\%} & 54,70\% \\
+\code{paper} & 96,45\% & 59,08\% & 84,15\% & 56,78\% & 95,36\% & 44,70\% & 77,64\% & 53,44\% \\
+\code{metal} & 95,42\% & 96,88\% & 96,03\% & 70,05\% & 90,79\% & 92,45\% & 95,03\% & \textbf{70,62\%} \\
+\code{glass} & 100,00\% & 95,89\% & 99,50\% & 64,19\% & 100,00\% & \textbf{99,63\%} & 99,50\% & \textbf{64,37\%} \\
+\code{organic} & 49,10\% & 69,84\% & 57,38\% & 39,20\% & \textbf{51,29\%} & 66,67\% & 54,12\% & 37,63\% \\
+\midrule
+\textbf{TB 5 lớp} & 82,25\% & 79,04\% & 83,87\% & 57,21\% & 80,09\% & 74,81\% & 81,81\% & 56,15\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Bảng~\ref{tab:yolo_conf_sweep} trình bày kết quả quét ngưỡng \code{conf} từ 0,25 đến 0,70 trước gom cụm. Tại \code{conf = 0,25}, trong 280 box dư (\textit{Unmatched}) có tới 231 box (82,5\%) thuộc \code{organic}, trong đó 225/230 box dư trên 6 ảnh \code{biological} (97,8\%) có tâm nằm gọn bên trong GT hữu cơ --- tức là phân mảnh hộp con thay vì báo sai trên nền trống.
+
+\begin{table}[H]
+\centering
+\caption{Quét ngưỡng \code{conf} của \code{YOLO26s v8} trước gom cụm trên \code{kaggle\_bbox384} ($\mathrm{IoU}=0,50$).}
+\label{tab:yolo_conf_sweep}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}c r r r r r r r@{}}
+\toprule
+\textbf{\code{conf}} & \textbf{Khớp} & \textbf{Dư} & \textbf{Sót GT} & \textbf{Precision} & \textbf{Recall} & \textbf{Ảnh dư box} & \textbf{Organic P95/Max} \\
+\midrule
+0,25 & 171 & 280 & 34 & 37,92\% & 83,41\% & 45 & 49,2 / 67 \\
+0,40 & 167 & 220 & 38 & 43,15\% & 81,46\% & 41 & 43,2 / 49 \\
+0,50 & 163 & 180 & 42 & 47,52\% & 79,51\% & 38 & 34,8 / 42 \\
+0,60 & 157 & 133 & 48 & 54,14\% & 76,59\% & 36 & 24,4 / 28 \\
+0,70 & 150 & 84 & 55 & 64,10\% & 73,17\% & 29 & 16,0 / 23 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Bảng~\ref{tab:merge_ablation} đo trực tiếp tác động của \code{merge\_organic\_clusters} và luồng API thật tại ngưỡng vận hành \code{conf = 0,35} (125 ảnh, 205 GT gồm 63 box hữu cơ).
+
+\begin{table}[H]
+\centering
+\caption{So sánh trước/sau \code{merge\_organic\_clusters} và kết quả API thật tại \code{conf = 0,35} (125 ảnh, 205 GT).}
+\label{tab:merge_ablation}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r c@{}}
+\toprule
+\textbf{Cấu hình chấm (\code{IoU $\ge$ 0,50})} & \textbf{Khớp} & \textbf{Dư} & \textbf{Sót} & \textbf{Precision} & \textbf{Recall} & \textbf{Organic (khớp/dư/sót)} \\
+\midrule
+Dự đoán lưu sẵn, trước gom cụm (\code{raw}) & 167 & 239 & 38 & 41,13\% & 81,46\% & 50 / 194 / 13 \\
+Sau gom cụm \code{merge\_organic\_clusters} & 142 & 49 & 63 & \textbf{74,35\%} & 69,27\% & 25 / \textbf{4} / 38 \\
+API thật --- lớp YOLO gốc sau hậu xử lý & 141 & 49 & 64 & 74,21\% & 68,78\% & --- \\
+API thật --- lớp cuối (gồm lớp nghi \code{UNKNOWN}) & 140 & 50 & 65 & 73,68\% & 68,29\% & --- \\
+API thật --- chỉ tính khung \code{matched} & 87 & 25 & 118 & 77,68\% & 42,44\% & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Gom cụm cắt \textbf{97,9\% box dư của lớp hữu cơ} (194 xuống còn 4) và nâng Precision tổng từ 41,13\% lên 74,35\%. Recall hữu cơ giảm khi chấm một-đối-một theo từng box (50/63 xuống 25/63) là hệ quả trực tiếp của việc gộp nhiều mảnh sát nhau thành một khung chung để tránh hiển thị hàng chục thẻ chồng lên nhau. Nếu mục tiêu bài toán là đếm chính xác từng mẩu rác rời thay vì gom cụm hiển thị, cần giữ lại các khung gốc trước khi gộp.
+
+\subsection{Hiệu năng từng lớp và ma trận nhầm lẫn $6 \times 7$ trên 8.408 ảnh ngoài miền}
+
+Bảng~\ref{tab:yolo_ext_6cls} và Hình~\ref{fig:yolo_cm} đo riêng \code{YOLO26s v8} tại \code{STATIC\_CONF = 0,35} trên bốn nguồn ảnh ngoài tập huấn luyện (8.408 ảnh In-Domain).
+
+\begin{table}[H]
+\centering
+\caption{Hiệu năng từng lớp của riêng \code{YOLO26s v8} trên 8.408 ảnh In-Domain (4 nguồn ngoài tập huấn luyện).}
+\label{tab:yolo_ext_6cls}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r r r r r@{}}
+\toprule
+\textbf{Lớp GT} & \textbf{$N$} & \textbf{Detect\%} & \textbf{Recall} & \textbf{Precision} & \textbf{F1} & \textbf{Conf TB} & \textbf{\code{MB}} & \textbf{\code{VN}} & \textbf{\code{AK}} & \textbf{\code{RW}} \\
+\midrule
+\code{plastic} & 1.945 & 94,70\% & 54,96\% & 74,76\% & 63,35\% & 0,787 & 96,33\% & 74,24\% & 38,55\% & 54,80\% \\
+\code{paper} & 1.814 & 95,59\% & \textbf{88,15\%} & 70,97\% & 78,63\% & 0,842 & 98,67\% & 87,38\% & 87,00\% & 77,00\% \\
+\code{metal} & 949 & 97,15\% & 85,77\% & 68,87\% & 76,40\% & 0,862 & 98,33\% & 89,90\% & 88,67\% & 65,60\% \\
+\code{glass} & 1.450 & 97,03\% & 82,62\% & \textbf{81,44\%} & \textbf{82,03\%} & 0,863 & 98,44\% & --- & 75,67\% & 34,00\% \\
+\code{organic} & 1.200 & 64,08\% & 39,33\% & 81,24\% & 53,00\% & 0,766 & 98,00\% & --- & 44,00\% & \textbf{0,40\%} \\
+\code{textile} & 1.050 & 84,76\% & 42,00\% & 68,16\% & 51,97\% & 0,761 & 50,67\% & --- & 31,50\% & 29,60\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_yolo_confusion_8408.jpg}
+\caption{Phân tích lỗi của \code{YOLO26s v8} trên 8.408 ảnh ngoài miền: (a) ma trận nhầm lẫn $6 \times 7$ chuẩn hóa hàng (gồm cột \code{MISS}); (b) Recall theo ảnh của từng lớp trên từng nguồn.}
+\label{fig:yolo_cm}
+\end{figure}
+
+Ba cụm lỗi nổi bật là: (i) \code{plastic} bị nhầm sang \code{paper} (355), \code{metal} (173) và \code{glass} (129); (ii) \code{textile} bị nhầm sang \code{paper} (135), \code{plastic} (88), \code{glass} (86) và \code{MISS} (160); (iii) \code{organic} bỏ sót 431/1.200 ảnh, tập trung chủ yếu ở nền bê tông của \code{RealWaste} (Recall 0,40\%). Hai cụm nhầm chéo đầu là lý do trực tiếp bổ sung tầng CLIP kiểm chứng nhãn, còn lỗi bỏ sót được hỗ trợ một phần bởi \code{Tier-1 Recovery}.
+
+\section{Đối chứng 7 phương án Stage 2 trên 4 nguồn ảnh}
+
+Bảng~\ref{tab:t1_cls} và Bảng~\ref{tab:t1_ood} tách đôi bảng 16 cột để giữ kích thước chữ dễ đọc khi in. Bảy phương án được chấm trên cùng điểm YOLO và điểm CLIP (\code{ViT-B-32}, \code{textile=0,24}, $T=0,28$, $M=0,08$, \code{NW}=0,02, $Y=0,85$, Stage 2C \code{0,26/0,08}) trên 8.408 ảnh In-Domain và 799 ảnh OOD có phát hiện khung (trước bước Recovery).
+
+\begin{table}[H]
+\centering
+\caption{Đối chứng 7 phương án (Phần 1/2): độ chính xác sáu lớp và kết quả đổi nhãn trong miền (8.408 ảnh).}
+\label{tab:t1_cls}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r l c@{}}
+\toprule
+\textbf{Phương án} & \textbf{MB} & \textbf{VN} & \textbf{AK} & \textbf{RW} & \textbf{Macro 4} & \textbf{Micro} & \textbf{H : U (w2w)*} & \textbf{$p$ (McNemar)} \\
+\midrule
+1. YOLO26s v8 Only & 88,67\% & 81,41\% & 56,82\% & 42,35\% & 67,31\% & 66,52\% & 0 : 0 (0) & --- \\
+2. Support-Only & 88,67\% & 81,41\% & 56,82\% & 42,35\% & 67,31\% & 66,52\% & 0 : 0 (0) & --- \\
+3. Soft-Prior (No Rej) & 94,57\% & 91,12\% & 81,93\% & 50,10\% & 79,43\% & --- & 1396 : 302 (198) & $<10^{-4}$ \\
+4. Soft-Prior + Gate & 94,57\% & 91,12\% & 81,93\% & 50,10\% & 79,43\% & --- & 1396 : 302 (198) & $<10^{-4}$ \\
+5. \code{6cls\_plus\_ood} ($Y$=1,0) & 90,07\% & 83,39\% & 66,75\% & 44,15\% & 71,09\% & --- & 422 : 54 (145) & $<10^{-4}$ \\
+6. \code{6cls\_only} (Base, $Y$=1,0) & 90,77\% & 84,21\% & 67,25\% & 46,05\% & 72,07\% & --- & 451 : 5 (13) & $<10^{-4}$ \\
+\textbf{7. \code{6cls\_only} (Prod, $Y$=0,85)} & \textbf{90,57\%} & \textbf{83,55\%} & \textbf{63,14\%} & \textbf{45,65\%} & \textbf{70,73\%} & \textbf{70,24\%} & \textbf{314 : 1 (13)} & \textbf{$<10^{-4}$} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+{\footnotesize\textit{Ghi chú:} (*) Tính ở mức nhãn thô đề xuất. Riêng dòng 4 (\code{Soft-Prior + Gate}), trong 302 ca \code{U} có 106 ca thực tế đã từ chối \code{UNKNOWN}; nếu chỉ xét các quyết định chấp nhận (\code{matched}), H:U(w2w) là \textbf{978 : 196 (105)}. Dòng 7 có 314/328 ca đổi lớp \textbf{trong miền} đúng (95,73\%); tách riêng 29 ca đổi lớp trên ảnh OOD. \code{Micro}: dòng 1 = 5.593/8.408, dòng 7 = 5.906/8.408 (+313 ảnh ròng).}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Đối chứng 7 phương án (Phần 2/2): từ chối OOD, gợi ý một chạm và độ đúng luồng xử lý.}
+\label{tab:t1_ood}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r r r@{}}
+\toprule
+\textbf{Phương án} & \textbf{F-OOD} & \textbf{In-UNK} & \textbf{ID Hint Trig (Haz)} & \textbf{OOD Blk} & \textbf{Safe-OOD*} & \textbf{Hint} & \textbf{VN Str (M/E2E)} & \textbf{AK M-Str (M/E2E)} \\
+\midrule
+1. YOLO26s v8 Only & 0,00\% & 0,00\% & 0,00\% (0,00\%) & 0,00\% & 0,00\% & 0,00\% & --- / 80,59\% & --- / 33,91\% \\
+2. Support-Only & 0,00\% & 44,09\% & 10,14\% (1,00\%) & 89,49\% & 90,36\% & 34,81\% & 74,29\% / 51,32\% & 80,68\% / 34,58\% \\
+3. Soft-Prior (No Rej) & 0,00\% & 0,00\% & 0,00\% (0,00\%) & 0,00\% & 13,02\% & 0,00\% & 75,68\% / 73,68\% & 73,29\% / 68,30\% \\
+4. Soft-Prior + Gate & 0,00\% & 30,26\% & 0,63\% (0,20\%) & 69,09\% & 77,72\% & 15,11\% & 79,44\% / 60,36\% & 79,24\% / 51,00\% \\
+5. \code{6cls\_plus\_ood} ($Y$=1,0) & 2,21\% & 35,88\% & 1,93\% (0,11\%) & 54,07\% & 86,86\% & 6,52\% & 72,99\% / 53,78\% & 79,21\% / 45,32\% \\
+6. \code{6cls\_only} (Base, $Y$=1,0) & 0,00\% & 37,89\% & 3,94\% (0,90\%) & 81,23\% & 85,73\% & 30,52\% & 74,66\% / 53,78\% & 79,97\% / 45,22\% \\
+\textbf{7. \code{6cls\_only} (Prod, $Y$=0,85)} & \textbf{0,00\%} & \textbf{39,75\%} & \textbf{5,80\% (0,91\%)} & \textbf{85,86\%} & \textbf{87,36\%} & \textbf{32,74\%} & \textbf{74,88\% / 53,45\%} & \textbf{83,75\% / 42,67\%} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+{\footnotesize\textit{Ghi chú:} (*) \code{Safe-OOD} = tỷ lệ từ chối hoặc đúng luồng trên 799 ảnh OOD phát hiện (dòng 7: $(686+12)/799$). \code{ID Hint Trig} dòng 7 = 439/7.564 (trong đó 74 gợi ý đúng mã món, 43 sai, 322 thiếu nhãn món để đối chiếu). \code{VN Str} E2E giảm do 158 ca trả \code{unknown}; trên 608 ảnh \code{vn\_test} có 521 ảnh nhãn \code{recyclable} (đoán toàn bộ là tái chế cũng đạt 85,69\%).}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_method_comparison.jpg}
+\caption{So sánh 7 phương án trên 4 nguồn ảnh ngoài tập huấn luyện: (a) độ chính xác sáu lớp; (b) đánh đổi giữa \code{OOD Block Rate} và \code{In-Domain Unknown Rate}.}
 \label{fig:t1}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.92\textwidth]{figures/fig3_coverage_vs_ood.png}
-\caption{Mặt phẳng đánh đổi giữa \code{Matched Coverage} trên rác thường và \code{Safe OOD Stream Rate} (không bị đẩy nhầm về luồng \code{TÁI CHẾ}).}
+\includegraphics[width=0.92\textwidth]{figures/fig3_coverage_vs_ood.jpg}
+\caption{Mặt phẳng đánh đổi giữa \code{Matched Coverage} trên ảnh đã phát hiện (In-Domain) và \code{Safe-OOD}.}
 \label{fig:cov_ood}
 \end{figure}
 
-Bổ sung phép so sánh công bằng \textbf{\code{4. Soft-Prior + Unknown Gate}} giúp làm rõ đánh đổi cốt lõi: dù phương án 4 nâng được 6-Class Acc (79,43\%) và \code{Matched Coverage} (69,74\%), nó vẫn \textbf{phá hỏng 302 ca YOLO đang đúng} (tỷ lệ 4,62:1, kèm 198 ca \code{w2w}), đồng thời kéo \code{OOD Block} tụt xuống \textbf{69,09\%} (riêng \code{vn\_test} chỉ 51,27\%), \code{Safe-OOD} xuống \textbf{77,72\%} và \code{1-Tap Hint} còn 15,11\%. Ngược lại, cấu hình \textbf{Production \code{7. 6cls\_only (Y = 0,85)}} ưu tiên tuyệt đối độ tin cậy khi sửa nhãn (\textbf{314 : 1}, 0 ca đúng thành sai trên 3/4 tập, chỉ 13 \code{w2w}), đạt \textbf{85,86\% OOD Block} / \textbf{87,36\% Safe OOD Stream}, \code{ak\_rw 4-Stream Macro Recall (Matched)} cao nhất bảng (\textbf{83,75\%}), \textbf{32,74\% 1-Tap Hint Recall} và tỷ lệ gợi ý nguy hại nhầm trên rác thường rất thấp (\textbf{0,91\%}, dưới 1\%).
+\textbf{Phân rã đầy đủ độ phủ và độ đúng của cấu hình Production (trước Recovery).} Trong \textbf{8.408 ảnh In-Domain}, YOLO26s v8 bỏ sót \textbf{844 ảnh}; trong \textbf{7.564 ảnh có phát hiện}, CLIP trả \code{UNKNOWN} cho \textbf{3.007 ảnh} và chốt \code{matched} cho \textbf{4.557 ảnh} (trong đó \textbf{4.201 ảnh} đúng lớp vật liệu). Do đó:
+\begin{itemize}
+  \item Độ phủ trên số ảnh có phát hiện: $4.557/7.564 = \mathbf{60,25\%}$; độ phủ trên \textbf{toàn bộ ảnh}: $4.557/8.408 = \mathbf{54,20\%}$.
+  \item Độ đúng lớp vật liệu khi đã chốt \code{matched}: $4.201/4.557 = \mathbf{92,19\%}$.
+  \item Tỷ lệ vừa chốt món vừa đúng lớp trên \textbf{toàn bộ ảnh}: $4.201/8.408 = \mathbf{49,96\%}$.
+\end{itemize}
+Con số \textbf{95,73\%} (314/328) là độ chính xác riêng của các ca tự đổi lớp trong miền, không phải độ chính xác toàn hệ thống.
 
-Ở chỉ số \code{Stream Recall (E2E)} trên \code{vn\_test}, con số giảm xuống \textbf{53,45\%} (so với 80,59\% của \code{YOLO Only}) phản ánh trực tiếp thiết kế \code{unknown\_object $\rightarrow$ "unknown"} trung thực: 39,75\% ca In-Domain chưa chắc chắn được giữ ở trạng thái \code{CHƯA XÁC ĐỊNH} thay vì đoán mặc định \code{recyclable}. Riêng trên tập các ca CLIP đã chốt \code{matched}, độ đúng luồng vẫn giữ vững ở \textbf{74,88\%} (\code{vn\_test}) và \textbf{83,75\%} (\code{ak\_rw} macro 4 luồng).
-
-\subsection{Phân tích độ nhạy (\textit{Ablation Study}) quanh tâm Production ($Y = 0,85$)}
-
-Bảng~\ref{tab:t2} và Hình~\ref{fig:t2} đánh giá vai trò từng chốt khi lấy đúng cấu hình Production \textbf{\code{P0} ($Y = 0,85$)} làm tâm.
+\textbf{Đối chứng thăm dò khi hiệu chỉnh \code{Soft-Prior} về cùng mức chặn OOD.} Vì ngưỡng gốc của \code{Soft-Prior + Gate} (dòng 4) chặn ít OOD hơn Production (69,09\% so với 85,86\%), nhóm chạy thêm một phép thử thăm dò: giữ hệ số ưu tiên $0,025$, tìm ngưỡng nhỏ nhất (bước $0,001$) trên \code{dev} đạt cùng mức chặn OOD của Production (tìm được \textbf{0,284}, riêng \code{textile} là \textbf{0,274}), khóa ngưỡng rồi chấm trên \code{held\_out} (Bảng~\ref{tab:soft_match}).
 
 \begin{table}[H]
 \centering
-\caption{Kết quả \textit{Ablation Study} 8 cấu hình đặt đúng tâm Production (\code{ViT-B-32}, \code{6cls\_only}, $T = 0,28$, $Y = 0,85$).}
+\caption{Đối chứng thăm dò trên \code{held\_out} hiện có khi hiệu chỉnh \code{Soft-Prior} về cùng mức chặn OOD trên \code{dev}.}
+\label{tab:soft_match}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+\textbf{Cấu hình (\code{held\_out}: 3.793 ID, 394 OOD)} & \textbf{OOD Blk} & \textbf{Độ phủ ID (det)} & \textbf{Đúng lớp khi khớp} & \textbf{Sửa đúng / hỏng đã chốt} & \textbf{Bình xịt vào tái chế} \\
+\midrule
+Soft-Prior + Gate gốc (0,25) & 67,77\% & 69,55\% & 91,02\% & 518 / 97 & 17/45 \\
+Soft-Prior hiệu chỉnh (0,284 / tx 0,274) & 84,77\% & 49,22\% & \textbf{93,30\%} & 340 / 52 & \textbf{6/45} \\
+\textbf{Production (\code{6cls\_only}, $Y=0,85$)} & \textbf{85,53\%} & \textbf{59,35\%} & 91,29\% & \textbf{144 / 0} & 14/45 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Ở mức chặn OOD tương đương, Production trả lời thêm 384 ảnh In-Domain (+10,13 pp độ phủ) và không làm hỏng ca YOLO đúng nào (0 so với 52), trong khi \code{Soft-Prior} hiệu chỉnh có tỷ lệ đúng lớp trên ca đã chốt cao hơn 2,01 pp và đẩy ít bình xịt vào tái chế hơn. Đây là đối chứng thăm dò bổ sung, không phải kiểm định trên một tập dữ liệu mới hoàn toàn.
+
+\section{Phân tích độ nhạy (\textit{Ablation Study}) quanh cấu hình Production}
+
+Bảng~\ref{tab:t2} và Hình~\ref{fig:t2} tắt hoặc nới lỏng từng chốt quanh tâm \textbf{\code{P0}} ($Y = 0,85$).
+
+\begin{table}[H]
+\centering
+\caption{Kết quả \textit{Ablation Study} 8 cấu hình quanh Production (\code{ViT-B-32}, \code{6cls\_only}, $T = 0,28$, $Y = 0,85$).}
 \label{tab:t2}
+\small
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lrrrrrrrrrrr@{}}
 \toprule
@@ -842,66 +1083,79 @@ P7. No Unknown Gate (Always-On, $Y$=0,85) & +1,93\% & +2,80\% & +6,64\% & +3,75\
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/fig2_guard_ablation.png}
-\caption{Kết quả \textit{Ablation Study} 8 cấu hình quanh Production ($Y = 0,85$, $T = 0,28$): số ca sửa đúng (\textit{Helped}), sửa sai (\textit{Hurt}) và sai sang sai khác (\textit{Wrong$\rightarrow$Wrong}).}
+\includegraphics[width=0.95\textwidth]{figures/fig2_guard_ablation.jpg}
+\caption{Ablation 8 cấu hình quanh Production ($Y = 0,85$, $T = 0,28$): số ca \textit{Helped}, \textit{Hurt} và \textit{Wrong$\rightarrow$Wrong}.}
 \label{fig:t2}
 \end{figure}
 
-Kiểm định McNemar bắt cặp trực tiếp cho thấy: \textbf{P0 ($Y=0,85$) so với P1 ($Y=1,0$)} có P0 thắng 4, P1 thắng 137 ($p < 10^{-4}$) --- xác nhận rõ $Y = 0,85$ là sự đánh đổi độ phủ để đổi lấy \code{OOD Block} cao hơn $+4,63\%$ và cắt $U$ từ $5 \rightarrow 1$. Còn \textbf{P0 so với P7 (\code{No Unknown Gate}, $Y=0,85$)} có P0 thắng 0, P7 thắng 23 ($p < 10^{-4}$): bỏ cổng \code{UNKNOWN} ở ngay $Y = 0,85$ vẫn giữ 1 ca $U$, 13 \code{w2w}, 85,86\% \code{OOD Block} và sửa đúng thêm 23 ca (23/8.408 $\approx$ 0,27\%). Nhóm vẫn chủ động giữ cổng \code{UNKNOWN} theo nguyên tắc \textit{Đồng thuận trước -- Bất đồng mới kiểm chứng} nhằm giữ luồng 2 pha đơn giản, tránh để CLIP zero-shot đè kết quả khi hai tầng đã khớp cùng lớp. Hai chốt \code{Gen=OFF} (P5) và \code{NW=OFF} (P6) gần như trùng khớp P0 trên 4 bộ ảnh sản phẩm sạch; chúng được giữ lại như lớp phòng vệ dự phòng cho ảnh thực địa chứa bàn tay, khuôn mặt hoặc nền phòng.
+So cặp trực tiếp bằng McNemar: \textbf{P0 so với P1 ($Y=1,0$)} có P0 thắng 4, P1 thắng 137 ($p < 10^{-4}$), tức trần $Y = 0,85$ đánh đổi độ sửa đúng để đổi lấy \code{OOD Block} cao hơn $+4,63$ pp và cắt \code{U} từ 5 xuống 1. \textbf{P0 so với P7 (bỏ cổng \code{UNKNOWN})} có P0 thắng 0, P7 thắng 23 ($p < 10^{-4}$); 23 ca chiếm khoảng 0,27\% tổng ảnh In-Domain. Nhóm vẫn giữ cổng \code{UNKNOWN} để giữ luồng hai pha dễ giải thích, không cho CLIP ghi đè khi hai tầng đã đồng thuận. Hai chốt \code{Gen} (P5) và \code{NW} (P6) ít tạo khác biệt trên ảnh sản phẩm sạch nhưng vẫn giữ lại cho ảnh thực địa có bàn tay, khuôn mặt hoặc nền phòng.
 
-\subsection{Đánh giá khả năng từ chối vật ngoài phạm vi (\code{OOD Block} \& \code{Safe OOD Stream})}
+\section{Đánh giá từ chối vật ngoài phạm vi (OOD) và trường hợp bình xịt}
+
+Bảng~\ref{tab:ood} phân rã kết quả trên 799 ảnh OOD phát hiện (trong tổng 956 ảnh OOD, 157 ảnh YOLO bỏ sót).
 
 \begin{table}[H]
 \centering
-\caption{Chi tiết \code{OOD Block Rate}, \code{Safe OOD Stream Rate} và \code{1-Tap Hint Recall} theo từng tập OOD.}
+\caption{Chi tiết \code{OOD Block}, \code{Safe-OOD} và \code{1-Tap Hint Recall} trên 799 ảnh OOD có phát hiện.}
 \label{tab:ood}
+\small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}l l r r r r r@{}}
 \toprule
-\textbf{Phương án} & \textbf{Tập OOD} & \textbf{Phát hiện} & \textbf{Chặn UNK} & \textbf{OOD Block} & \textbf{Safe-OOD} & \textbf{1-Tap Hint} \\
+\textbf{Phương án} & \textbf{Tập OOD} & \textbf{Phát hiện} & \textbf{Chặn UNK} & \textbf{OOD Blk} & \textbf{Safe-OOD} & \textbf{Hint} \\
 \midrule
 1. YOLO26s v8 Only & Cả 4 tập & 799 & 0 & 0,00\% & 0,00\% & 0,00\% \\
 2. Support-Only & Cả 4 tập & 799 & 715 & 89,49\% & 90,36\% & 34,81\% \\
 3. Soft-Prior (No Rej) & Cả 4 tập & 799 & 0 & 0,00\% & 13,02\% & 0,00\% \\
-4. Soft-Prior + Gate (Fair) & Cả 4 tập & 799 & 552 & 69,09\% & 77,72\% & 15,11\% \\
+4. Soft-Prior + Gate & Cả 4 tập & 799 & 552 & 69,09\% & 77,72\% & 15,11\% \\
 5. \code{6cls\_plus\_ood} ($Y$=1,0) & Cả 4 tập & 799 & 432 & 54,07\% & 86,86\% & 6,52\% \\
 6. \code{6cls\_only} (Base, $Y$=1,0) & Cả 4 tập & 799 & 649 & 81,23\% & 85,73\% & 30,52\% \\
 \midrule
-\textbf{7. \code{6cls\_only} (Prod, $Y$=0,85)} & \code{ak\_rw} (\code{paper\_cups}/\code{aerosol}) & 186 & 145 & \textbf{77,96\%} & \textbf{79,03\%} & \textbf{36,56\%} \\
-\textbf{7. \code{6cls\_only} (Prod, $Y$=0,85)} & \code{mostafaabla} (\code{battery}) & 292 & 291 & \textbf{99,66\%} & \textbf{99,66\%} & \textbf{18,15\%} \\
-\textbf{7. \code{6cls\_only} (Prod, $Y$=0,85)} & \code{realwaste} (\code{misc\_trash}) & 124 & 80 & \textbf{64,52\%} & \textbf{64,52\%} & --- \\
-\textbf{7. \code{6cls\_only} (Prod, $Y$=0,85)} & \code{vn\_test} (\code{milk\_box}/\code{paper\_cup}) & 197 & 170 & \textbf{86,29\%} & \textbf{91,37\%} & \textbf{50,76\%} \\
+\textbf{7. Prod ($Y$=0,85)} & \code{ak\_rw} (\code{paper\_cups}/\code{aerosol}) & 186 & 145 & \textbf{77,96\%} & \textbf{79,03\%} & \textbf{36,56\%} \\
+\textbf{7. Prod ($Y$=0,85)} & \code{mostafaabla} (\code{battery}) & 292 & 291 & \textbf{99,66\%} & \textbf{99,66\%} & \textbf{18,15\%} \\
+\textbf{7. Prod ($Y$=0,85)} & \code{realwaste} (\code{misc\_trash}) & 124 & 80 & \textbf{64,52\%} & \textbf{64,52\%} & --- \\
+\textbf{7. Prod ($Y$=0,85)} & \code{vn\_test} (\code{milk\_box}/\code{paper\_cup}) & 197 & 170 & \textbf{86,29\%} & \textbf{91,37\%} & \textbf{50,76\%} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-Với cấu hình Production ($Y = 0,85$) kết hợp thẻ \code{unknown} trung tính, \textbf{686/799} ảnh OOD (85,86\%) bị chặn đúng về \code{unknown\_object} và tổng cộng \textbf{698/799} ảnh OOD (\textbf{87,36\%}) không bị đẩy nhầm vào luồng \code{TÁI CHẾ} (riêng \code{battery} đạt \textbf{99,66\%} và \code{vn\_test} đạt \textbf{91,37\%}).
+Ở cấu hình Production, 686/799 ảnh OOD (85,86\%) bị đưa về \code{unknown\_object} và 698/799 (87,36\%) rơi vào \code{unknown} hoặc đúng luồng chuẩn; vẫn có 55/799 ảnh đi vào luồng \code{recyclable}. Với \code{1-Tap Hint Recall}, hệ thống gọi đúng tên món trên 221/675 ảnh OOD phát hiện có nhãn đối chiếu (\textbf{32,74\%}); nếu tính cả 31 ảnh có nhãn nhưng YOLO bỏ sót thì tỷ lệ là 221/706 (\textbf{31,30\%}).
 
-\subsection{Đánh giá cơ chế cứu hộ \code{Tier-1 Recovery} và kiểm tra ổn định \code{held\_out} 50\%}
+\textbf{Lỗ hổng đáng chú ý trên 100 ảnh bình xịt (\code{aerosol\_cans}).} Phân tích riêng cho thấy 7 ảnh bị YOLO bỏ sót, 60 ảnh bị chặn về \code{UNKNOWN}, 4 ảnh đi vào \code{special\_collection} và \textbf{29 ảnh đi vào luồng \code{recyclable}}. Đáng lưu ý, trong \textbf{19/29 ca} rơi vào tái chế, nguyên mẫu \code{aerosol\_can} thực tế đã đứng đầu toàn bộ 77 điểm CLIP, nhưng Bước 2A chốt sớm trong lớp YOLO trước khi xét xung đột ngoài lớp. Đây là hạn chế rõ ràng nhất của kiến trúc hai pha hiện tại và được ghi nhận vào hướng phát triển.
 
-Bảng~\ref{tab:recovery} đo hiệu quả thực tế của \code{Tier-1 Recovery} (\code{conf 0,15--0,35}) trên các ảnh \code{Primary MISS}, trong khi Bảng~\ref{tab:heldout} kiểm chứng độ ổn định của cả 7 phương án trên nửa dữ liệu \code{held\_out} 50\%.
+\section{Đánh giá \code{Tier-1 Recovery} và kiểm tra ổn định trên \code{held\_out} 50\%}
+
+Bảng~\ref{tab:recovery} tổng hợp kết quả \code{Tier-1 Recovery} (\code{conf 0,15--0,35}) chấm riêng một ứng viên trên các ca \code{Primary MISS}. Tổng cộng có 35 ca cứu đúng lớp, 20 ca cứu sai lớp và 6 ảnh OOD lọt qua.
 
 \begin{table}[H]
 \centering
-\caption{Kết quả đánh giá cơ chế cứu hộ \code{Tier-1 Recovery} trên các ca \code{Primary MISS}.}
+\caption{Hiệu quả cơ chế cứu hộ \code{Tier-1 Recovery} trên các ca \code{Primary MISS}.}
 \label{tab:recovery}
+\small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}l r r r r r r@{}}
 \toprule
-\textbf{Tập dữ liệu} & \textbf{Primary MISS} & \textbf{Có ứng viên} & \textbf{Cứu In-Domain} & \textbf{Cứu ĐÚNG} & \textbf{Cứu SAI} & \textbf{OOD lọt sai} \\
+\textbf{Nguồn ảnh} & \textbf{Primary MISS} & \textbf{Có ứng viên} & \textbf{Cứu In-Domain} & \textbf{Cứu đúng} & \textbf{Cứu sai} & \textbf{OOD lọt} \\
 \midrule
 \code{ak\_rw} & 177 & 119 & 14 & \textbf{14} & 0 & 0 \\
 \code{mostafaabla} & 41 & 38 & 4 & \textbf{3} & 1 & 0 \\
 \code{vn\_test} & 25 & 18 & 4 & 2 & 2 & 1 \\
 \code{realwaste} & 758 & 265 & 33 & 16 & 17 & 5 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-\code{Tier-1 Recovery} hoạt động rất chính xác trên \code{ak\_rw} (14 đúng / 0 sai / 0 OOD) và \code{mostafaabla} (3 đúng / 1 sai / 0 OOD), nhưng kém hơn trên \code{RealWaste} (16 đúng / 17 sai / 5 OOD lọt sai) do nền bê tông nhiễu khiến box ngưỡng thấp kém tin cậy --- đúng lý do UI luôn đính kèm cảnh báo kiểm tra lại đối với kết quả \code{ai\_recovery}.
+Cơ chế cứu hộ hoạt động gọn trên \code{ak\_rw} và \code{mostafaabla}, nhưng kém tin cậy trên nền bê tông của \code{RealWaste} (16 đúng / 17 sai / 5 OOD lọt) --- vì vậy giao diện luôn gắn cảnh báo kiểm tra lại cho nhãn có nguồn \code{ai\_recovery}.
+
+Bảng~\ref{tab:heldout} trình bày kết quả trên nửa \code{held\_out} (50\%, chia phân tầng theo \code{(dataset, folder)}).
 
 \begin{table}[H]
 \centering
-\caption{Kiểm tra độ ổn định của 7 phương án trên tập \code{held\_out} 50\% (phân tầng theo \code{dataset, folder}).}
+\caption{Kết quả 7 phương án trên nửa \code{held\_out} 50\% (phân tầng theo \code{dataset, folder}).}
 \label{tab:heldout}
+\small
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lrrrrrrrrr@{}}
 \toprule
@@ -910,7 +1164,7 @@ Bảng~\ref{tab:recovery} đo hiệu quả thực tế của \code{Tier-1 Recove
 1. YOLO26s v8 Only & 88,93\% & 81,64\% & 55,07\% & 41,10\% & 66,69\% & 0:0 (0) & 0,00\% & 0,00\% & 0,00\% \\
 2. Support-Only & 88,93\% & 81,64\% & 55,07\% & 41,10\% & 66,69\% & 0:0 (0) & 44,61\% & 89,85\% & 90,36\% \\
 3. Soft-Prior (No Rej) & 94,60\% & 92,79\% & 81,64\% & 50,40\% & 79,86\% & 729:145 (100) & 0,00\% & 0,00\% & 13,45\% \\
-4. Soft-Prior + Gate (Fair) & 94,60\% & 92,79\% & 81,64\% & 50,40\% & 79,86\% & 729:145 (100) & 30,45\% & 67,77\% & 76,65\% \\
+4. Soft-Prior + Gate & 94,60\% & 92,79\% & 81,64\% & 50,40\% & 79,86\% & 729:145 (100) & 30,45\% & 67,77\% & 76,65\% \\
 5. \code{6cls\_plus\_ood} ($Y$=1,0) & 90,20\% & 84,26\% & 64,50\% & 42,70\% & 70,41\% & 206:31 (64) & 36,67\% & 52,03\% & 86,04\% \\
 6. \code{6cls\_only} (Base, $Y$=1,0) & 90,80\% & 84,92\% & 65,00\% & 45,00\% & 71,43\% & 219:3 (6) & 38,60\% & 80,46\% & 84,77\% \\
 \textbf{7. \code{6cls\_only} (Prod, $Y$=0,85)} & \textbf{90,73\%} & \textbf{83,93\%} & \textbf{60,50\%} & \textbf{44,50\%} & \textbf{69,92\%} & \textbf{144:0 (6)} & \textbf{40,65\%} & \textbf{85,53\%} & \textbf{86,80\%} \\
@@ -919,20 +1173,21 @@ Bảng~\ref{tab:recovery} đo hiệu quả thực tế của \code{Tier-1 Recove
 }
 \end{table}
 
-Trên nửa dữ liệu \code{held\_out} 50\%, thứ tự xếp hạng và các chỉ số đều rất ổn định so với toàn bộ 4 tập; riêng cấu hình Production ($Y = 0,85$) đạt \textbf{144 : 0} (0 ca sửa từ đúng thành sai, chỉ 6 \code{w2w}) và giữ \textbf{86,80\% Safe OOD Stream}.
+\textbf{Lưu ý về tính độc lập của \code{held\_out}.} Không nên coi \code{held\_out} là một tập kiểm thử mù tuyệt đối vì hai lý do: (i) cả 409/409 đường dẫn \code{vn\_test} thuộc \code{held\_out} từng xuất hiện trong các vòng tinh chỉnh catalog CLIP trước đánh giá v2 (và ngưỡng $Y=0,85$ từng được xem xét trên dữ liệu bốn nguồn trước khi tách đôi); (ii) do chồng lấn ảnh giữa các bộ dữ liệu Kaggle công khai (ví dụ \code{mostafaabla/cardboard748.jpg} và \code{vn-trash/cardboard 1992.jpg}), có 58 nhóm mẫu khác nhau về split nhưng trùng lớp YOLO, confidence và toàn bộ 77 điểm CLIP. Phép kiểm tra độ nhạy khi loại tạm 59 mẫu đó (57 ID và 2 OOD) khỏi \code{held\_out} cho thấy xu hướng vẫn giữ nguyên: trung bình bốn nguồn của Production chuyển từ 69,92\% xuống 69,67\%, \code{OOD Block} từ 85,53\% xuống 85,46\%, và tỷ lệ sửa nhãn còn \textbf{143 : 0} (6 \code{w2w}).
 
-\subsection{Hiệu chỉnh và kiểm chứng siêu tham số ngưỡng bằng Grid Search trên \code{dev} (50\%)}
+\section{Hiệu chỉnh siêu tham số bằng Grid Search trên \code{dev} (50\%)}
 
-Để kiểm chứng xem bộ 5 ngưỡng quyết định Stage 2A/2B và 2 ngưỡng gợi ý Stage 2C có thực sự tối ưu mà không bị rò rỉ dữ liệu (\textit{data leakage}), nhóm chạy Grid Search vector hóa \textbf{chỉ trên nửa dữ liệu \code{dev} (50\%)} gồm \textbf{1.380 tổ hợp hợp lệ} ($\mathrm{min\_raw} \in [0,22;0,27]$, $\mathrm{tx{-}0,01} \in \{\mathrm{False}, \mathrm{True}\}$, $T \in \{0,26; 0,28; 0,30; 0,32\}$, $M \in [0,04; 0,12]$, $Y \in [0,75; 1,00]$, ràng buộc $T \ge \mathrm{min\_raw}$; thu được \textbf{202 điểm biên Pareto} trong 1,85 giây) và lưới phụ \textbf{28 tổ hợp} cho Stage 2C ($T_{\mathrm{hint}} \in [0,26; 0,32] \times M_{\mathrm{hint}} \in \{0,02; 0,04; 0,06; 0,08\}$), sau đó khóa cứng tham số để kiểm chứng độc lập trên nửa \code{held\_out} (50\%). Bảng~\ref{tab:grid_cmp}, Bảng~\ref{tab:grid_1d} và Hình~\ref{fig:grid_pareto} tổng hợp kết quả.
+Nhóm chạy tìm kiếm lưới vector hóa trên nửa \code{dev} (50\%) gồm \textbf{1.380 tổ hợp hợp lệ} cho Stage 2A/2B ($\mathrm{min\_raw} \in [0,22;0,27]$, $\mathrm{tx{-}0,01} \in \{\mathrm{False}, \mathrm{True}\}$, $T \in \{0,26; 0,28; 0,30; 0,32\}$, $M \in [0,04; 0,12]$, $Y \in [0,75; 1,00]$, ràng buộc $T \ge \mathrm{min\_raw}$; thu được 202 điểm biên Pareto trong 1,85 giây) và lưới phụ \textbf{28 tổ hợp} cho Stage 2C ($T_h \in [0,26; 0,32] \times M_h \in \{0,02; 0,04; 0,06; 0,08\}$), sau đó khóa tham số kiểm tra trên \code{held\_out} (Bảng~\ref{tab:grid_cmp}, Bảng~\ref{tab:grid_1d} và Hình~\ref{fig:grid_pareto}).
 
 \begin{table}[H]
 \centering
-\caption{Đối chiếu cấu hình hiện hành, phương án chốt sau Grid Search và 3 điểm Pareto chọn trên \code{dev} (50\%), kiểm chứng độc lập trên \code{held\_out} (50\%).}
+\caption{Đối chiếu cấu hình cũ, phương án PA1 đã chốt và 3 điểm Pareto chọn trên \code{dev} (50\%), kiểm tra trên \code{held\_out} (50\%).}
 \label{tab:grid_cmp}
+\small
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}l l c c c r r r r r r r@{}}
 \toprule
-\textbf{Cấu hình} & \textbf{Split} & \textbf{\code{min\_raw}/tx} & \textbf{$T/M/Y$} & \textbf{$T_h/M_h$} & \textbf{TB 4} & \textbf{H:U (w2w)} & \textbf{In-UNK} & \textbf{OOD Blk} & \textbf{Sep} & \textbf{Hint Rec} & \textbf{F-Hint (Haz)} \\
+\textbf{Cấu hình} & \textbf{Split} & \textbf{\code{min\_raw}/tx} & \textbf{$T/M/Y$} & \textbf{$T_h/M_h$} & \textbf{TB 4} & \textbf{H:U (w2w)} & \textbf{In-UNK} & \textbf{OOD Blk} & \textbf{Sep} & \textbf{Hint} & \textbf{ID Trig (Haz)} \\
 \midrule
 Prod cũ (Ref) & \code{dev} 50\% & 0,25 / Yes & 0,28/0,08/0,85 & 0,29/0,04 & 71,54\% & 170:1 (7) & 38,85\% & 86,17\% & 47,32 pp & 24,12\% & 5,41\% (1,38\%) \\
 Prod cũ (Ref) & \code{held\_out} & 0,25 / Yes & 0,28/0,08/0,85 & 0,29/0,04 & 69,92\% & 144:0 (6) & 40,65\% & 85,53\% & 44,88 pp & 22,99\% & 5,83\% (1,32\%) \\
@@ -947,23 +1202,24 @@ Grid-C (Balanced) & \code{held\_out} & 0,27 / No & 0,28/0,06/1,00 & 0,29/0,04 & 
 \end{tabular}%
 }
 \vspace{2pt}
-{\footnotesize\textit{McNemar bắt cặp trên \code{held\_out} (50\%):} Prod so với Grid-A: 0 vs 44 ($p<10^{-4}$); so với Grid-B: 53 vs 18 ($p=3,9\times 10^{-5}$); so với Grid-C: 9 vs 122 ($p<10^{-4}$).}
+{\footnotesize\textit{McNemar trên \code{held\_out}:} Prod so với Grid-A: 0 vs 44 ($p<10^{-4}$); với Grid-B: 53 vs 18 ($p=3,9\times 10^{-5}$); với Grid-C: 9 vs 122 ($p<10^{-4}$). \textit{Lưu ý:} dòng PA1 được tái tính từ cache theo ngưỡng 0,26/0,08; tệp CSV cũ của lần chấm trước còn lưu theo 0,29/0,04.}
 \end{table}
 
 \begin{table}[H]
 \centering
 \caption{Độ nhạy 1 chiều trên \code{dev} (50\%) quanh tâm Production ($0,25 / \mathrm{tx}=0,24 / T=0,28 / M=0,08 / Y=0,85$).}
 \label{tab:grid_1d}
+\small
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}l r r r r r r r r@{}}
 \toprule
-\textbf{Trục} & \textbf{Giá trị} & \textbf{TB 4} & \textbf{H:U (w2w)} & \textbf{Ovr Prec} & \textbf{In-UNK} & \textbf{OOD Blk} & \textbf{Sep} & \textbf{AK Prec} \\
+\textbf{Trục} & \textbf{Giá trị} & \textbf{TB 4} & \textbf{H:U} & \textbf{Ovr Prec} & \textbf{In-UNK} & \textbf{OOD Blk} & \textbf{Sep} & \textbf{AK Prec} \\
 \midrule
 \code{min\_raw} & 0,22 / 0,24 / \textbf{0,25} / 0,27 & 71,21 / 71,47 / \textbf{71,54} / 71,72\% & 156:1 / 166:1 / \textbf{170:1} / 176:1 & 95,71 / 95,40 / \textbf{95,51} / 95,65\% & 28,37 / 34,63 / \textbf{38,85} / 48,48\% & 76,05 / 82,96 / \textbf{86,17} / 89,38\% & 47,68 / 48,33 / \textbf{47,32} / 40,90 pp & 77,99 / 79,51 / \textbf{81,33} / 84,42\% \\
-\code{tx-0,01} & False / \textbf{True} & 71,54\% / \textbf{71,54\%} & 170:1 / \textbf{170:1} & 95,51\% / \textbf{95,51\%} & 39,75\% / \textbf{38,85\%} & 86,17\% / \textbf{86,17\%} & 46,42 / \textbf{47,32} pp & 81,54\% / \textbf{81,33\%} \\
+\code{tx-0,01} & False / \textbf{True} & 71,54 / \textbf{71,54\%} & 170:1 / \textbf{170:1} & 95,51 / \textbf{95,51\%} & 39,75 / \textbf{38,85\%} & 86,17 / \textbf{86,17\%} & 46,42 / \textbf{47,32} pp & 81,54 / \textbf{81,33\%} \\
 \code{t\_other} & 0,26 / \textbf{0,28} / 0,30 / 0,32 & 72,38 / \textbf{71,54} / 70,35 / 69,53\% & 212:4 / \textbf{170:1} / 111:0 / 70:0 & 93,39 / \textbf{95,51} / 96,52 / 97,22\% & 37,55 / \textbf{38,85} / 40,52 / 41,66\% & 83,95 / \textbf{86,17} / 87,90 / 88,15\% & 46,40 / \textbf{47,32} / 47,38 / 46,49 pp & 81,32 / \textbf{81,33} / 81,44 / 81,49\% \\
 \code{m\_margin} & 0,04 / 0,06 / \textbf{0,08} / 0,10 / 0,12 & 71,92 / 71,87 / \textbf{71,54} / 71,00 / 70,23\% & 191:3 / 188:2 / \textbf{170:1} / 144:0 / 105:0 & 90,09 / 92,61 / \textbf{95,51} / 96,00 / 97,22\% & 37,95 / 38,19 / \textbf{38,85} / 39,59 / 40,71\% & 84,44 / 85,68 / \textbf{86,17} / 87,16 / 88,40\% & 46,49 / 47,49 / \textbf{47,32} / 47,57 / 47,69 pp & 81,32 / 81,32 / \textbf{81,33} / 81,19 / 81,39\% \\
-\code{t\_yconf} & 0,75 / 0,80 / \textbf{0,85} / 0,90 / 0,95 & 70,41 / 70,98 / \textbf{71,54} / 72,09 / 72,69\% & 114:0 / 142:0 / \textbf{170:1} / 196:1 / 231:2 & 95,00 / 95,30 / \textbf{95,51} / 96,08 / 96,25\% & 40,39 / 39,62 / \textbf{38,85} / 38,16 / 37,20\% & 87,16 / 86,91 / \textbf{86,17} / 85,19 / \textbf{81,98}\% & 46,77 / 47,29 / \textbf{47,32} / 47,03 / 44,78 pp & 80,97 / 81,35 / \textbf{81,33} / 81,24 / 81,31\% \\
+\code{t\_yconf} & 0,75 / 0,80 / \textbf{0,85} / 0,90 / 0,95 & 70,41 / 70,98 / \textbf{71,54} / 72,09 / 72,69\% & 114:0 / 142:0 / \textbf{170:1} / 196:1 / 231:2 & 95,00 / 95,30 / \textbf{95,51} / 96,08 / 96,25\% & 40,39 / 39,62 / \textbf{38,85} / 38,16 / 37,20\% & 87,16 / 86,91 / \textbf{86,17} / 85,19 / 81,98\% & 46,77 / 47,29 / \textbf{47,32} / 47,03 / 44,78 pp & 80,97 / 81,35 / \textbf{81,33} / 81,24 / 81,31\% \\
 \bottomrule
 \end{tabular}%
 }
@@ -971,45 +1227,46 @@ Grid-C (Balanced) & \code{held\_out} & 0,27 / No & 0,28/0,06/1,00 & 0,29/0,04 & 
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/fig4_grid_search_pareto.png}
-\caption{Kết quả Grid Search trên tập \code{dev} (50\%): (a) không gian 1.380 tổ hợp và 202 điểm biên Pareto so với các cấu hình đại diện; (b) lát cắt nhiệt $M_{\mathrm{margin}} \times Y_{\mathrm{cap}}$ tại $\mathrm{min\_raw}=0,25$, $\mathrm{textile}=0,24$, $T=0,28$ (khung đỏ là Production).}
+\includegraphics[width=\textwidth]{figures/fig4_grid_search_pareto.jpg}
+\caption{Kết quả Grid Search trên \code{dev} (50\%): (a) 1.380 tổ hợp và 202 điểm biên Pareto; (b) lát cắt nhiệt $M_{\mathrm{margin}} \times Y_{\mathrm{cap}}$ tại $\mathrm{min\_raw}=0,25$, $\mathrm{textile}=0,24$, $T=0,28$ (khung đỏ là Production).}
 \label{fig:grid_pareto}
 \end{figure}
 
-Hai kết luận thực nghiệm rút ra rõ rệt: (i) ở Stage 2A/2B, toàn bộ 5 ngưỡng hiện hành đều nằm đúng điểm khuỷu tay --- chỉ có duy nhất 1/1.380 điểm trên \code{dev} lấn át nhẹ ($+0,02\%$ = 1 ảnh, nhưng tăng \code{w2w} từ $7 \rightarrow 10$); riêng ngoại lệ \code{textile = 0,24} giảm \code{In-UNK} $-0,90$ pp miễn phí, còn từ $Y = 0,90 \rightarrow 0,95$ tồn tại ``vách đá OOD'' khiến \code{OOD Block} rơi thẳng $85,19\% \rightarrow 81,98\%$. Các phương án \code{Grid-A} (đẩy \code{In-UNK} tới 48,88\%), \code{Grid-B} (tụt \code{TB 4} xuống 68,89\%) và \code{Grid-C} (gây 9 ca \code{Hurt} trên \code{held\_out}) đều kém cân bằng hơn. (ii) Ở Stage 2C, chuyển cặp ngưỡng gợi ý từ \code{0,29/0,04} sang \textbf{\code{0,26/0,08}} (đồng bộ biên 0,08 với Stage 2B) tạo cải thiện hai chiều ngay trên \code{held\_out}: tăng \code{OOD Hint Recall} từ \textbf{22,99\% lên 32,54\%} ($+9,55$ pp) đồng thời giảm \code{False Hazard Hint} từ \textbf{1,32\% xuống 0,87\%} ($-34\%$), mà không thay đổi bất kỳ chỉ số nào của Stage 2A/2B. Nhóm chốt áp dụng \textbf{Phương án 1} vào mã nguồn Production (tài liệu chi tiết từng tham số tại \code{docs/stage2-threshold-calibration.md}).
+Trên \code{dev}, bộ năm ngưỡng Stage 2A/2B hiện hành nằm sát vùng cân bằng Pareto: ngoại lệ \code{textile = 0,24} giảm \code{In-UNK} 0,90 pp mà không làm đổi \code{OOD Block} hay \code{H:U}; từ $Y = 0,90$ lên $0,95$, \code{OOD Block} tụt từ 85,19\% xuống 81,98\%. Ở Stage 2C, đổi từ \code{0,29/0,04} sang \code{0,26/0,08} nâng \code{1-Tap Hint Recall} trên \code{held\_out} từ 22,99\% lên 32,54\% (+9,55 pp) và giảm \code{False Hazard Hint} từ 1,32\% xuống 0,87\% mà không ảnh hưởng tới Stage 2A/2B. Nhóm áp dụng cấu hình PA1 này vào mã nguồn cục bộ (chi tiết tham số xem tại \code{docs/stage2-threshold-calibration.md}).
 
 % =====================================================================
 % CHƯƠNG 5
 % =====================================================================
 \chapter{Kết luận và hướng phát triển}
+\markboth{Chương 5. Kết luận và hướng phát triển}{Chương 5. Kết luận và hướng phát triển}
 
 \section{Kết quả đạt được}
 
-Nhóm đã xây dựng, tích hợp và kiểm chứng hoàn chỉnh hệ thống \textbf{SOICTERRA / WasteWise VN} với bốn thành tựu chính:
-\begin{enumerate}[label=(\roman*)]
-  \item \textbf{Kiến trúc hai tầng chạy cục bộ trên CPU cho luồng quét ảnh:} Phối hợp hiệu quả \code{YOLO26s v8} (6 lớp), \code{CLIP ViT-B-32} (37 món tự động + 29 món OOD gợi ý + 11 neo) và cơ sở tri thức xác định (201 món / 16 nhóm / 9 luồng + trạng thái \code{unknown} trung tính). Độ trễ warm CPU đo thực tế đạt 215,20 ms median (Stage 1) và 250,28 ms median (Stage 2, 1 crop).
-  \item \textbf{Cơ chế \code{Unknown-Gated Cross-Class Override (6cls\_only, Y = 0,85)} theo nguyên tắc \textit{Đồng thuận trước -- Bất đồng mới kiểm chứng}:} Tăng điểm đồng loạt trên cả 4 bộ dữ liệu (8.408 ảnh, $p < 10^{-4}$) với tỷ lệ \textbf{314 : 1} (314 đúng, 1 đúng thành sai, 13 \code{w2w} trên 328 override; \textbf{144 : 0} trên \code{held\_out} 50\%), \textbf{85,86\%} \code{OOD Block} (\textbf{87,36\%} \code{Safe OOD Stream}) và \textbf{83,75\%} \code{ak\_rw} 4-Stream Macro Recall (Matched).
-  \item \textbf{Quyết định kỹ thuật dựa trên thực nghiệm:} Loại bỏ có bằng chứng \code{YOLO26s v9} (\textit{catastrophic forgetting}), \code{Soft-Prior + Gate} (sửa sai 302 ca, \code{Safe-OOD} thấp hơn) và \code{6cls\_plus\_ood} (2,21\%--5,45\% False OOD).
-  \item \textbf{Chất lượng kỹ thuật phần mềm:} Đầy đủ kiểm định toàn vẹn SHA-256 manifest đã đồng bộ (\code{wastewise\_yolo26s\_v8\_fresh\_2t4}), \code{BoundedSemaphore}, fail-fast KB validator, giao diện minh bạch dấu vết 2 tầng, dán \code{Ctrl+V}, khoanh vùng quét lại và \textbf{371/371} ca kiểm thử lõi tự động đạt \code{PASS}.
-  \item \textbf{Hiệu chỉnh siêu tham số chống rò rỉ dữ liệu:} Kiểm chứng 1.380 tổ hợp Stage 2A/2B và 28 tổ hợp Stage 2C trên \code{dev} (50\%) $\rightarrow$ khóa tham số $\rightarrow$ xác nhận độc lập trên \code{held\_out} (50\%); cập nhật Stage 2C lên \code{0,26 / 0,08} nâng \code{OOD Hint Recall} lên \textbf{32,74\%} và giảm \code{False Hazard Hint} còn \textbf{0,91\%}.
-\end{enumerate}
+Trên bốn nguồn ảnh ngoài tập huấn luyện đã dùng trong quá trình phát triển, hệ thống \textbf{SOICTERRA / WasteWise VN} đạt các kết quả chính sau:
+\begin{itemize}
+  \item \textbf{Dữ liệu và bộ phát hiện \code{YOLO26s v8}:} Xây dựng bộ \code{multiclass\_final\_v8} (18.332 ảnh, 5 nguồn), huấn luyện mới trên Kaggle 2$\times$T4 (123 epochs, best epoch 108) đạt 78,47\% mAP@0.5 / 60,60\% mAP@0.5:0.95 trên tập \code{val} 1.745 ảnh / 8.548 objects (giữ \code{v8} thay vì \code{v9} do \code{v9} quên nặng trên \code{keremberke test}). Trên mẫu \code{kaggle\_bbox384} (125 ảnh, \code{conf = 0,35}), \code{merge\_organic\_clusters} giảm box dư hữu cơ từ 194 xuống 4 và nâng Precision tổng từ 41,13\% lên 74,35\%.
+  \item \textbf{Tầng tinh chỉnh \code{CLIP ViT-B-32}:} Cơ chế \code{Unknown-Gated Override (6cls\_only, Y = 0,85)} nâng độ chính xác lớp vật liệu trung bình bốn nguồn từ 67,31\% lên 70,73\% (gộp micro 66,52\% lên 70,24\%, cộng ròng 313 ảnh). Trong 328 lần tự đổi lớp trong miền, có 314 lần sửa đúng, 1 lần làm hỏng nhãn đúng và 13 lần đổi sang nhãn khác vẫn sai (tách riêng 29 ca đổi lớp trên ảnh OOD). Trước bước Recovery, hệ thống chốt món trên 54,20\% tổng ảnh trong miền (60,25\% số ảnh có phát hiện) và đạt 92,19\% đúng lớp trên nhóm đã chốt.
+  \item \textbf{Xử lý OOD và hiệu chỉnh gợi ý một chạm:} Trên 799 ảnh OOD có phát hiện, 686 ảnh (85,86\%) được chuyển về \code{unknown\_object} và 12 ảnh đi đúng luồng chuẩn (tổng 87,36\%). Hiệu chỉnh Stage 2C sang \code{0,26/0,08} qua Grid Search trên \code{dev} nâng \code{1-Tap Hint Recall} lên 32,74\% (221/675 ảnh phát hiện có nhãn món) và giảm \code{False Hazard Hint} xuống 0,91\% (69/7.564).
+  \item \textbf{Vận hành cục bộ và kiểm thử:} Phép đo toàn yêu cầu \code{POST /api/v1/scans} qua FastAPI TestClient trên 125 ảnh cho trung vị 483,53 ms và P95 746,33 ms trên CPU cục bộ. Bộ kiểm thử lõi đạt 372/372 PASS (346 \code{pytest} + 26 \code{vitest}) và build frontend sạch lỗi.
+\end{itemize}
 
-\section{Hạn chế của hệ thống}
+\section{Hạn chế hiện tại}
 
 \begin{enumerate}[label=(\roman*)]
-  \item \textbf{Domain gap ở Stage 1 YOLO:} Nhựa trong suốt (\code{Plastic\_cup} $\rightarrow$ \code{glass}), chai nhãn màu sặc sỡ và rác hữu cơ đơn lẻ trên nền bê tông vẫn có tỷ lệ nhầm hoặc \code{MISS} đáng kể (\code{RealWaste} 45,65\%).
-  \item \textbf{Chưa có lớp detector riêng cho OOD và chưa có hazard veto ở nhánh \code{matched}:} Hộp sữa giấy, cốc giấy, pin và rác điện tử hiện được xử lý thông qua cơ chế từ chối \code{UNKNOWN} + gợi ý 1 chạm; tuy nhiên nếu một vật OOD vô tình khớp $\ge 0,25$ với món trong lớp YOLO (ví dụ 22\% ảnh \code{paper\_cups/aerosol}), hệ thống vẫn có thể chốt \code{matched} thay vì đẩy sang \code{UNKNOWN}.
-  \item \textbf{Giới hạn của \code{ViT-B-32} zero-shot ở \code{1-Tap Hint Recall}:} Sau khi hiệu chỉnh Stage 2C lên \code{0,26/0,08}, tỷ lệ gợi ý gọi trúng đích tên món OOD đã tăng lên \textbf{50,76\%} (\code{vn\_test}), \textbf{36,56\%} (\code{ak\_rw}) và \textbf{18,15\%} (\code{battery}), nhưng vẫn còn khoảng trống lớn với các vật OOD có góc chụp khó.
-  \item \textbf{Hạn chế của độ phủ, \code{Tier-1 Recovery} và dữ liệu kiểm thử nội bộ:} Tỷ lệ từ chối In-Domain còn tương đối thận trọng (\code{In-UNK = 39,75\%}, \code{False Hazard Hint = 0,91\%}); \code{Tier-1 Recovery} kém hiệu quả trên nền nhiễu bê tông của \code{RealWaste} (16 cứu đúng / 17 cứu sai / 5 OOD lọt sai); và tập test nội bộ 1.769 ảnh của \code{multiclass\_final\_v8} chưa được mở đánh giá.
+  \item \textbf{Khoảng cách miền ở Stage 1 YOLO:} Nhựa trong suốt, rác hữu cơ trên nền bê tông (\code{RealWaste} bỏ sót gần hết, Recall 0,40\%) và lớp \code{textile} (chỉ có một nguồn ảnh huấn luyện) vẫn là các điểm yếu rõ rệt khi chạy ngoài miền. Ngoài ra, tập test nội bộ 1.769 ảnh của \code{multiclass\_final\_v8} chưa được mở đánh giá.
+  \item \textbf{Nhánh \code{matched} chưa có kiểm tra xung đột nguy hại:} Trên 100 ảnh bình xịt (\code{aerosol\_cans}), 29 ảnh bị đưa vào luồng \code{recyclable}; ở 19/29 ca đó, \code{aerosol\_can} thực tế đứng đầu toàn bộ 77 điểm CLIP nhưng Bước 2A đã chốt sớm trong lớp YOLO.
+  \item \textbf{Giới hạn của tập đánh giá và chỉ số \code{Hint}:} \code{held\_out} chưa phải tập test mù tuyệt đối vì \code{vn\_test} từng tham gia chỉnh catalog trước v2 và có 58 nhóm mẫu trùng điểm xuyên nguồn Kaggle. Phần lớn ảnh In-Domain thiếu nhãn món chi tiết để chấm đúng/sai gợi ý một chạm; nhãn luồng của \code{ak\_rw} cũng phụ thuộc một phần vào KB.
+  \item \textbf{Một vài điểm chưa đồng bộ trong mã tích hợp:} Khi một vật thể trả \code{UNKNOWN}, \code{summary}/\code{advice} ở backend và \code{active}/lịch sử ở frontend vẫn còn tính theo nhãn nghi ngờ ban đầu (ví dụ ảnh có 2 nhựa và 1 \code{UNKNOWN} nghi nhựa vẫn hiện tổng 3 nhựa). Khi override ở \code{main.py}, \code{class\_id} vẫn giữ mã số YOLO gốc dù \code{category\_id} đã đổi. Tệp \code{requirements-production.txt} còn thiếu \code{open-clip-torch} và \code{/api/v1/ready} chưa kiểm tra trạng thái CLIP.
+  \item \textbf{Hạn chế của \code{Tier-1 Recovery} và gom cụm:} Cứu hộ ngưỡng thấp sinh nhiều lỗi trên nền nhiễu bê tông của \code{RealWaste} (16 đúng / 17 sai / 5 OOD lọt). Bước gom cụm hữu cơ làm giảm Recall khi chấm theo từng khung vật thể nhỏ.
 \end{enumerate}
 
 \section{Hướng phát triển}
 
 \begin{enumerate}[label=(\roman*)]
-  \item \textbf{Nâng cấp backbone Stage 2 lên \code{MobileCLIP-S2} (\code{datacompdr}):} Thử nghiệm thăm dò của nhóm trên cùng 4 tập dữ liệu cho thấy \code{MobileCLIP-S2} có thể nâng \code{VN Precision} lên \textbf{88,68\%}, \code{OOD Block} VN lên \textbf{95,94\%}, và đạt \textbf{280 : 0} (0 ca sửa sai trên 8.408 ảnh) ở cấu hình \code{6cls\_only}, $T=0,28$, $M=0,08$, $Y=0,85$.
-  \item \textbf{Bổ sung OOD/hazard veto ở nhánh \code{matched}:} Nếu một mẫu OOD (nhất là nhóm có rủi ro như bình xịt, pin) có độ tương đồng cosine vượt rõ rệt món vừa khớp trong lớp YOLO, chủ động đẩy về \code{UNKNOWN} kèm gợi ý 1 chạm.
-  \item \textbf{Đánh giá độc lập trên dữ liệu đa vật thể thực địa và tập test nội bộ:} Mở tập test 1.769 ảnh của \code{multiclass\_final\_v8}, tách rõ \textit{tuning/held-out} khi tinh chỉnh ngưỡng CLIP, và thu thập bộ ảnh điện thoại tại Việt Nam (có tay, nền phòng, nhiều vật thể) để kiểm chứng hậu xử lý hình học và neo phi-rác.
-  \item \textbf{Đóng gói Docker, CI/CD và giám sát vận hành:} Tự động hóa kiểm thử \code{pytest}/\code{vitest}, theo dõi phân bố \code{match\_status} và độ trễ P95 thực tế trên tải đồng thời để liên tục tinh chỉnh catalog và KB.
+  \item \textbf{Cải thiện dữ liệu và mở tập test nội bộ:} Bổ sung đa nguồn cho \code{textile}, thêm ảnh \code{organic} trên nền bê tông/đất tự nhiên và ly nhựa trong suốt; sau khi khóa cấu hình cuối cùng thì chấm một lần duy nhất trên tập test nội bộ 1.769 ảnh của \code{multiclass\_final\_v8}, kèm một tập đánh giá độc lập do người gán nhãn cả tên món, luồng xử lý và OOD.
+  \item \textbf{Bổ sung chốt xung đột nguy hại ở nhánh \code{matched}:} Kiểm tra tín hiệu nguy hại ngoài lớp (như bình xịt, pin) trước khi chốt \code{matched}, hiệu chỉnh trên \code{dev} và theo dõi chặt tỷ lệ từ chối nhầm trên rác thường (đặc biệt lon nhôm và chai nhựa).
+  \item \textbf{Thử nghiệm backbone CLIP nhẹ hơn/chính xác hơn:} Thăm dò ban đầu với \code{MobileCLIP-S2} (\code{datacompdr}) cho dấu hiệu cải thiện độ chính xác trên \code{vn\_test} và khả năng chặn OOD; cần kiểm định lại đầy đủ thời gian suy luận CPU trước khi thay thế.
+  \item \textbf{Hoàn thiện tích hợp và đóng gói Docker:} Đồng bộ trạng thái \code{UNKNOWN} xuyên suốt \code{summary}, \code{advice}, lịch sử và ngữ cảnh chat; thống nhất \code{class\_id} khi override; bổ sung \code{open-clip-torch} vào \code{requirements-production.txt}, kiểm tra trạng thái CLIP tại \code{/api/v1/ready} và dọn ca kiểm thử contract \code{/health} cũ.
 \end{enumerate}
 
 % =====================================================================
@@ -1017,6 +1274,7 @@ Nhóm đã xây dựng, tích hợp và kiểm chứng hoàn chỉnh hệ thốn
 % =====================================================================
 \begin{thebibliography}{99}
 \addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+\markboth{Tài liệu tham khảo}{Tài liệu tham khảo}
 
 \bibitem{redmon2016yolo}
 J.~Redmon, S.~Divvala, R.~Girshick, and A.~Farhadi, ``You only look once: Unified, real-time object detection,'' in \textit{Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR)}, 2016, pp.~779--788.
@@ -1037,7 +1295,7 @@ S.~Ram\'{i}rez, ``FastAPI documentation,'' [Online]. Available: \url{https://fas
 Q.~McNemar, ``Note on the sampling error of the difference between correlated proportions or percentages,'' \textit{Psychometrika}, vol.~12, no.~2, pp.~153--157, 1947.
 
 \bibitem{ultralytics}
-Ultralytics, ``YOLO documentation (Ultralytics YOLO26),'' [Online]. Available: \url{https://docs.ultralytics.com/}
+Ultralytics, ``YOLO documentation (Ultralytics YOLO26),'' [Online]. Available: \url{https://docs.ultralytics.com/models/yolo26/}
 
 \bibitem{taco2020}
 P.~Proen\c{c}a and P.~Sim\~{o}es, ``TACO: Trash annotations in context for litter detection,'' \textit{arXiv:2003.06975}, 2020.
@@ -1063,7 +1321,8 @@ Quốc hội nước Cộng hòa xã hội chủ nghĩa Việt Nam, ``Luật B�
 % PHỤ LỤC
 % =====================================================================
 \appendix
-\chapter{Cấu trúc Catalog CLIP và bảng siêu tham số Production}
+\chapter{Cấu trúc Catalog CLIP và bảng siêu tham số}
+\markboth{Phụ lục A. Catalog CLIP và siêu tham số}{Phụ lục A. Catalog CLIP và siêu tham số}
 
 \begin{longtable}{@{}p{3.4cm}p{2.9cm}r p{6.8cm}@{}}
 \caption{Phân bố 77 mục prototype trong \code{backend/clip\_catalog.json}.}
@@ -1071,79 +1330,97 @@ Quốc hội nước Cộng hòa xã hội chủ nghĩa Việt Nam, ``Luật B�
 \toprule
 \textbf{Vai trò (\code{role})} & \textbf{Nhóm danh mục} & \textbf{SL} & \textbf{Ví dụ tiêu biểu} \\
 \midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\footnotesize\textit{(Tiếp theo Bảng~\ref{tab:a1})}} \\
+\toprule
+\textbf{Vai trò (\code{role})} & \textbf{Nhóm danh mục} & \textbf{SL} & \textbf{Ví dụ tiêu biểu} \\
+\midrule
 \endhead
 \code{kb\_object} (6 lớp) & \code{plastic} & 9 & \code{plastic\_bottle}, \code{plastic\_cup}, \code{plastic\_bag}, \code{foam\_box}, \code{takeout\_plastic\_box}, \code{shampoo\_bottle}, \code{yogurt\_cup}, \code{plastic\_cutlery}, \code{plastic\_cap} \\
 \code{kb\_object} (6 lớp) & \code{paper} & 8 & \code{cardboard}, \code{paper\_sheet}, \code{newspaper}, \code{paper\_bag}, \code{paper\_pizza\_box}, \code{paper\_egg\_carton}, \code{tissue}, \code{paper\_book} \\
 \code{kb\_object} (6 lớp) & \code{organic} & 7 & \code{banana\_peel}, \code{fruit\_peel}, \code{leftover\_food}, \code{eggshell}, \code{coffee\_grounds}, \code{organic\_veg\_scraps}, \code{dry\_leaves} \\
-\code{kb\_object} (6 lớp) & \code{metal} & 5 & \code{aluminum\_can} (đã gộp lon nhôm/thép), \code{metal\_bottle\_cap}, \code{aluminum\_foil}, \code{metal\_cooking\_pan}, \code{aluminum\_food\_tray} \\
+\code{kb\_object} (6 lớp) & \code{metal} & 5 & \code{aluminum\_can}, \code{metal\_bottle\_cap}, \code{aluminum\_foil}, \code{metal\_cooking\_pan}, \code{aluminum\_food\_tray} \\
 \code{kb\_object} (6 lớp) & \code{textile} & 5 & \code{old\_tshirt}, \code{denim\_jeans}, \code{old\_shoes}, \code{old\_towel}, \code{backpack} \\
 \code{kb\_object} (6 lớp) & \code{glass} & 3 & \code{glass\_bottle}, \code{glass\_jar}, \code{glass\_cup} \\
 \code{kb\_object} (OOD) & 10 nhóm ngoài YOLO & 29 & \code{milk\_carton}, \code{paper\_cup}, \code{battery\_aa}, \code{aerosol\_can}, \code{phone}, \code{lightbulb}, \code{razor}, \code{needle}, \code{ceramic\_bowl}, \code{cigarette\_butt}\ldots \\
 \code{generic\_anchor} & 6 lớp YOLO & 6 & \code{\_generic\_plastic}, \code{\_generic\_paper}, \code{\_generic\_metal}, \code{\_generic\_glass}, \code{\_generic\_organic}, \code{\_generic\_textile} \\
 \code{non\_waste} & Neo phi-rác & 5 & Nền phòng, bàn tay, khuôn mặt, quần áo đang mặc, thùng rác \\
 \midrule
-\textbf{Tổng cộng} & \textbf{16 nhóm + neo} & \textbf{77} & Mã hóa prompt ensemble, cache SHA-256 trên đĩa \\
+\textbf{Tổng cộng} & \textbf{16 nhóm + neo} & \textbf{77} & Prompt ensemble, cache SHA-256 trên đĩa \\
 \bottomrule
 \end{longtable}
 
 \begin{longtable}{@{}p{2.9cm}p{4.3cm}p{2.7cm}p{4.7cm}@{}}
-\caption{Tổng hợp toàn bộ siêu tham số vận hành (Production) của hệ thống.}
+\caption{Tổng hợp các siêu tham số vận hành cục bộ của hệ thống.}
 \label{tab:a2} \\
 \toprule
 \textbf{Nhóm} & \textbf{Siêu tham số} & \textbf{Giá trị} & \textbf{Ý nghĩa kỹ thuật} \\
 \midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\footnotesize\textit{(Tiếp theo Bảng~\ref{tab:a2})}} \\
+\toprule
+\textbf{Nhóm} & \textbf{Siêu tham số} & \textbf{Giá trị} & \textbf{Ý nghĩa kỹ thuật} \\
+\midrule
 \endhead
-Stage 1 YOLO & \code{IMGSZ} & 640 & Độ phân giải ảnh suy luận YOLO26s \\
+Stage 1 YOLO & \code{IMGSZ} & 640 & Độ phân giải suy luận YOLO26s \\
  & \code{STATIC\_CONFIDENCE} & 0,35 & Ngưỡng chính cho ảnh tĩnh \\
  & \code{RECOVERY\_CONFIDENCE} & 0,15 (max=3) & Ngưỡng cứu hộ khi \code{primary} rỗng \\
  & Recovery CLIP gate & \code{matched}, \code{raw}$\ge$0,28 & Yêu cầu YOLO \& CLIP đồng thuận \\
 Hậu xử lý & \code{merge\_organic\_clusters} & IoU$\ge$0,15 / d$\le$0,18 & Gom mảnh rác hữu cơ liên thông \\
- & \code{dedupe\_cross\_class} & IoU$\ge$0,70 (+arbiter) & Loại box chồng khác lớp \\
+ & \code{dedupe\_cross\_class} & IoU$\ge$0,70 (+arbiter) & Xử lý box chồng khác lớp \\
 Stage 2 CLIP & Backbone & \code{ViT-B-32} & Mã hóa zero-shot trên CPU \\
  & Dual-Scale Letterbox & 0,06/0,24; 0,65/0,35 & Giữ tỷ lệ, trộn chi tiết \& bối cảnh \\
  & Softmax $\tau$ & 65,0 & Hierarchical Stream trong lớp YOLO \\
  & \code{CATEGORY\_MIN\_RAW} & 0,25 (\code{textile}=0,24) & Ngưỡng chốt \code{matched} \\
-Override & \code{OVERRIDE\_MIN\_RAW} & 0,28 & Chốt 1: độ giống tuyệt đối lớp đích \\
-\code{6cls\_only} & \code{OVERRIDE\_MARGIN} & 0,08 & Chốt 2: áp đảo so với lớp YOLO \\
+Override & \code{OVERRIDE\_MIN\_RAW} & 0,28 & Chốt 1: độ giống lớp đích \\
+\code{6cls\_only} & \code{OVERRIDE\_MARGIN} & 0,08 & Chốt 2: chênh lệch so với lớp YOLO \\
  & Generic anchor guard & $\ge$ \code{generic\_sim} & Chốt 3: thắng neo chung nhóm mới \\
  & \code{OVERRIDE\_NW\_MARGIN} & +0,02 & Chốt 4: thắng rõ neo phi-rác \\
  & \code{OVERRIDE\_MAX\_YOLO\_CONF} & 0,85 & Chốt 5: không đè ca YOLO $>$85\% \\
-OOD Hint & \code{min\_raw / margin / nw} & 0,26 / 0,08 / 0,02 & Ngưỡng gợi ý 1 chạm (Grid Search \code{dev} 50\%) \\
-Vận hành API & \code{MAX\_MB / MP / CONC} & 10 / 24 / 2 & Giới hạn an toàn CPU local \\
+OOD Hint & \code{min\_raw / margin / nw} & 0,26 / 0,08 / 0,02 & Ngưỡng gợi ý một chạm (Grid Search \code{dev} 50\%) \\
+Vận hành API & \code{MAX\_MB / MP / CONC} & 10 / 24 / 2 & Giới hạn tải CPU cục bộ \\
 \bottomrule
 \end{longtable}
 
 \chapter{Danh mục giao diện lập trình ứng dụng (FastAPI REST API)}
+\markboth{Phụ lục B. FastAPI REST API}{Phụ lục B. FastAPI REST API}
 
-Máy chủ FastAPI (\code{backend/main.py}, chạy local tại cổng 8001) cung cấp 13 endpoints phục vụ giao diện người dùng và kiểm thử tự động (Bảng~\ref{tab:api}).
+Máy chủ FastAPI (\code{backend/main.py}, chạy cục bộ tại cổng 8001) cung cấp 13 endpoint phục vụ giao diện web và kiểm thử tự động (Bảng~\ref{tab:api}).
 
-\begin{longtable}{@{}p{5.0cm}p{6.5cm}p{3.1cm}@{}}
+{\small
+\begin{longtable}{@{}p{5.2cm}p{6.2cm}p{3.0cm}@{}}
 \caption{Danh mục 13 REST API Endpoints của máy chủ FastAPI.}
 \label{tab:api} \\
 \toprule
 \textbf{Phương thức và đường dẫn} & \textbf{Chức năng chính} & \textbf{Ràng buộc / Ghi chú} \\
 \midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\footnotesize\textit{(Tiếp theo Bảng~\ref{tab:api})}} \\
+\toprule
+\textbf{Phương thức và đường dẫn} & \textbf{Chức năng chính} & \textbf{Ràng buộc / Ghi chú} \\
+\midrule
 \endhead
-\code{GET /api/v1/health} & Trạng thái hệ thống, \code{model\_status}, \code{stage2\_mode}, \code{stage2\_features} & Công khai \\
-\code{GET /api/v1/ready} & Kiểm tra sẵn sàng khi \code{DETECTOR\_MODE=real} & Trả \code{503} nếu lỗi \\
-\code{POST /api/v1/scans} & Stage 1 + Recovery + Post-process + Stage 2 CLIP + Quick Card & $\le$2 đồng thời, $\le$10 MB \\
-\code{POST /api/v1/scans/region} & Quét lại vùng khoanh ($\ge 16\times 16$ px), quy đổi tọa độ ảnh gốc & $\le$2 đồng thời \\
-\code{POST /api/v1/quick-advice} & Tính lại \code{QuickCard} khi bấm \code{quick\_chips} hoặc \code{cross\_class\_hint} & Deterministic KB \\
-\code{GET /api/v1/waste-types} & Danh mục vật liệu, taxonomy, FAQ và nguồn tham khảo & Static JSON \\
-\code{GET /api/v1/waste-types/\{id\}} & Chi tiết một nhóm vật liệu & \code{404} nếu thiếu \\
-\code{GET /api/v1/recommendations/catalog} & Tìm kiếm không dấu trong 201 món KB (\code{limit}$\le$500) & Validate nhóm \\
-\code{GET /api/v1/recommendations/objects/\{id\}} & Chi tiết một món KB và câu hỏi đi kèm & \code{404} nếu thiếu \\
-\code{POST /api/v1/recommendations/evaluate} & Đánh giá khuyến nghị chi tiết theo wizard & Pydantic strict \\
-\code{GET /api/v1/chat/status} & Trạng thái cấu hình Groq API và tên model & Công khai \\
-\code{POST /api/v1/chat} & Trợ lý AI bám sát KB kèm ngắt an toàn khẩn cấp & 10 req/60s/IP \\
-\code{GET /api/v1/news/environment} & Bản tin môi trường tiếng Việt (whitelist báo uy tín) & Cache 24h; 1/60s \\
+\code{GET /api/\allowbreak v1/\allowbreak health} & Trạng thái hệ thống, \code{model\_status}, \code{stage2\_mode}, \code{stage2\_features} & Công khai \\
+\code{GET /api/\allowbreak v1/\allowbreak ready} & Kiểm tra sẵn sàng khi \code{DETECTOR\_MODE=real} & Trả \code{503} nếu lỗi YOLO \\
+\code{POST /api/\allowbreak v1/\allowbreak scans} & Stage 1 + Recovery + Post-process + Stage 2 CLIP + Quick Card & $\le$2 đồng thời, $\le$10 MB \\
+\code{POST /api/\allowbreak v1/\allowbreak scans/\allowbreak region} & Quét lại vùng khoanh ($\ge 16\times 16$ px), quy đổi tọa độ ảnh gốc & $\le$2 đồng thời \\
+\code{POST /api/\allowbreak v1/\allowbreak quick-advice} & Tính lại \code{QuickCard} khi bấm \code{quick\_chips} hoặc \code{cross\_class\_hint} & Deterministic KB \\
+\code{GET /api/\allowbreak v1/\allowbreak waste-types} & Danh mục vật liệu, taxonomy, FAQ và nguồn tham khảo & Static JSON \\
+\code{GET /api/\allowbreak v1/\allowbreak waste-types/\allowbreak \{id\}} & Chi tiết một nhóm vật liệu & \code{404} nếu thiếu \\
+\code{GET /api/\allowbreak v1/\allowbreak recommendations/\allowbreak catalog} & Tìm kiếm không dấu trong 201 món KB (\code{limit}$\le$500) & Validate nhóm \\
+\code{GET /api/\allowbreak v1/\allowbreak recommendations/\allowbreak objects/\allowbreak \{id\}} & Chi tiết một món KB và câu hỏi đi kèm & \code{404} nếu thiếu \\
+\code{POST /api/\allowbreak v1/\allowbreak recommendations/\allowbreak evaluate} & Đánh giá khuyến nghị chi tiết theo wizard & Pydantic strict \\
+\code{GET /api/\allowbreak v1/\allowbreak chat/\allowbreak status} & Trạng thái cấu hình Groq API và tên model & Công khai \\
+\code{POST /api/\allowbreak v1/\allowbreak chat} & Trợ lý AI bám sát KB kèm ngắt an toàn khẩn cấp & 10 req/60s/IP \\
+\code{GET /api/\allowbreak v1/\allowbreak news/\allowbreak environment} & Bản tin môi trường tiếng Việt (whitelist báo uy tín) & Cache 24h; 1/60s \\
 \bottomrule
 \end{longtable}
+}
 
 \textbf{Cấu trúc đầu ra chính của \code{POST /api/v1/scans} (\code{ScanResponse}):}
 \begin{itemize}
   \item \textbf{Cấp phiên quét:} \code{mode}, \code{model\_version}, \code{taxonomy\_version}, \code{supported\_category\_ids}, \code{image\_width}, \code{image\_height}, \code{stage2\_enabled}, \code{inference\_ms}, \code{stage1\_ms}, \code{stage2\_ms}, \code{filtered\_non\_waste}, \code{detections[]}, \code{summary[]}, \code{advice[]}, \code{warnings[]}.
-  \item \textbf{Cấp từng vật thể (\code{DetectionResponse}):} \code{id}, \code{class\_id}, \code{bbox\_xyxy}, \code{confidence}, \code{origin}, \code{merged\_count}, \code{yolo\_category\_id} (\textit{luôn giữ nhóm gốc để truy vết}), \code{category\_id}, \code{kb\_object\_id}, \code{item\_name\_vi}, \code{match\_status}, \code{stage2\_override}, \code{override\_note\_vi}, \code{clip\_confidence}, \code{raw\_similarity}, \code{top\_candidates[]}, \code{cross\_class\_hint} và \code{quick\_card}.
+  \item \textbf{Cấp từng vật thể (\code{DetectionResponse}):} \code{id}, \code{class\_id}, \code{bbox\_xyxy}, \code{confidence}, \code{origin}, \code{merged\_count}, \code{yolo\_category\_id} (\textit{giữ nhóm gốc để truy vết}), \code{category\_id}, \code{kb\_object\_id}, \code{item\_name\_vi}, \code{match\_status}, \code{stage2\_override}, \code{override\_note\_vi}, \code{clip\_confidence}, \code{raw\_similarity}, \code{top\_candidates[]}, \code{cross\_class\_hint} và \code{quick\_card}.
 \end{itemize}
 
 \end{document}
