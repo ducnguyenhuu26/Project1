@@ -87,7 +87,7 @@ def test_clip_support_only_unknown_when_generic_anchor_clearly_wins():
     assert out["match_status"] == "unknown_object"
     assert out["kb_object_id"] is None
     assert out["category_id"] == "plastic"
-    assert out["item_name_vi"] == "Nhựa (món khác)"
+    assert out["item_name_vi"] == "Chưa xác định (nghi Nhựa)"
 
 
 def test_clip_support_only_unknown_when_low_similarity():
@@ -110,7 +110,10 @@ def test_clip_support_only_unknown_when_low_similarity():
         detected_category_id="plastic",
     )
     assert card["mode"] == "coarse_fallback"
-    assert card["stream_id"] == "recyclable"
+    assert card["stream_id"] == "unknown"
+    assert card["bin_label"] == "CHƯA XÁC ĐỊNH · CẦN KIỂM TRA"
+    assert card["tone"] == "neutral"
+    assert card["review_status"] == "unknown_object_abstention"
 
 
 def test_clip_precision_first_rejects_borderline_similarity():
@@ -124,7 +127,7 @@ def test_clip_precision_first_rejects_borderline_similarity():
     assert out["match_status"] == "unknown_object"
     assert out["kb_object_id"] is None
     assert out["category_id"] == "organic"
-    assert out["item_name_vi"] == "Rác hữu cơ (món khác)"
+    assert out["item_name_vi"] == "Chưa xác định (nghi Rác hữu cơ)"
 
 
 def test_scan_endpoint_runs_stage2_support_only_and_preserves_yolo_classes():
@@ -246,6 +249,37 @@ def test_cross_class_hint_only_fires_on_unknown_and_beats_non_waste():
     out_nw = refiner.score_similarities(sims_nw, yolo_category_id="paper", yolo_conf=0.80)
     assert out_nw["match_status"] == "unknown_object"
     assert out_nw["cross_class_hint"] is None
+
+
+def test_cross_class_hint_calibrated_thresholds_026_and_008():
+    refiner = LocalCLIPRefiner(enabled=False)
+    # 1) raw 0.27 >= 0.26 and margin 0.27 - 0.18 = 0.09 >= 0.08 -> hint fires
+    sims_ok = [0.12] * len(refiner.items)
+    sims_ok[refiner._item_index["paper_sheet"]] = 0.18
+    sims_ok[refiner._item_index["milk_carton"]] = 0.27
+    sims_ok[refiner._item_index["_non_waste_room_bg"]] = 0.15
+    out_ok = refiner.score_similarities(sims_ok, yolo_category_id="paper", yolo_conf=0.80)
+    assert out_ok["match_status"] == "unknown_object"
+    assert out_ok["cross_class_hint"] is not None
+    assert out_ok["cross_class_hint"]["object_id"] == "milk_carton"
+
+    # 2) raw 0.30 >= 0.26 but margin 0.30 - 0.23 = 0.07 < 0.08 -> suppresses false hazard hint
+    sims_margin_fail = [0.12] * len(refiner.items)
+    sims_margin_fail[refiner._item_index["aluminum_can"]] = 0.23
+    sims_margin_fail[refiner._item_index["battery_aa"]] = 0.30
+    sims_margin_fail[refiner._item_index["_non_waste_room_bg"]] = 0.15
+    out_mf = refiner.score_similarities(sims_margin_fail, yolo_category_id="metal", yolo_conf=0.80)
+    assert out_mf["match_status"] == "unknown_object"
+    assert out_mf["cross_class_hint"] is None
+
+    # 3) margin 0.25 - 0.15 = 0.10 >= 0.08 but raw 0.25 < 0.26 -> suppressed
+    sims_raw_fail = [0.12] * len(refiner.items)
+    sims_raw_fail[refiner._item_index["paper_sheet"]] = 0.15
+    sims_raw_fail[refiner._item_index["milk_carton"]] = 0.25
+    sims_raw_fail[refiner._item_index["_non_waste_room_bg"]] = 0.15
+    out_rf = refiner.score_similarities(sims_raw_fail, yolo_category_id="paper", yolo_conf=0.80)
+    assert out_rf["match_status"] == "unknown_object"
+    assert out_rf["cross_class_hint"] is None
 
 
 def test_textile_calibrated_threshold_requires_024_while_organic_requires_025():
@@ -525,3 +559,31 @@ def test_scan_tier1_recovery_promotes_verified_candidate_and_drops_weak():
     assert body["detections"][0]["origin"] == "ai_recovery"
     assert body["detections"][0]["kb_object_id"] == "leftover_food"
     assert any("CLIP xác minh" in w for w in body["warnings"])
+
+
+def test_unknown_object_never_defaults_to_recyclable_while_coarse_only_preserves_category_stream():
+    unknown_card = build_quick_card(
+        object_id=None,
+        category_id="metal",
+        match_status="unknown_object",
+        detected_category_id="metal",
+    )
+    assert unknown_card["mode"] == "coarse_fallback"
+    assert unknown_card["match_status"] == "unknown_object"
+    assert unknown_card["stream_id"] == "unknown"
+    assert unknown_card["stream_id"] != "recyclable"
+    assert "CHƯA XÁC ĐỊNH" in unknown_card["bin_label"]
+    assert unknown_card["tone"] == "neutral"
+    assert unknown_card["review_status"] == "unknown_object_abstention"
+
+    manual_coarse = build_quick_card(
+        object_id=None,
+        category_id="metal",
+        match_status="coarse_only",
+        source="corrected",
+        detected_category_id="metal",
+    )
+    assert manual_coarse["mode"] == "coarse_fallback"
+    assert manual_coarse["match_status"] == "coarse_only"
+    assert manual_coarse["stream_id"] == "recyclable"
+    assert manual_coarse["review_status"] == "coarse_material_fallback"

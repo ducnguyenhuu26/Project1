@@ -1,6 +1,6 @@
 # Báo cáo Kiến trúc & Đánh giá Stage 2 CLIP (`Unknown-Gated Cross-Class Override`)
 
-> **Trạng thái cấu hình Production chốt:** `CLIP ViT-B-32 (laion2b_s34b_b79k)` · `Unknown-Gated Cross-Class Override (6cls_only)` · `T_other = 0.28` · `M_margin = 0.08` · `NW_margin = 0.02` · `OVERRIDE_MAX_YOLO_CONF = 0.85` · `textile = 0.24` (5 lớp còn lại `0.25`).
+> **Trạng thái cấu hình Production chốt (Phương án 1):** `CLIP ViT-B-32 (laion2b_s34b_b79k)` · `Unknown-Gated Cross-Class Override (6cls_only)` · `T_other = 0.28` · `M_margin = 0.08` · `NW_margin = 0.02` · `OVERRIDE_MAX_YOLO_CONF = 0.85` · `textile = 0.24` (5 lớp còn lại `0.25`) · **Stage 2C OOD Hint (hiệu chỉnh qua Grid Search trên `dev` 50%):** `T_hint = 0.26`, `M_hint = 0.08`, `NW_hint = 0.02`. Xem giải thích chi tiết từng ngưỡng tại [stage2-threshold-calibration.md](stage2-threshold-calibration.md).
 
 ---
 
@@ -65,95 +65,93 @@ Vì vậy, nhóm quyết định **đóng băng `YOLO26s v8`** để bảo toàn
 | | Generic anchor guard | `other_raw ≥ generic_sim(new_cat)` | Chốt 3: đặc trưng hơn nhãn chung lớp mới |
 | | `OVERRIDE_NW_MARGIN` | `+0.02` (`≥ max_non_waste + 0.02`) | Chốt 4: vượt rõ neo phi-rác |
 | | `OVERRIDE_MAX_YOLO_CONF` | **`0.85`** | Chốt 5 (Ultra-Safe): không đụng ca YOLO > 85% |
-| **OOD Hint** | `CROSS_HINT_MIN_RAW` / `MARGIN` / `NW` | `0.29` / `0.04` / `0.02` | Hiện gợi ý 1 chạm (không tự đổi nhãn) |
+| **OOD Hint** | `CROSS_HINT_MIN_RAW` / `MARGIN` / `NW` | `0.26` / `0.08` / `0.02` | Hiện gợi ý 1 chạm (không tự đổi nhãn; chốt qua Grid Search `dev` 50%) |
 | **Vận hành API** | `MAX_UPLOAD_MB` / `MAX_MP` / `MAX_CONCURRENT` | `10 MB` / `24 MP` / `2` | Giới hạn an toàn tài nguyên local CPU |
 
 ---
 
-## 3. Bảng 1 — So sánh đối chứng 6 phương án trên 4 bộ dữ liệu
+## 3. Bảng 1 — So sánh đối chứng 7 phương án (Bản đánh giá sạch v2)
 
-Thực nghiệm chạy trên cùng `CLIP ViT-B-32/laion2b_s34b_b79k` và đúng tham số production (`textile=0.24`, `T_other=0.28`, `M_margin=0.08`, `NW_margin=0.02`, Dual-Scale Letterbox `0.06/0.24`, Hierarchical Stream). Tổng **`8,408` ảnh In-Domain** (`mostafaabla`: `3,000`, `vn_test`: `608`, `ak_rw`: `2,800`, `realwaste`: `2,000`) và **`799` ảnh OOD phát hiện** (`battery`: `292`, `vn_test`: `197`, `ak_rw`: `186`, `realwaste`: `124`).
+Thực nghiệm chạy qua `ml/notebooks/eval_v2_clean.ipynb` trên cùng `CLIP ViT-B-32/laion2b_s34b_b79k` và đúng tham số production (`textile=0.24`, `T_other=0.28`, `M_margin=0.08`, `NW_margin=0.02`, `Y=0.85`, Dual-Scale Letterbox `0.06/0.24`, Hierarchical Stream, `merge_organic_clusters` trên `Primary`, và **`UNKNOWN_STREAM = "unknown"`** trung tính). Tổng **`8,408` ảnh In-Domain** (`mostafaabla`: `3,000`, `vn_test`: `608`, `ak_rw`: `2,800`, `realwaste`: `2,000`) và **`799` ảnh OOD phát hiện** (`battery`: `292`, `vn_test`: `197`, `ak_rw`: `186`, `realwaste`: `124`).
 
-| Phương án | `mostafaabla` | `vn_test` | `ak_rw` | `RealWaste` | TB 4 tập | `H : U` | McNemar `p` | False OOD | OOD Block | OOD Hint | VN Prec | VN Stream | `ak_rw` Prec | `ak_rw` Macro Stream |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1. YOLO26s v8 Only (Baseline) | 88.63% | 81.41% | 56.68% | 42.35% | 67.27% | 0:0 | 1.000000 | 0.00% | 0.0% | 0.0% | — | 80.59% | — | 32.58% |
-| 2. YOLO + CLIP Support-Only | 88.63% | 81.41% | 56.68% | 42.35% | 67.27% | 0:0 | 1.000000 | 0.00% | 89.36% | 25.33% | 66.67% | 75.16% | 79.73% | 46.46% |
-| 3. YOLO + CLIP Soft-Prior (a=0.025) | 94.53% | 91.12% | 82.25% | 50.10% | 79.50% | 1404:297 | 0.000000 | 0.00% | 0.0% | 0.0% | 64.7% | 73.68% | 78.67% | 75.38% |
-| 4. Unknown-Gated (6cls_plus_ood, Y=1.0) | 90.03% | 83.39% | 67.00% | 44.15% | 71.14% | 433:54 | 0.000000 | 2.16% | 54.07% | 1.93% | 64.96% | 74.51% | 80.36% | 62.21% |
-| 5. Unknown-Gated (6cls_only — Prod, Y=1.0) | 90.63% | 84.21% | 67.50% | 46.05% | 72.10% | 459:5 | 0.000000 | 0.00% | 81.1% | 21.19% | 66.44% | 75.82% | 81.0% | 62.64% |
-| **6. Unknown-Gated (6cls_only — Safe, Y=0.85)** | **90.40%** | **83.55%** | **63.39%** | **45.65%** | **70.75%** | **321:1** | **0.000000** | **0.00%** | **85.73%** | **23.41%** | **67.05%** | **75.66%** | **81.02%** | **59.2%** |
+| Phương án | `mostafaabla` | `vn_test` | `ak_rw` | `RealWaste` | TB 4 | `H:U (w2w)` | `p` | F-OOD | In-UNK | Cov | F-Hint (Haz) | OOD Blk | Safe-OOD | Hint | VN Prec | VN Str(M/E2E) | AK Prec | AK M-Str(M/E2E) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1. YOLO26s v8 Only | 88.67% | 81.41% | 56.82% | 42.35% | 67.31% | 0:0 (0) | — | 0.00% | 0.00% | 100.00% | 0.00% (0.00%) | 0.00% | 0.00% | 0.00% | — | — / 80.59% | — | — / 33.91% |
+| 2. Support-Only | 88.67% | 81.41% | 56.82% | 42.35% | 67.31% | 0:0 (0) | — | 0.00% | 44.09% | 55.91% | 10.14% (1.00%) | 89.49% | 90.36% | 34.81% | 66.67% | 74.29% / 51.32% | 80.07% | 80.68% / 34.58% |
+| 3. Soft-Prior (No Reject) | 94.57% | 91.12% | 81.93% | 50.10% | 79.43% | 1396:302 (198) | <1e-4 | 0.00% | 0.00% | 100.00% | 0.00% (0.00%) | 0.00% | 13.02% | 0.00% | 64.70% | 75.68% / 73.68% | 78.53% | 73.29% / 68.30% |
+| 4. Soft-Prior + Gate (Fair) | 94.57% | 91.12% | 81.93% | 50.10% | 79.43% | 1396:302 (198) | <1e-4 | 0.00% | 30.26% | 69.74% | 0.63% (0.20%) | 69.09% | 77.72% | 15.11% | 70.35% | 79.44% / 60.36% | 83.74% | 79.24% / 51.00% |
+| 5. `6cls_plus_ood` (Y=1.0) | 90.07% | 83.39% | 66.75% | 44.15% | 71.09% | 422:54 (145) | <1e-4 | 2.21% | 35.88% | 64.12% | 1.93% (0.11%) | 54.07% | 86.86% | 6.52% | 64.96% | 72.99% / 53.78% | 80.55% | 79.21% / 45.32% |
+| 6. `6cls_only` — Base (Y=1.0) | 90.77% | 84.21% | 67.25% | 46.05% | 72.07% | 451:5 (13) | <1e-4 | 0.00% | 37.89% | 62.11% | 3.94% (0.90%) | 81.23% | 85.73% | 30.52% | 66.44% | 74.66% / 53.78% | 81.20% | 79.97% / 45.22% |
+| **7. `6cls_only` — Production (Y=0.85)** | **90.57%** | **83.55%** | **63.14%** | **45.65%** | **70.73%** | **314:1 (13)** | **<1e-4** | **0.00%** | **39.75%** | **60.25%** | **5.80% (0.91%)** | **85.86%** | **87.36%** | **32.74%** | **67.05%** | **74.88% / 53.45%** | **81.22%** | **83.75% / 42.67%** |
 
-*Ghi chú riêng cho dòng 5 & 6:* `override_cnt` / `override_6cls_prec_pct` lần lượt là `477 / 96.23%` (`Y=1.0`) và `335 / 95.82%` (`Y=0.85`).
-
----
-
-## 4. Bảng 2 — Ablation độ nhạy các chốt & neo (`ViT-B-32`, `6cls_only`, `T=0.28`)
-
-| Cấu hình | Δ `mostafaabla` | Δ `vn_test` | Δ `ak_rw` | Δ `RealWaste` | `H : U` | Ratio | McNemar `p` | OOD Block | VN Stream | `ak_rw` Macro Stream |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| A. Production (4 Guards, M=0.08, Y=1.0) | +2.00% | +2.80% | +10.82% | +3.70% | 459:5 | 91.8 | 0.000000 | 81.1% | 75.82% | 62.64% |
-| **B. Ultra-Safe (M=0.08, Y=0.85)** | **+1.77%** | **+2.14%** | **+6.71%** | **+3.30%** | **321:1** | **321.0** | **0.000000** | **85.73%** | **75.66%** | **59.2%** |
-| C. Zero-Hurt (M=0.10, Y=0.85) | +1.67% | +1.97% | +5.75% | +2.25% | 268:0 | ∞ | 0.000000 | 87.11% | 75.66% | 58.03% |
-| D. Looser Margin (M=0.04, Y=1.0) | +1.77% | +2.47% | +11.89% | +4.60% | 521:28 | 18.61 | 0.000000 | 79.72% | 75.33% | 63.48% |
-| E. No Margin Guard (M=0.00, Y=1.0) | +1.27% | +2.47% | +11.89% | +3.35% | 527:74 | 7.12 | 0.000000 | 79.35% | 75.0% | 63.47% |
-| F. No Generic Anchor (Gen=OFF, Y=1.0) | +2.00% | +2.80% | +10.86% | +3.70% | 460:5 | 92.0 | 0.000000 | 81.1% | 75.82% | 62.7% |
-| G. No Non-Waste Guard (NW=OFF, Y=1.0) | +2.00% | +2.80% | +10.82% | +3.70% | 459:5 | 91.8 | 0.000000 | 81.1% | 75.82% | 62.64% |
-| H. No Unknown Gate (Always-On, M=0.08) | +2.03% | +3.62% | +11.39% | +4.20% | 491:5 | 98.2 | 0.000000 | 81.1% | 76.64% | 63.49% |
+*Ghi chú override:* `override_cnt` / `override_6cls_prec_pct` là `469 / 96.16%` (`Y=1.0`), `328 / 95.73%` (`Y=0.85`), `621 / 67.95%` (`6cls_plus_ood`), và `1896 / 73.63%` (`Soft-Prior + Gate`).
 
 ---
 
-## 5. Phụ lục — Chi tiết `OOD Block Rate` và `1-Tap Hint Recall` theo từng tập dữ liệu
+## 4. Bảng 2 — Ablation 8 cấu hình đặt đúng tâm Production (`ViT-B-32`, `6cls_only`, `T=0.28`, `Y=0.85`)
 
-| Phương án | Tập dữ liệu OOD | Phát hiện | Chặn `UNKNOWN` | `OOD Block Rate` | `1-Tap Hint Recall` |
-|---|---|---:|---:|---:|---:|
-| 1. YOLO26s v8 Only (Baseline) | `ak_rw` | 186 | 0 | 0.00% | 0.0% |
-| 1. YOLO26s v8 Only (Baseline) | `mostafaabla` | 292 | 0 | 0.00% | 0.0% |
-| 1. YOLO26s v8 Only (Baseline) | `realwaste` | 124 | 0 | 0.00% | — |
-| 1. YOLO26s v8 Only (Baseline) | `vn_test` | 197 | 0 | 0.00% | 0.0% |
-| 2. YOLO + CLIP Support-Only | `ak_rw` | 186 | 153 | 82.26% | 31.72% |
-| 2. YOLO + CLIP Support-Only | `mostafaabla` | 292 | 290 | 99.32% | 11.3% |
-| 2. YOLO + CLIP Support-Only | `realwaste` | 124 | 90 | 72.58% | — |
-| 2. YOLO + CLIP Support-Only | `vn_test` | 197 | 181 | 91.88% | 40.1% |
-| 3. YOLO + CLIP Soft-Prior (a=0.025) | `ak_rw` | 186 | 0 | 0.00% | 0.0% |
-| 3. YOLO + CLIP Soft-Prior (a=0.025) | `mostafaabla` | 292 | 0 | 0.00% | 0.0% |
-| 3. YOLO + CLIP Soft-Prior (a=0.025) | `realwaste` | 124 | 0 | 0.00% | — |
-| 3. YOLO + CLIP Soft-Prior (a=0.025) | `vn_test` | 197 | 0 | 0.00% | 0.0% |
-| 4. Unknown-Gated (6cls_plus_ood, Y=1.0) | `ak_rw` | 186 | 78 | 41.94% | 3.76% |
-| 4. Unknown-Gated (6cls_plus_ood, Y=1.0) | `mostafaabla` | 292 | 207 | 70.89% | 0.34% |
-| 4. Unknown-Gated (6cls_plus_ood, Y=1.0) | `realwaste` | 124 | 73 | 58.87% | — |
-| 4. Unknown-Gated (6cls_plus_ood, Y=1.0) | `vn_test` | 197 | 74 | 37.56% | 2.54% |
-| 5. Unknown-Gated (6cls_only — Prod, Y=1.0) | `ak_rw` | 186 | 131 | 70.43% | 25.27% |
-| 5. Unknown-Gated (6cls_only — Prod, Y=1.0) | `mostafaabla` | 292 | 290 | 99.32% | 11.3% |
-| 5. Unknown-Gated (6cls_only — Prod, Y=1.0) | `realwaste` | 124 | 80 | 64.52% | — |
-| 5. Unknown-Gated (6cls_only — Prod, Y=1.0) | `vn_test` | 197 | 147 | 74.62% | 31.98% |
-| **6. Unknown-Gated (6cls_only — Safe, Y=0.85)** | `ak_rw` | 186 | 145 | **77.96%** | **29.03%** |
-| **6. Unknown-Gated (6cls_only — Safe, Y=0.85)** | `mostafaabla` | 292 | 290 | **99.32%** | **11.3%** |
-| **6. Unknown-Gated (6cls_only — Safe, Y=0.85)** | `realwaste` | 124 | 80 | **64.52%** | — |
-| **6. Unknown-Gated (6cls_only — Safe, Y=0.85)** | `vn_test` | 197 | 170 | **86.29%** | **36.04%** |
+| Cấu hình | Δ `mostafaabla` | Δ `vn_test` | Δ `ak_rw` | Δ `RealWaste` | `H:U (w2w)` | Ratio | `p` | In-UNK | OOD Blk | Safe-OOD | AK M-Str(E2E) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **P0. Production (5 Guards, M=0.08, Y=0.85)** | **+1.90%** | **+2.14%** | **+6.32%** | **+3.30%** | **314:1 (13)** | **314.0** | **<1e-4** | **39.75%** | **85.86%** | **87.36%** | **42.67%** |
+| P1. No Conf Cap (M=0.08, Y=1.0) | +2.10% | +2.80% | +10.43% | +3.70% | 451:5 (13) | 90.2 | <1e-4 | 37.89% | 81.23% | 85.73% | 45.22% |
+| P2. Stricter Margin (M=0.10, Y=0.85) | +1.80% | +1.97% | +5.43% | +2.25% | 263:0 (9) | ∞ | <1e-4 | 40.49% | 87.23% | 88.61% | 41.81% |
+| P3. Looser Margin (M=0.04, Y=0.85) | +1.97% | +2.14% | +7.00% | +4.15% | 360:9 (36) | 40.0 | <1e-4 | 38.74% | 84.73% | 86.36% | 43.00% |
+| P4. No Margin Guard (M=0.00, Y=0.85) | +1.90% | +2.47% | +7.00% | +3.20% | 364:32 (39) | 11.38 | <1e-4 | 38.34% | 84.36% | 85.98% | 43.03% |
+| P5. No Generic Anchor (Gen=OFF, Y=0.85) | +1.90% | +2.14% | +6.36% | +3.30% | 315:1 (13) | 315.0 | <1e-4 | 39.74% | 85.86% | 87.36% | 42.73% |
+| P6. No Non-Waste Guard (NW=OFF, Y=0.85) | +1.90% | +2.14% | +6.32% | +3.30% | 314:1 (13) | 314.0 | <1e-4 | 39.75% | 85.86% | 87.36% | 42.67% |
+| P7. No Unknown Gate (Always-On, Y=0.85) | +1.93% | +2.80% | +6.64% | +3.75% | 337:1 (13) | 337.0 | <1e-4 | 39.75% | 85.86% | 87.36% | 42.88% |
+
+**Kiểm định McNemar bắt cặp:**
+- **P0 (`Y=0.85`) vs P1 (`Y=1.0`):** `4` vs `137`, `p < 1e-4`.
+- **P0 (`Y=0.85`) vs P7 (`No Unknown Gate, Y=0.85`):** `0` vs `23`, `p < 1e-4` (giữ cổng `UNKNOWN` theo nguyên tắc *Đồng thuận trước — Bất đồng mới kiểm chứng*, đánh đổi `23/8408 ≈ 0.27%`).
 
 ---
 
-## 6. Phân tích quyết định chọn cấu hình Production: `6cls_only` + `Y = 0.85`
+## 5. Bảng 3 (`Tier-1 Recovery`), Bảng 4 (`held_out` 50%) & Chi tiết OOD
 
-Nhóm **chốt cấu hình `Unknown-Gated (6cls_only, T=0.28, M=0.08, NW+0.02, Y=0.85)`** vì đạt sự cân bằng tốt nhất giữa độ chính xác, độ tin cậy khi sửa lỗi và phòng thủ OOD:
+### Bảng 3 — Tier-1 Recovery (`conf 0.15–0.35`, khi Primary `MISS`)
 
-1. **So với `Y = 1.0` (`459 : 5`):**
-   - `Y = 0.85` nâng tỷ lệ **`Helped : Hurt` từ `91.8 : 1` lên `321 : 1`**, đạt **`0` ca sửa sai trên 3/4 tập dữ liệu** (`mostafaabla`: `53:0`, `vn_test`: `13:0`, `ak_rw`: `188:0`, chỉ `1` ca trên `RealWaste`).
-   - Giữ **`OOD Block Rate` tổng ở `85.73%`** (riêng `vn_test` `Milk_box`/`Paper_cup` tăng mạnh từ `74.62% → 86.29%`, `ak_rw` từ `70.43% → 77.96%`, và `mostafaabla` `battery` giữ vững **`99.32%`**).
-   - Đạt **`VN Precision` (`67.05%`) và `ak_rw Precision` (`81.02%`) cao nhất toàn bảng**, đồng thời giữ `OOD 1-Tap Hint Recall` trên `vn_test` ở **`36.04%`** (so với `31.98%` ở `Y=1.0`).
-   - Tăng `ak_rw` 4-Stream Macro Recall từ **`32.58%` (YOLO Only) → `46.46%` (Support-Only) → `59.20%`**, trong khi `Y=1.0` chỉ nhỉnh hơn `+3.44%` (`62.64%`) nhưng phải đánh đổi `-11.67%` `OOD Block` trên `vn_test`.
-2. **So với `6cls_plus_ood`:**
-   - Tự động override sang OOD gây **`2.16%` False OOD** (riêng `RealWaste` lên tới **`5.45%`**), làm `OOD Block Rate` tụt xuống **`54.07%`** và tỷ lệ `Helped:Hurt` giảm còn `8.02 : 1` (`433:54`). Giữ `6cls_only` + nút gợi ý 1 chạm đảm bảo **`0.00%` False OOD**.
-3. **So với `Soft-Prior (a=0.025)`:**
-   - Dù 6-Class Acc bề mặt cao hơn (`79.50%`), `Soft-Prior` phá hỏng **`297` ca YOLO đang đoán đúng** (`Ratio = 4.73:1`), làm **`OOD Block Rate = 0.00%`** (100% pin, hộp sữa, cốc giấy bị ép vào 6 lớp thường), và kéo **`VN Stream Acc` xuống thấp nhất bảng (`73.68%`)**. Điều này khẳng định không thể tối ưu closed-set accuracy bằng cách hy sinh an toàn OOD.
-4. **Vai trò của các chốt trong Bảng 2:**
-   - `Margin = 0.08` là chốt quyết định: bỏ `Margin` (`M=0.00`) khiến `Hurt` tăng vọt từ `5 → 74` (`Ratio 7.12:1`), nới xuống `M=0.04` khiến `Hurt` tăng lên `28` (`Ratio 18.61:1`).
-   - Hai neo `_generic_*` và `_non_waste_* + 0.02` không làm mất điểm trên ảnh đã crop sạch (`459:5` vs `460:5`), đồng thời đóng vai trò van bảo hiểm bắt buộc cho ảnh người dùng chụp ngoài thực tế có bàn tay, khuôn mặt hoặc nền phòng.
+| Tập dữ liệu | Primary MISS | Có ứng viên | In-Domain cứu | Cứu ĐÚNG | Cứu SAI | OOD lọt sai |
+|---|---:|---:|---:|---:|---:|---:|
+| `ak_rw` | 177 | 119 | 14 | **14** | 0 | 0 |
+| `mostafaabla` | 41 | 38 | 4 | **3** | 1 | 0 |
+| `realwaste` | 758 | 265 | 33 | 16 | 17 | 5 |
+| `vn_test` | 25 | 18 | 4 | 2 | 2 | 1 |
+
+### Bảng 4 — Ổn định trên `held_out` 50%
+
+| Phương án | MB | VN | AK | RW | TB 4 | `H:U (w2w)` | In-UNK | OOD Blk | Safe-OOD |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1. YOLO26s v8 Only | 88.93% | 81.64% | 55.07% | 41.10% | 66.69% | 0:0 (0) | 0.00% | 0.00% | 0.00% |
+| 2. Support-Only | 88.93% | 81.64% | 55.07% | 41.10% | 66.69% | 0:0 (0) | 44.61% | 89.85% | 90.36% |
+| 3. Soft-Prior (No Reject) | 94.60% | 92.79% | 81.64% | 50.40% | 79.86% | 729:145 (100) | 0.00% | 0.00% | 13.45% |
+| 4. Soft-Prior + Gate (Fair) | 94.60% | 92.79% | 81.64% | 50.40% | 79.86% | 729:145 (100) | 30.45% | 67.77% | 76.65% |
+| 5. `6cls_plus_ood` (Y=1.0) | 90.20% | 84.26% | 64.50% | 42.70% | 70.41% | 206:31 (64) | 36.67% | 52.03% | 86.04% |
+| 6. `6cls_only` — Base (Y=1.0) | 90.80% | 84.92% | 65.00% | 45.00% | 71.43% | 219:3 (6) | 38.60% | 80.46% | 84.77% |
+| **7. `6cls_only` — Production (Y=0.85)** | **90.73%** | **83.93%** | **60.50%** | **44.50%** | **69.92%** | **144:0 (6)** | **40.65%** | **85.53%** | **86.80%** |
+
+### Chi tiết OOD — Cấu hình Production (`7. 6cls_only, Y=0.85`)
+
+| Tập dữ liệu OOD | Phát hiện | Chặn `UNKNOWN` | `OOD Block` | `Safe OOD Stream` | `1-Tap Hint Recall` |
+|---|---:|---:|---:|---:|---:|
+| `ak_rw` (`paper_cups`/`aerosol`) | 186 | 145 | **77.96%** | **79.03%** | **36.56%** |
+| `mostafaabla` (`battery`) | 292 | 291 | **99.66%** | **99.66%** | **18.15%** |
+| `realwaste` (`misc_trash`) | 124 | 80 | **64.52%** | **64.52%** | — |
+| `vn_test` (`milk_box`/`paper_cup`) | 197 | 170 | **86.29%** | **91.37%** | **50.76%** |
+
+### 5.5. Kiểm chứng ngưỡng bằng Grid Search trên `dev` (50%) & `held_out` (50%)
+
+Quét **1.380 tổ hợp Stage 2A/2B** (`202` điểm Pareto, `1.85s`) và **28 tổ hợp Stage 2C** chỉ trên `dev` (50%), sau đó khóa tham số và xác nhận độc lập trên `held_out` (50%):
+- **Stage 2A/2B (`0.25 / tx=0.24 / T=0.28 / M=0.08 / Y=0.85`):** giữ nguyên — chỉ `1/1.380` điểm lấn át trên `dev` (`+0.02%`, nhưng tăng `w2w` `7 → 10`); `Grid-A` đẩy `In-UNK` lên `48.88%`; `Grid-C` gây `9` ca `Hurt` trên `held_out`.
+- **Stage 2C (`0.29/0.04 → 0.26/0.08`):** cải thiện cả 2 chiều trên **`held_out` (50%)** — `OOD Hint Recall` `22.99% → 32.54%` (`+9.55 pp`), `False Hazard Hint` `1.32% → 0.87%` (`−34%`), không tác động đến 2A/2B.
+
+Chi tiết độ nhạy 1 chiều và bộ câu hỏi bảo vệ xem tại [stage2-threshold-calibration.md](stage2-threshold-calibration.md).
 
 ---
 
-## 7. Hạn chế hiện tại & Hướng phát triển
+## 6. Lý do chốt `6cls_only` + `Y = 0.85` & Hạn chế
 
-1. **Domain gap ở Stage 1 YOLO:** các vật thể trong suốt (`Plastic_cup → glass`), chai nhựa nhãn màu sặc sỡ và ảnh rác hữu cơ đơn lẻ trên nền trơn vẫn có thể bị YOLO đoán nhầm hoặc bỏ sót (cứu hộ một phần nhờ Tier-1 Recovery).
-2. **OOD chưa có lớp detector riêng:** hộp sữa, ly giấy, pin và rác điện tử hiện được xử lý an toàn qua chặn `UNKNOWN` + gợi ý 1 chạm `cross_class_hint` (chưa nhận diện trực tiếp ở Stage 1).
-3. **Hướng nâng cấp Stage 2 trong tương lai (`MobileCLIP-S2`):** thử nghiệm riêng trên cùng 4 tập cho thấy `MobileCLIP-S2 (datacompdr)` nâng `VN Precision` lên **`88.68%`** và `OOD Block` trên `vn_test` lên **`95.94%`**, đồng thời trong bài kiểm tra `Unknown-Gated Override` (`6cls_only`, `T=0.28, M=0.08, Y=0.85`) đạt **`280 : 0`** (`0` ca sửa sai trên `8,408` ảnh). Nếu dự án chuyển sang phiên bản kế tiếp (sau báo cáo hiện tại), nâng cấp backbone Stage 2 lên `MobileCLIP-S2` là phương án có ROI cao nhất.
+1. **So với `4. Soft-Prior + Gate (Fair)`:** dù `Soft-Prior` có 6-class Acc cao hơn (79.43%), nó phá hỏng **302 ca YOLO đúng** (`4.62:1`, `198 w2w`), kéo `OOD Block` còn **69.09%** và `Safe-OOD` còn **77.72%**. `Production (Y=0.85)` đạt **`314:1`** (`144:0` trên `held_out` 50%), **`85.86% OOD Block`** / **`87.36% Safe OOD Stream`**, và **`83.75% ak_rw 4-Stream Macro Recall (Matched)`**.
+2. **So với `P1 (Y=1.0)`:** chấp nhận ít hơn 137 ca `Helped` (`4` vs `137`, `p < 1e-4`) để cắt `Hurt` từ `5 → 1`, tăng `OOD Block` `+4.63%` (`vn_test` `+11.67%`).
+3. **Hạn chế trung thực:** `In-Domain Unknown = 39.75%`, `False Hazard Hint = 0.91%`, `Tier-1 Recovery` yếu trên nền nhiễu `RealWaste` (`16:17`, `5` OOD lọt sai), chưa có lớp detector OOD riêng và tập test nội bộ `1,769` ảnh của `multiclass_final_v8` chưa mở.
+4. **Hướng nâng cấp tương lai:** `MobileCLIP-S2 (datacompdr)` (thử nghiệm riêng đạt `88.68%` VN Precision, `95.94%` OOD Block VN, `280:0`) và OOD/hazard veto ở nhánh `matched`.

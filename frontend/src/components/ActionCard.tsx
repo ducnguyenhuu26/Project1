@@ -99,7 +99,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
   const clipPct = detection.clip_confidence != null ? `${Math.round(detection.clip_confidence * 100)}%` : '';
 
   const askPrompt = isUnknown
-    ? `Hệ thống YOLO phát hiện một món đồ thuộc nhóm ${card.category_id} nhưng chưa khớp tên cụ thể trong 201 mục KB. Hãy hướng dẫn mình cách phân loại và xử lý an toàn cho món đồ này.`
+    ? `Hệ thống chưa xác định chắc chắn món đồ này (Stage 1 nghi nhóm ${card.category_id}, chưa khớp tên cụ thể trong 201 mục KB). Hãy hướng dẫn mình cách phân loại và xử lý an toàn cho món đồ này.`
     : `Mình vừa quét được "${card.object_name}" (luồng đề xuất: ${card.stream_label}). Mình cần lưu ý gì thêm khi phân loại và xử lý tại nhà?`;
 
   return (
@@ -137,7 +137,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
             : detection.match_status === 'matched'
               ? `Stage 2 CLIP: ${detection.item_name_vi ?? card.object_name}${clipPct ? ` (${clipPct})` : ''}`
               : detection.match_status === 'unknown_object'
-                ? `Stage 2 CLIP: Hướng dẫn chung nhóm ${yoloLabel}`
+                ? 'Stage 2 CLIP: Chưa xác định (UNKNOWN)'
                 : 'Stage 2: Dùng trực tiếp nhóm YOLO'}
         </span>
         {detection.override_note_vi && (

@@ -61,6 +61,12 @@ STREAM_VISUALS: dict[str, dict[str, Any]] = {
         "tone": "neutral",
         "priority": 7,
     },
+    "unknown": {
+        "bin_label": "CHƯA XÁC ĐỊNH · CẦN KIỂM TRA",
+        "bin_color": "#64748b",
+        "tone": "neutral",
+        "priority": 4,
+    },
 }
 
 CATEGORY_DEFAULT_STREAM: dict[str, str] = {
@@ -217,9 +223,51 @@ def build_quick_card(
     cat_key = category_id if (category_id and category_id in TAXONOMY_ITEMS) else "plastic"
     cat_info = TAXONOMY_ITEMS.get(cat_key, {})
     mat = MATERIALS.get(cat_key) or MATERIALS.get(cat_info.get("material_id", ""), {})
+    cat_name = cat_info.get("name_vi") or mat.get("name") or "Chưa xác định"
+
+    is_unknown_abstention = match_status in {"unknown_object", "matched"}
+    if is_unknown_abstention:
+        visual = STREAM_VISUALS["unknown"]
+        do_now = [
+            "Kiểm tra chất liệu thực tế và chọn món gần đúng trong danh sách gợi ý hoặc tra cứu 201 mục KB bên dưới.",
+            "Giữ riêng tạm thời nếu nghi là bao bì nhiều lớp (hộp sữa, cốc giấy tráng nhựa), pin, đồ điện tử hoặc có dính dầu mỡ/hóa chất.",
+        ]
+        if mat.get("do"):
+            do_now.append(f"Chỉ áp dụng hướng dẫn nhóm {cat_name} nếu bạn tự xác nhận đúng chất liệu: {mat['do'][0]}")
+        avoid_now = [
+            "Không mặc định bỏ vào thùng tái chế khi chưa xác định rõ loại vật liệu hoặc tình trạng sạch.",
+            "Không trộn chung với rác ướt hoặc rác nguy hại khi chưa chắc chắn.",
+        ]
+        cautions = ([mat["caution"]] if mat.get("caution") else [])[:2]
+
+        return {
+            "mode": "coarse_fallback",
+            "match_status": "unknown_object",
+            "object_id": None,
+            "object_name": f"Chưa xác định rõ (nghi nhóm {cat_name})",
+            "category_id": cat_key,
+            "stream_id": "unknown",
+            "stream_label": "Chưa xác định (cần kiểm tra)",
+            "bin_label": visual["bin_label"],
+            "bin_color": visual["bin_color"],
+            "tone": visual["tone"],
+            "priority": visual["priority"],
+            "headline": f"Hệ thống chưa xác định chắc chắn món đồ này (Stage 1 nghi nhóm {cat_name}) — chưa xếp vào luồng Tái chế.",
+            "primary_advice": f"Món đồ chưa khớp rõ mẫu nào trong phạm vi nhận diện tự động (có thể thuộc nhóm {cat_name} hoặc nằm ngoài 6 nhóm hỗ trợ). Vui lòng chọn món gần đúng hoặc tra cứu thủ công trong 201 mục KB.",
+            "do_now": do_now,
+            "avoid_now": avoid_now,
+            "cautions": cautions,
+            "quick_chips": [],
+            "answers": {},
+            "why": "Hệ thống áp dụng nguyên tắc Precision-First: khi không chắc chắn tên vật thể hoặc gặp món ngoài 6 nhóm huấn luyện, hệ thống giữ trạng thái CHƯA XÁC ĐỊNH thay vì đoán bừa luồng xử lý.",
+            "next_step": mat.get("vn_tip"),
+            "sources": [],
+            "notice": KB["notice"],
+            "review_status": "unknown_object_abstention",
+        }
+
     stream_id = CATEGORY_DEFAULT_STREAM.get(cat_key, "special_collection")
     visual = STREAM_VISUALS.get(stream_id, STREAM_VISUALS["special_collection"])
-    cat_name = cat_info.get("name_vi") or mat.get("name") or "Chưa xác định"
 
     do_now = list(mat.get("do", []))[:3] or [
         "Kiểm tra chất liệu thực tế và mức độ sạch trước khi bỏ chung.",
@@ -232,7 +280,7 @@ def build_quick_card(
 
     return {
         "mode": "coarse_fallback",
-        "match_status": match_status if match_status != "matched" else "unknown_object",
+        "match_status": match_status,
         "object_id": None,
         "object_name": f"Vật thể thuộc nhóm {cat_name}",
         "category_id": cat_key,

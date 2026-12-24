@@ -35,8 +35,8 @@ OVERRIDE_MIN_RAW = 0.28
 OVERRIDE_MARGIN = 0.08
 OVERRIDE_NW_MARGIN = 0.02
 OVERRIDE_MAX_YOLO_CONF = 0.85
-CROSS_HINT_MIN_RAW = 0.29
-CROSS_HINT_MARGIN = 0.04
+CROSS_HINT_MIN_RAW = 0.26
+CROSS_HINT_MARGIN = 0.08
 CROSS_HINT_NW_MARGIN = 0.02
 DUAL_SCALE_TIGHT_WEIGHT = 0.65
 DUAL_SCALE_CTX_WEIGHT = 0.35
@@ -391,7 +391,7 @@ class LocalCLIPRefiner:
         best_in_cat_raw: float,
         max_non_waste: float,
     ) -> dict[str, Any] | None:
-        """Auto-override strictly inside YOLO's 6 classes when in-class match is UNKNOWN and all 4 guards pass."""
+        """Auto-override strictly inside YOLO's 6 classes when in-class match is UNKNOWN and all 5 guards pass (T, Margin, Generic, Non-Waste, YOLO conf <= 0.85)."""
         import math
 
         if yolo_category_id not in YOLO_SIX_CLASSES:
@@ -546,10 +546,10 @@ class LocalCLIPRefiner:
                 "non_waste_reason": None,
                 "category_id": yolo_category_id,
                 "kb_object_id": None,
-                "item_name_vi": f"{short_coarse} (món khác)",
+                "item_name_vi": f"Chưa xác định (nghi {short_coarse})",
                 "match_status": "unknown_object",
                 "stage2_override": False,
-                "override_note_vi": "Chưa khớp rõ món mẫu trong nhóm; dùng hướng dẫn chung của nhóm vật liệu.",
+                "override_note_vi": "CLIP chưa khớp rõ món mẫu trong phạm vi hỗ trợ; giữ trạng thái chưa xác định để người dùng kiểm tra.",
                 "clip_confidence": round(float(top1_prob), 3),
                 "raw_similarity": round(float(top1_raw), 4),
                 "max_non_waste_similarity": round(float(max_non_waste), 4),

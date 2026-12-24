@@ -307,10 +307,10 @@ def build_app(mode: str | None = None, detector=None, clip_refiner=None) -> Fast
                 if blocked_override:
                     short_cat = (cat_info["name_vi"] if cat_info else row["label"]).split("/")[0].strip()
                     row["kb_object_id"] = None
-                    row["item_name_vi"] = f"{short_cat} (món khác)"
+                    row["item_name_vi"] = f"Chưa xác định (nghi {short_cat})"
                     row["match_status"] = "unknown_object"
                     row["stage2_override"] = False
-                    row["override_note_vi"] = "Chưa khớp rõ món mẫu trong nhóm; dùng hướng dẫn chung của nhóm vật liệu."
+                    row["override_note_vi"] = "CLIP chưa khớp rõ món mẫu trong phạm vi hỗ trợ; giữ trạng thái chưa xác định để người dùng kiểm tra."
                 else:
                     row["kb_object_id"] = clip_out.get("kb_object_id")
                     row["item_name_vi"] = clip_out.get("item_name_vi")

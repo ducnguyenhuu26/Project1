@@ -40,10 +40,10 @@ it('keeps technical details in the assistant request instead of the action card'
 it('renders cross_class_hint button and calls postQuickAdvice with hint category', async () => {
   mockPostQuickAdvice.mockReset();
   const baseCard: QuickCard = {
-    mode: 'coarse_fallback', match_status: 'unknown_object', object_id: null, object_name: 'Giấy (món khác)',
-    category_id: 'paper', stream_id: 'recyclable', stream_label: 'Tái chế', bin_label: 'TÁI CHẾ',
-    bin_color: '#1d4ed8', tone: 'recyclable', priority: 5, headline: 'Hướng dẫn chung nhóm giấy',
-    primary_advice: 'Kiểm tra loại giấy', do_now: ['Xem có tráng nhựa không'], avoid_now: ['Không bỏ lẫn rác ướt'], cautions: [],
+    mode: 'coarse_fallback', match_status: 'unknown_object', object_id: null, object_name: 'Chưa xác định rõ (nghi nhóm Giấy)',
+    category_id: 'paper', stream_id: 'unknown', stream_label: 'Chưa xác định (cần kiểm tra)', bin_label: 'CHƯA XÁC ĐỊNH · CẦN KIỂM TRA',
+    bin_color: '#64748b', tone: 'neutral', priority: 4, headline: 'Hệ thống chưa xác định chắc chắn món đồ này',
+    primary_advice: 'Kiểm tra chất liệu thực tế', do_now: ['Chọn món gần đúng'], avoid_now: ['Không mặc định bỏ vào thùng tái chế'], cautions: [],
     quick_chips: [], answers: {}, why: null, next_step: null, sources: [],
   };
   const nextCard: QuickCard = {
@@ -62,6 +62,8 @@ it('renders cross_class_hint button and calls postQuickAdvice with hint category
     },
   };
   render(<ActionCard detection={detection} selectedCategory="paper" />);
+  expect(screen.getByText('CHƯA XÁC ĐỊNH · CẦN KIỂM TRA')).toBeTruthy();
+  expect(screen.getByText('Stage 2 CLIP: Chưa xác định (UNKNOWN)')).toBeTruthy();
   expect(screen.getByText(/Gợi ý ngoài nhóm YOLO/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Hộp sữa giấy nhiều lớp' }));
   await waitFor(() => {
