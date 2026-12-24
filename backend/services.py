@@ -151,20 +151,43 @@ def summarize(detections: list[Detection], corrections: dict[str, str] | None = 
             for category_id, count in counts.items()]
 
 
-def answer_chat(message: str, category_ids: list[str]) -> dict:
-    query = message.strip().lower()
+def answer_chat(message: str, category_ids: list[str], language: str = "vi") -> dict:
+    query = message.strip().casefold()
     if not query:
-        return {"answer": "Hãy nhập câu hỏi về cách phân loại hoặc xử lý rác.", "category_id": None}
-    if any(word in query for word in ["đốt", "cháy", "burn"]):
-        return {"answer": KNOWLEDGE["faq"][1]["answer"], "category_id": None}
-    if any(word in query for word in ["tái chế", "recycle"]):
-        return {"answer": KNOWLEDGE["faq"][0]["answer"], "category_id": None}
+        answer = "Ask a question about sorting or handling waste." if language == "en" else "Hãy nhập câu hỏi về cách phân loại hoặc xử lý rác."
+        return {"answer": answer, "category_id": None}
+    for faq in KNOWLEDGE["faq"]:
+        translation = faq.get("translation", {})
+        terms = [faq.get("question", ""), *faq.get("keywords", []),
+                 translation.get("question", ""), *translation.get("keywords", [])]
+        if any(term and term.casefold() in query for term in terms):
+            answer = translation.get("answer", faq["answer"]) if language == "en" else faq["answer"]
+            return {"answer": answer, "category_id": None}
     for item in KNOWLEDGE["materials"]:
-        terms = [item["name"].lower(), item["id"], *item.get("examples", []), *item.get("synonyms", [])]
-        if any(term in query for term in terms):
+        translation = item.get("translation", {}) if language == "en" else {}
+        terms = [item["name"], item["id"], *item.get("examples", []), *item.get("synonyms", []),
+                 translation.get("name", ""), *translation.get("examples", []), *translation.get("synonyms", [])]
+        if any(term and term.casefold() in query for term in terms):
+            name = translation.get("name", item["name"])
+            do = translation.get("do", item["do"])
+            caution = translation.get("caution", item["caution"])
+            tip = translation.get("tip", item["vn_tip"])
+            if language == "en":
+                return {"answer": f"{name}: {' '.join(do)} Note: {caution} {tip}",
+                        "category_id": item["id"], "material_id": item["id"]}
             return {"answer": f"{item['name']}: {' '.join(item['do'])} Lưu ý: {item['caution']} {item['vn_tip']}", "category_id": item["id"], "material_id": item["id"]}
     if category_ids:
         item = MATERIALS.get(category_ids[0])
         if item:
+            translation = item.get("translation", {}) if language == "en" else {}
+            name = translation.get("name", item["name"])
+            do = translation.get("do", item["do"])
+            caution = translation.get("caution", item["caution"])
+            if language == "en":
+                return {"answer": f"For {name.lower()} in your scan: {' '.join(do)} {caution}",
+                        "category_id": item["id"], "material_id": item["id"]}
             return {"answer": f"Với {item['name'].lower()} trong kết quả: {' '.join(item['do'])} {item['caution']}", "category_id": item["id"], "material_id": item["id"]}
-    return {"answer": "Mình chưa có hướng dẫn được kiểm chứng cho câu hỏi này. Hãy tra cứu một nhóm trong thư viện rác hoặc hỏi đơn vị thu gom tại địa phương.", "category_id": None, "material_id": None}
+    answer = ("I don't have verified guidance for that yet. Browse a material in the library or check with your local collection service."
+              if language == "en" else
+              "Mình chưa có hướng dẫn được kiểm chứng cho câu hỏi này. Hãy tra cứu một nhóm trong thư viện rác hoặc hỏi đơn vị thu gom tại địa phương.")
+    return {"answer": answer, "category_id": None, "material_id": None}

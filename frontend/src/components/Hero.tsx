@@ -10,7 +10,7 @@ export function Hero({ onSample, supportedCount }: { onSample: () => void; suppo
     <div className="hero-stripe" aria-hidden="true"/>
     <div className="wrap hero-inner"><div className="hero-content">
       <div className="eyebrow intro1">{content.hero.eyebrow}<i aria-hidden="true"/></div>
-      <h1 className="intro2" id="hero-title">{language==='en'?<><span>SEE THE WASTE </span><span><em>UNDERSTAND THE NEXT STEP</em></span></>:<><span>NHÌN THẤY RÁC </span><span><em>HIỂU CÁCH XỬ LÝ</em></span></>}</h1>
+      <h1 className="intro2" id="hero-title">{language==='en'?<><span>SPOT THE WASTE </span><span><em>SORT IT RIGHT</em></span></>:<><span>NHÌN THẤY RÁC </span><span><em>HIỂU CÁCH XỬ LÝ</em></span></>}</h1>
       <p className="hero-desc intro3">{content.hero.description}</p>
       <div className="actions intro3"><a className="btn btn-primary" href="#studio"><ScanLine size={16}/>&nbsp; {content.hero.primaryAction} <span>↗</span></a><a className="btn" href="#story">{content.hero.secondaryAction} ↗</a></div>
       <button className="hero-demo-link" onClick={onSample}><ArrowRight size={14}/> {t('Chạy ảnh mẫu qua Scan Studio','Run sample in Scan Studio')}</button>

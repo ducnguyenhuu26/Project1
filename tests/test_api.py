@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from backend.main import build_app
+from backend.main import build_app, localized_material
 from backend.services import RealYOLODetector
 
 
@@ -49,6 +49,76 @@ def test_knowledge_and_grounded_chat():
     assert "Không tự đốt" in client.post("/api/v1/chat", json={"message": "Có nên đốt nhựa không?"}).json()["answer"]
     unknown = client.post("/api/v1/chat", json={"message": "Cho tôi biết lượng khí thải carbon chính xác?"}).json()["answer"]
     assert "chưa có" in unknown
+
+
+def test_assistant_replies_in_requested_language():
+    client = TestClient(build_app(mode="demo"))
+    vi = client.post("/api/v1/chat", json={"message": "Có nên đốt rác không?"}).json()["answer"]
+    en = client.post("/api/v1/chat?lang=en", json={"message": "Should I burn waste?"}).json()["answer"]
+    assert vi.startswith("Không tự đốt")
+    assert en == "No. Do not burn household waste, plastic, or mixed waste. Sort it and use the appropriate local collection service."
+
+    vi_battery = client.post(
+        "/api/v1/chat",
+        json={"message": "Pin cũ xử lý thế nào?", "category_ids": ["plastic"]},
+    ).json()["answer"]
+    en_battery = client.post(
+        "/api/v1/chat?lang=en",
+        json={"message": "How should old batteries be handled?", "category_ids": ["plastic"]},
+    ).json()["answer"]
+    assert vi_battery.startswith("Giữ pin cũ riêng")
+    assert en_battery.startswith("Keep old batteries separate")
+
+    advice = client.post(
+        "/api/v1/chat?lang=en",
+        json={"message": "How should I handle it?", "category_ids": ["plastic"]},
+    ).json()["answer"]
+    assert advice.startswith("For plastic in your scan:")
+    assert "Empty and rinse" in advice
+
+    faq = client.get("/api/v1/waste-types?lang=en").json()["faq"]
+    assert faq[1]["question"] == "Should I burn waste?"
+    assert faq[1]["answer"] == en
+
+
+def test_knowledge_and_scan_localize_to_english():
+    client = TestClient(build_app(mode="demo"))
+    vi = client.get("/api/v1/waste-types").json()
+    en = client.get("/api/v1/waste-types?lang=en").json()
+    assert vi["materials"][0]["name"] == "Nhựa"
+    assert en["materials"][0]["name"] == "Plastic"
+    assert en["materials"][0]["do"][0] == "Empty and rinse if practical, then let dry."
+    assert next(item for item in en["categories"] if item["id"] == "plastic")["label"] == "Plastic"
+
+    quick_advice = client.get("/api/v1/quick-advice?category_id=plastic&lang=en")
+    assert quick_advice.status_code == 200
+    assert quick_advice.json()["do"][0] == "Empty and rinse if practical, then let dry."
+
+    scan = client.post(
+        "/api/v1/scans?lang=en",
+        files={"image": ("wastewise-sample.png", png(960, 560), "image/png")},
+    ).json()
+    assert scan["detections"][0]["label"] == "Plastic"
+    assert scan["summary"][0]["name"] == "Plastic"
+    assert scan["advice"][0]["do"][0] == "Empty and rinse if practical, then let dry."
+
+
+def test_english_localization_falls_back_to_vietnamese_when_missing():
+    material = {
+        "name": "Tên tiếng Việt",
+        "examples": [],
+        "description": "Mô tả tiếng Việt",
+        "do": ["Hướng dẫn tiếng Việt"],
+        "avoid": [],
+        "caution": "Lưu ý tiếng Việt",
+        "vn_tip": "Mẹo tiếng Việt",
+    }
+
+    localized = localized_material(material, "en")
+
+    assert localized["name"] == "Tên tiếng Việt"
+    assert localized["do"] == ["Hướng dẫn tiếng Việt"]
+    assert localized["vn_tip"] == "Mẹo tiếng Việt"
 
 
 def test_real_detector_uses_configured_device(monkeypatch):

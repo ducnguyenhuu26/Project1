@@ -1,4 +1,4 @@
-import type { Health, Knowledge, Scan } from '../types';
+import type { Health, Knowledge, Material, Scan } from '../types';
 
 const API = (import.meta as ImportMeta & { env: { VITE_API_URL?: string } }).env.VITE_API_URL || '';
 
@@ -20,13 +20,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export const getKnowledge = () => request<Knowledge>('/api/v1/waste-types');
+export const getKnowledge = (language: 'vi' | 'en' = 'vi') => request<Knowledge>(`/api/v1/waste-types?lang=${language}`);
 export const getHealth = () => request<Health>('/api/v1/health');
-export function postScan(file: File, signal: AbortSignal) {
+export const getQuickAdvice = (categoryId: string, language: 'vi' | 'en' = 'vi') =>
+  request<Material>(`/api/v1/quick-advice?category_id=${encodeURIComponent(categoryId)}&lang=${language}`);
+export function postScan(file: File, signal: AbortSignal, language: 'vi' | 'en' = 'vi') {
   const form = new FormData(); form.append('image', file);
-  return request<Scan>('/api/v1/scans', { method: 'POST', body: form, signal });
+  return request<Scan>(`/api/v1/scans?lang=${language}`, { method: 'POST', body: form, signal });
 }
-export const postChat = (message: string, categoryIds: string[]) => request<{ answer?: string }>('/api/v1/chat', {
+export const postChat = (message: string, categoryIds: string[], language: 'vi' | 'en' = 'vi') => request<{ answer?: string }>(`/api/v1/chat?lang=${language}`, {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ message, category_ids: categoryIds }),
 });

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { siteContent, siteContentEn } from '../content/siteContent';
 import { useReveal } from '../lib/useReveal';
-import { useLanguage } from '../lib/language';
+import { localizeMaterial, useLanguage } from '../lib/language';
 import type { HistoryEntry, Knowledge } from '../types';
 
 export function KnowledgeSections({knowledge,supportedIds}:{knowledge:Knowledge|null;supportedIds:string[]}){
   const {language,t}=useLanguage(); const content=(language==='en'?siteContentEn:siteContent).library;
-  const[active,setActive]=useState('');const[query,setQuery]=useState('');const[filter,setFilter]=useState<'all'|'supported'|'manual'>('all');const ref=useReveal<HTMLElement>();const materials=knowledge?.materials??[];
+  const[active,setActive]=useState('');const[query,setQuery]=useState('');const[filter,setFilter]=useState<'all'|'supported'|'manual'>('all');const ref=useReveal<HTMLElement>();const materials=(knowledge?.materials??[]).map(m=>localizeMaterial(m,language,m.translation));
   const matches=useMemo(()=>materials.filter(m=>{const text=[m.name,m.id,...m.examples,...(m.synonyms??[])].join(' ').toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi'));const covered=supportedIds.includes(m.id)||knowledge?.categories.some(c=>c.material_id===m.id&&supportedIds.includes(c.id))===true;return text&&(filter==='all'||(filter==='supported'?covered:!covered));}),[materials,query,filter,supportedIds,knowledge]);
   const selected=matches.find(m=>m.id===active)??matches[0];
   const selectedSupported=selected?(supportedIds.includes(selected.id)||knowledge?.categories.some(c=>c.material_id===selected.id&&supportedIds.includes(c.id))===true):false;

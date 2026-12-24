@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { Material, MaterialTranslation } from '../types';
 
 export type Language = 'vi' | 'en';
 type LanguageContextValue = { language: Language; setLanguage: (language: Language) => void; t: (vietnamese: string, english: string) => string };
@@ -19,4 +20,19 @@ export function useLanguage() {
   const value = useContext(LanguageContext);
   if (!value) throw new Error('useLanguage must be used inside LanguageProvider');
   return value;
+}
+
+export function localizeMaterial(material: Material, language: Language, translation?: MaterialTranslation) {
+  const english = language === 'en' ? translation : undefined;
+  return {
+    ...material,
+    name: english?.name ?? material.name,
+    examples: english?.examples ?? material.examples,
+    synonyms: english?.synonyms ?? material.synonyms,
+    description: english?.description ?? material.description,
+    do: english?.do ?? material.do,
+    avoid: english?.avoid ?? material.avoid,
+    caution: english?.caution ?? material.caution,
+    tip: english?.tip ?? material.vn_tip,
+  };
 }

@@ -9,6 +9,15 @@
     {
       "id": "plastic",
       "name": "Nhựa",
+      "translation": {
+        "name": "Plastic",
+        "examples": ["plastic bottle", "bottle cap", "straw", "plastic cup"],
+        "description": "Plastic items. The image cannot confirm the resin type or how clean they are.",
+        "do": ["Empty and rinse if practical, then let dry.", "Separate bottles and caps if your local collector asks."],
+        "avoid": ["Do not burn plastic or mix it with food waste."],
+        "caution": "Dirty, layered, or chemical-contaminated packaging needs local disposal guidance.",
+        "tip": "Check which plastics your local collector accepts."
+      },
       "ai_class": 0,
       "examples": [
         "chai nhựa",
@@ -30,6 +39,15 @@
     {
       "id": "paper",
       "name": "Giấy / bìa",
+      "translation": {
+        "name": "Paper / cardboard",
+        "examples": ["cardboard box", "scrap paper", "cardboard"],
+        "description": "Paper and cardboard. The model may mistake plastic-coated or layered cartons for plain paper.",
+        "do": ["Keep dry, flatten, and separate from wet waste."],
+        "avoid": ["Do not assume paper cups or milk cartons recycle like plain paper."],
+        "caution": "Check before sorting greasy, coated, or layered paper packaging.",
+        "tip": "Collect clean paper separately and follow local rules."
+      },
       "ai_class": 1,
       "examples": [
         "thùng carton",
@@ -49,6 +67,15 @@
     {
       "id": "metal",
       "name": "Kim loại",
+      "translation": {
+        "name": "Metal",
+        "examples": ["drink can", "metal lid", "tin can"],
+        "description": "Looks like metal. The image cannot confirm its contents or what it is made of.",
+        "do": ["Empty ordinary cans and collect separately if accepted."],
+        "avoid": ["Do not puncture, crush, or burn aerosol cans or pressurized containers."],
+        "caution": "Sharp edges can cut. Handle aerosol cans and chemical containers separately.",
+        "tip": "Check local collection rules for cans, scrap metal, and hazardous containers."
+      },
       "ai_class": 2,
       "examples": [
         "lon nước",
@@ -68,6 +95,16 @@
     {
       "id": "cigarette_litter",
       "name": "Đầu lọc thuốc lá",
+      "translation": {
+        "name": "Cigarette butt",
+        "examples": ["cigarette filter", "extinguished cigarette", "cigarette stub"],
+        "synonyms": ["filter", "cigarette ash", "cigarette stub"],
+        "description": "The model only recognizes an object shaped like a cigarette butt. It cannot tell if it is still hot or burning.",
+        "do": ["Pick it up only when fully out and cool; use a tool or suitable gloves if needed.", "Put it in residual waste according to local collection rules."],
+        "avoid": ["Do not touch a lit or hot butt.", "Do not put it in drains, toilets, soil, or paper/plastic recycling."],
+        "caution": "A cigarette butt can hold heat and residue. The image cannot confirm it is safe.",
+        "tip": "If it may still be smoldering, keep your distance and follow local safety guidance."
+      },
       "ai_class": null,
       "examples": [
         "đầu lọc thuốc lá",
@@ -94,6 +131,15 @@
     {
       "id": "battery",
       "name": "Pin / ắc quy",
+      "translation": {
+        "name": "Battery",
+        "examples": ["AA battery", "rechargeable battery"],
+        "description": "Manual lookup only; AI does not identify this item yet.",
+        "do": ["Keep the case intact, cover loose battery terminals if needed, and take it to an approved drop-off point."],
+        "avoid": ["Do not burn, dismantle, or put batteries in household waste."],
+        "caution": "Avoid direct contact with damaged, swollen, or leaking batteries.",
+        "tip": "Find a battery collection point listed by your local authority."
+      },
       "ai_class": null,
       "examples": [
         "pin tiểu",
@@ -112,6 +158,15 @@
     {
       "id": "glass",
       "name": "Thủy tinh",
+      "translation": {
+        "name": "Glass",
+        "examples": ["glass bottle", "broken glass"],
+        "description": "Manual lookup only; AI does not identify this item yet.",
+        "do": ["Wrap broken glass and mark it clearly before handing it over."],
+        "avoid": ["Do not leave broken glass loose in an unmarked trash bag."],
+        "caution": "Broken glass can injure collection workers.",
+        "tip": "Check whether your local collector accepts glass."
+      },
       "ai_class": null,
       "examples": [
         "chai thủy tinh",
@@ -130,6 +185,15 @@
     {
       "id": "organic",
       "name": "Rác hữu cơ",
+      "translation": {
+        "name": "Food waste",
+        "examples": ["leftover food", "fruit peel"],
+        "description": "Manual lookup only; AI does not identify this item yet.",
+        "do": ["Separate it only if your area has a suitable collection service."],
+        "avoid": ["Do not mix it with sharp objects or chemicals."],
+        "caution": "Keep it covered to reduce odors and pests.",
+        "tip": "Follow your local collection schedule and sorting rules."
+      },
       "ai_class": null,
       "examples": [
         "thức ăn thừa",
@@ -148,6 +212,15 @@
     {
       "id": "textile",
       "name": "Vải / quần áo",
+      "translation": {
+        "name": "Textiles / clothing",
+        "examples": ["old jacket", "used clothes", "fabric scraps", "fabric bedding"],
+        "description": "Fabric items and some woven goods. The image cannot confirm cleanliness or whether they can be reused.",
+        "do": ["If clean and usable, wash, repair, or take it to a verified reuse point.", "Keep dirty or torn fabric separate and check local collection guidance."],
+        "avoid": ["Do not wear or donate items that may be contaminated with chemicals, mold, or bodily fluids."],
+        "caution": "Textile may include stuffed toys or fabric-covered items. The model cannot confirm their contents or cleanliness.",
+        "tip": "Collection options vary by area; check before dropping items off."
+      },
       "ai_class": null,
       "examples": [
         "áo khoác cũ",
@@ -169,6 +242,15 @@
     {
       "id": "rubber",
       "name": "Cao su",
+      "translation": {
+        "name": "Rubber",
+        "examples": ["tire", "rubber sole"],
+        "description": "An image cannot confirm the material or whether it can be recycled.",
+        "do": ["Keep it separate and ask your local collector about suitable drop-off options."],
+        "avoid": ["Do not burn rubber."],
+        "caution": "Large items such as tires may need a specialist service.",
+        "tip": "Do not assume local collection accepts every type of rubber."
+      },
       "ai_class": null,
       "examples": [
         "lốp xe",
@@ -187,6 +269,15 @@
     {
       "id": "e_waste",
       "name": "Rác điện tử",
+      "translation": {
+        "name": "Electronic waste",
+        "examples": ["broken phone", "damaged charger", "electronic device"],
+        "description": "Devices may contain batteries and hazardous parts. The image cannot show their internal condition.",
+        "do": ["Keep the device intact and take it to a listed take-back program or authorized handler."],
+        "avoid": ["Do not dismantle, crush, burn, or put it in household waste."],
+        "caution": "Avoid contact with swollen or leaking batteries and hot devices. Follow specialist guidance.",
+        "tip": "Check official local take-back programs. This app does not list unverified drop-off sites."
+      },
       "ai_class": null,
       "examples": [
         "điện thoại hỏng",
@@ -206,6 +297,15 @@
     {
       "id": "composite_packaging",
       "name": "Bao bì nhiều lớp / hỗn hợp",
+      "translation": {
+        "name": "Multi-layer / mixed packaging",
+        "examples": ["milk carton", "plastic-coated paper carton", "multi-layer packaging"],
+        "description": "An image cannot identify the layers or materials in this packaging.",
+        "do": ["Empty it if safe and check your collector's sorting guide."],
+        "avoid": ["Do not assume multi-layer cartons recycle as ordinary paper."],
+        "caution": "Acceptance depends on the package and local collection options.",
+        "tip": "If there is no clear collection guidance, follow local residual-waste rules."
+      },
       "ai_class": null,
       "examples": [
         "hộp sữa",
@@ -225,6 +325,15 @@
     {
       "id": "sanitary_waste",
       "name": "Khẩu trang / tã / đồ vệ sinh",
+      "translation": {
+        "name": "Masks / diapers / hygiene waste",
+        "examples": ["used mask", "diaper"],
+        "description": "Manual lookup only. Used items may need separate hygienic handling.",
+        "do": ["Seal it to limit contact and put it in residual waste according to local rules."],
+        "avoid": ["Do not put it in recycling or food waste."],
+        "caution": "If it may contain a special chemical or biological hazard, follow health authority guidance.",
+        "tip": "Follow your local collection rules."
+      },
       "ai_class": null,
       "examples": [
         "khẩu trang đã dùng",
@@ -243,6 +352,15 @@
     {
       "id": "ceramic",
       "name": "Gốm / sứ",
+      "translation": {
+        "name": "Ceramic",
+        "examples": ["broken bowl", "ceramic tile"],
+        "description": "Ceramics are not the same as recyclable glass.",
+        "do": ["Wrap broken pieces securely and mark them to protect collection workers."],
+        "avoid": ["Do not put ceramics in glass bottle collection."],
+        "caution": "Broken pieces can cut.",
+        "tip": "Check local rules for bulky or residual waste."
+      },
       "ai_class": null,
       "examples": [
         "bát vỡ",
@@ -261,6 +379,15 @@
     {
       "id": "wood",
       "name": "Gỗ",
+      "translation": {
+        "name": "Wood",
+        "examples": ["wood scrap", "wooden chopsticks"],
+        "description": "Do not sort wood as paper. Painted or coated wood may need separate handling.",
+        "do": ["Reuse it if safe; ask your collector about bulky items."],
+        "avoid": ["Do not burn painted wood or wood with unknown coatings."],
+        "caution": "The image cannot identify coatings or preservatives.",
+        "tip": "Follow local collection guidance for bulky wood."
+      },
       "ai_class": null,
       "examples": [
         "mảnh gỗ",
@@ -279,6 +406,15 @@
     {
       "id": "sharps",
       "name": "Vật sắc nhọn",
+      "translation": {
+        "name": "Sharp objects",
+        "examples": ["syringe", "razor blade", "sharp glass"],
+        "description": "Do not handle with bare hands. Potential medical waste needs specialist guidance.",
+        "do": ["For ordinary broken items, use a tool and a puncture-resistant container; label it clearly."],
+        "avoid": ["Do not put loose sharps in soft bags or press waste down by hand."],
+        "caution": "Follow a healthcare provider's or local authority's guidance for needles or potentially contaminated items.",
+        "tip": "Collection options vary by area."
+      },
       "ai_class": null,
       "examples": [
         "kim tiêm",
@@ -298,6 +434,15 @@
     {
       "id": "chemical_container",
       "name": "Vật chứa hóa chất",
+      "translation": {
+        "name": "Chemical container",
+        "examples": ["chemical bottle", "pesticide container", "aerosol can"],
+        "description": "An image cannot identify the remaining contents or how toxic they are.",
+        "do": ["Keep it closed if safe and take it to a verified hazardous-waste handler."],
+        "avoid": ["Do not pour leftovers down a drain, mix chemicals, puncture, or burn the container."],
+        "caution": "Avoid contact. Follow the product label or specialist guidance.",
+        "tip": "Do not rinse chemical packaging yourself; check official local guidance."
+      },
       "ai_class": null,
       "examples": [
         "chai hóa chất",
@@ -318,11 +463,33 @@
   "faq": [
     {
       "question": "Ảnh có biết vật này tái chế được không?",
-      "answer": "Không. Ảnh chỉ gợi ý nhóm vật liệu. Khả năng tái chế còn phụ thuộc độ sạch, cấu tạo và hệ thống thu gom."
+      "answer": "Không. Ảnh chỉ gợi ý nhóm vật liệu. Khả năng tái chế còn phụ thuộc độ sạch, cấu tạo và hệ thống thu gom.",
+      "keywords": ["tái chế", "tái chế được"],
+      "translation": {
+        "question": "Can the image tell if this item is recyclable?",
+        "answer": "Not necessarily. The image only suggests a material group. Recyclability depends on cleanliness, packaging, and local collection.",
+        "keywords": ["recycle", "recyclable", "recycling"]
+      }
     },
     {
       "question": "Có nên đốt rác không?",
-      "answer": "Không tự đốt rác sinh hoạt, nhựa hoặc rác hỗn hợp. Hãy phân loại và chuyển cho đơn vị thu gom phù hợp."
+      "answer": "Không tự đốt rác sinh hoạt, nhựa hoặc rác hỗn hợp. Hãy phân loại và chuyển cho đơn vị thu gom phù hợp.",
+      "keywords": ["đốt", "cháy"],
+      "translation": {
+        "question": "Should I burn waste?",
+        "answer": "No. Do not burn household waste, plastic, or mixed waste. Sort it and use the appropriate local collection service.",
+        "keywords": ["burn", "burning"]
+      }
+    },
+    {
+      "question": "Pin cũ nên xử lý thế nào?",
+      "answer": "Giữ pin cũ riêng và mang tới điểm thu hồi phù hợp. Không đốt, tháo rời hoặc bỏ pin chung với rác sinh hoạt.",
+      "keywords": ["pin", "pin cũ", "ắc quy"],
+      "translation": {
+        "question": "How should old batteries be handled?",
+        "answer": "Keep old batteries separate and take them to an approved collection point. Do not burn, dismantle, or put them in household waste.",
+        "keywords": ["battery", "batteries", "old battery", "old batteries", "rechargeable battery"]
+      }
     }
   ]
 }
