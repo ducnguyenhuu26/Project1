@@ -1,0 +1,7 @@
+gt_class,plastic,paper,metal,glass,organic,textile,MISS
+plastic,1069,355,173,129,30,86,103
+paper,59,1599,27,9,3,37,80
+metal,47,35,814,14,8,4,27
+glass,114,25,65,1198,5,0,43
+organic,53,104,26,35,472,79,431
+textile,88,135,77,86,63,441,160

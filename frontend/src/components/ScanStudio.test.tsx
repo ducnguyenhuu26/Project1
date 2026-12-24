@@ -94,6 +94,16 @@ describe('per detection scan flow', () => {
     expect(screen.getByText('paper')).toBeTruthy();
     expect(screen.getByText('Đã sửa nhãn · YOLO gợi ý: textile')).toBeTruthy();
   });
+  it('shows both original YOLO category and CLIP override target in the trace note',()=>{
+    const overridden: Detection = {
+      ...detection('det-o', 'plastic'),
+      yolo_category_id: 'paper',
+      label: 'Nhựa',
+      stage2_override: true,
+    };
+    render(<Harness detections={[overridden]} initial="det-o"/>);
+    expect(screen.getByText(/YOLO gợi ý: paper \(paper\) → CLIP tự sửa sang: Nhựa \(plastic\)/)).toBeTruthy();
+  });
   it('submits the exact drawn image region for a second detection pass', () => {
     const onRegion=vi.fn();
     render(<Harness detections={[]} initial="manual" onRegion={onRegion}/>);

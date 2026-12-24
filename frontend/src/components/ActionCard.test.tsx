@@ -73,6 +73,7 @@ it('renders cross_class_hint button and calls postQuickAdvice with hint category
       match_status: 'matched',
       source: 'corrected',
     }));
+    expect(screen.queryByText(/Gợi ý ngoài nhóm YOLO/)).toBeNull();
   });
 });
 
