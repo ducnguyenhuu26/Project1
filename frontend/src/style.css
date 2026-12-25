@@ -211,3 +211,21 @@ body{background:var(--cream)}
 
 .upload-column{display:flex;flex-direction:column;gap:12px;min-width:0}
 .upload-column .upload-box{flex:1;width:100%}
+.upload-box{color:var(--ink);cursor:default}
+.upload-box .choose{display:inline-flex;align-items:center;justify-content:center;gap:4px;margin:13px 0 8px}
+.camera-btn,.camera-cancel,.camera-close{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #d5cec5;background:#fff;color:#514b45;font-size:11px;font-weight:800;padding:10px 16px;transition:border-color .2s,background .2s,color .2s}
+.camera-btn:hover,.camera-cancel:hover,.camera-close:hover{border-color:var(--red);background:#fff4f5;color:var(--red)}
+.camera-backdrop{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px;background:#111c;backdrop-filter:blur(5px)}
+.camera-dialog{width:min(560px,100%);display:grid;gap:16px;padding:20px;background:#fff;border:1px solid var(--line);box-shadow:0 24px 80px #0005}
+.camera-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.camera-dialog-head h3{margin:0;font-size:16px}
+.camera-close{width:36px;height:36px;padding:0}
+.camera-video{width:100%;max-height:65vh;aspect-ratio:4/3;object-fit:contain;background:#171717}
+.camera-message{min-height:120px;display:grid;place-items:center;margin:0;padding:20px;background:#f6f4ef;color:#514b45;font-size:13px;line-height:1.7;text-align:center}
+.camera-message[role="alert"]{border-left:3px solid var(--red)}
+.camera-actions{display:flex;justify-content:flex-end;gap:10px}
+.camera-cancel{padding:11px 18px}
+.camera-capture{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--red);background:var(--red);color:#fff;padding:11px 18px;font-size:11px;font-weight:800}
+.camera-capture:hover:not(:disabled){background:var(--red2)}
+.camera-capture:disabled{cursor:not-allowed;opacity:.5}
+@media(max-width:520px){.camera-backdrop{padding:10px}.camera-dialog{padding:14px}.camera-video{max-height:60vh}.camera-actions>*{flex:1}}

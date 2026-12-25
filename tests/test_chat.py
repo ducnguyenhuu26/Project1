@@ -89,6 +89,47 @@ def test_chat_falls_back_to_kb_if_groq_fails(monkeypatch):
     assert "Không tự đốt" in response.json()["answer"]
 
 
+def test_english_chat_uses_english_groq_prompt_and_fallback(monkeypatch):
+    calls = []
+
+    class FakeClient:
+        def __init__(self, **_kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_args): return None
+        async def post(self, _url, **kwargs):
+            calls.append(kwargs["json"])
+            return FakeResponse({"choices": [{"message": {"content": "Keep the bottle clean and check local collection guidance."}}]})
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setattr("backend.chat.httpx.AsyncClient", FakeClient)
+    client = TestClient(build_app(mode="demo"))
+    response = client.post("/api/v1/chat", json={"message": "How should I handle a plastic bottle?", "lang": "en"})
+
+    assert response.status_code == 200
+    assert "Reply entirely in English" in calls[0]["messages"][0]["content"]
+    assert "translate it into English" in calls[0]["messages"][-1]["content"]
+    assert "Mình" not in response.json()["answer"]
+
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    fallback = client.post("/api/v1/chat", json={"message": "Should I burn waste?", "lang": "en"})
+    assert fallback.status_code == 200
+    assert "Do not burn household waste" in fallback.json()["answer"]
+    assert "Không tự đốt" not in fallback.json()["answer"]
+
+
+def test_english_safety_fallback_and_english_question_detection(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    client = TestClient(build_app(mode="demo"))
+    safety = client.post("/api/v1/chat", json={"message": "A battery is swollen and smoking", "lang": "en"})
+    assert safety.status_code == 200
+    assert "Do not charge" in safety.json()["answer"]
+    assert "Không sạc" not in safety.json()["answer"]
+
+    inferred = client.post("/api/v1/chat", json={"message": "How do I recycle a cardboard box?"})
+    assert inferred.status_code == 200
+    assert "An image alone cannot confirm" in inferred.json()["answer"]
+
+
 def test_chat_asks_groq_even_when_kb_has_no_match(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     calls = []

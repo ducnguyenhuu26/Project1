@@ -4,6 +4,7 @@ import math
 import os
 import time
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -408,6 +409,7 @@ def build_app(mode: str | None = None, detector=None, clip_refiner=None) -> Fast
 
     class ChatRequest(BaseModel):
         message: str = Field(max_length=500)
+        lang: Literal["en", "vi"] = "vi"
         material_ids: list[str] = Field(default_factory=list)
         category_ids: list[str] = Field(default_factory=list)
         object_id: str | None = Field(default=None, max_length=100)
@@ -430,7 +432,7 @@ def build_app(mode: str | None = None, detector=None, clip_refiner=None) -> Fast
                 raise HTTPException(422, detail='Lịch sử hội thoại không hợp lệ, vui lòng thử lại sau')
             history.append({'role': role, 'content': content})
         try:
-            return await grounded_chat(body.message, context, history, body.object_id, body.answers)
+            return await grounded_chat(body.message, context, history, body.object_id, body.answers, lang=body.lang)
         except (KeyError, ValueError) as exc:
             raise HTTPException(422, detail=str(exc))
 
