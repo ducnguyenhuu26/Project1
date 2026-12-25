@@ -1,0 +1,845 @@
+\documentclass[12pt]{extreport}
+\usepackage[utf8]{vietnam}
+\usepackage[left=3.50cm, right=2.00cm, top=3.00cm, bottom=3.00cm]{geometry}
+\usepackage{fancybox,graphicx}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{longtable,array,multirow,booktabs}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\usepackage[unicode,colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black]{hyperref}
+\usepackage{enumitem}
+\usepackage[font=small, labelfont=bf, textfont=it]{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,positioning,automata,arrows.meta}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\textit{Báo cáo Project 1 -- SOICTERRA}}
+\cfoot{\thepage}
+\setlength{\headheight}{15pt}
+
+% Style chèn code (Python / JSON / Bash)
+\definecolor{codegreen}{rgb}{0,0.5,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.96,0.96,0.96}
+\lstdefinestyle{CodeStyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    frame=single,
+    rulecolor=\color{lightgray}
+}
+\lstset{style=CodeStyle}
+
+\begin{document}
+
+% ==================== TRANG BÌA ====================
+\thispagestyle{empty}
+\thisfancypage{%
+    \setlength{\fboxsep}{0pt}\fbox%
+}{}
+
+\begin{center}
+    {\fontsize{13pt}{15pt}\selectfont\textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}}\\[0.2cm]
+    {\fontsize{13pt}{15pt}\selectfont\textbf{TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}}\\[0.3cm]
+    \textbf{-------------------- o0o --------------------}\\[1.2cm]
+
+    \includegraphics[width=2.8cm]{figures/BKlogo.jpg}\\[1.5cm]
+
+    {\Large\textbf{BÁO CÁO PROJECT 1}}\\[0.6cm]
+    {\LARGE\textbf{SOICTERRA: HỆ THỐNG NHẬN DIỆN VẬT THỂ RÁC VÀ HƯỚNG DẪN XỬ LÝ}}\\[1.5cm]
+\end{center}
+
+\begin{flushleft}
+\hspace{1.2cm}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l@{\hspace{0.6cm}}l@{}}
+    \textbf{Giảng viên hướng dẫn:} & TS. Nguyễn Thị Trang \\
+    \textbf{Sinh viên thực hiện:}  & Nguyễn Hữu Đức -- 202416159 \\
+                                   & Nguyễn Sỹ Thành -- 202416351 \\
+                                   & Nguyễn Hải Yến Nhi -- 202400064 \\
+\end{tabular}
+\end{flushleft}
+
+\vfill
+\begin{center}
+    {\large\textbf{Hà Nội -- 2026}}
+\end{center}
+
+% ==================== PHẦN ĐẦU ====================
+\newpage
+\pagenumbering{roman}
+
+\chapter*{Lời mở đầu}
+\addcontentsline{toc}{chapter}{Lời mở đầu}
+
+Phân loại rác thải sinh hoạt tại nguồn là một trong những giải pháp quan trọng nhằm giảm tải cho bãi chôn lấp, nâng cao hiệu quả tái chế và thúc đẩy phát triển bền vững. Tuy nhiên, trên thực tế tại Việt Nam, nhiều người dân vẫn gặp khó khăn khi xác định đúng nhóm vật liệu và cách xử lý phù hợp cho từng món đồ cụ thể --- chẳng hạn như cần rửa sạch hay không, có thể tái chế/bán ve chai hay cần tránh đốt và bỏ lẫn với rác hữu cơ.
+
+Xuất phát từ bài toán thực tiễn đó, nhóm đã xây dựng đồ án \textbf{SOICTERRA} (Project 1 -- PRJ1) với mục tiêu ứng dụng thị giác máy tính và công nghệ web hiện đại để tạo ra một công cụ trực quan, dễ sử dụng: nhận diện vật thể rác từ ảnh chụp hoặc ảnh tải lên, đồng thời cung cấp hướng dẫn xử lý cụ thể, tra cứu kiến thức vật liệu và hỗ trợ hỏi đáp qua trợ lý AI. Báo cáo này trình bày đầy đủ cơ sở lý thuyết, kiến trúc hệ thống, pipeline suy luận hai giai đoạn, quy trình chuẩn hóa dữ liệu, kết quả huấn luyện/đánh giá mô hình YOLO26s v8 trên tập Validation cũng như minh họa giao diện ứng dụng thực tế.
+
+Nhóm xin gửi lời cảm ơn chân thành đến TS. Nguyễn Thị Trang đã hướng dẫn, góp ý và đồng hành cùng nhóm trong suốt quá trình thực hiện đề tài. Do giới hạn về thời gian và phạm vi môn học Project 1, hệ thống khó tránh khỏi những thiếu sót; nhóm rất mong nhận được ý kiến đóng góp của cô để hoàn thiện sản phẩm tốt hơn.
+
+\newpage
+\tableofcontents
+
+\newpage
+\listoffigures
+\addcontentsline{toc}{chapter}{Danh mục hình vẽ}
+
+\newpage
+\listoftables
+\addcontentsline{toc}{chapter}{Danh mục bảng biểu}
+
+\newpage
+\chapter*{Danh mục từ viết tắt}
+\addcontentsline{toc}{chapter}{Danh mục từ viết tắt}
+\begin{longtable}{p{3.2cm} p{11.5cm}}
+    \toprule
+    \textbf{Từ viết tắt} & \textbf{Ý nghĩa đầy đủ} \\
+    \midrule
+    AMP & Automatic Mixed Precision (Huấn luyện với độ chính xác hỗn hợp) \\
+    API & Application Programming Interface (Giao diện lập trình ứng dụng) \\
+    CLIP & Contrastive Language--Image Pretraining \\
+    CORS & Cross-Origin Resource Sharing (Cơ chế chia sẻ tài nguyên khác nguồn) \\
+    dHash & Difference Hash (Hàm băm tri giác so sánh ảnh gần giống) \\
+    IoU & Intersection over Union (Tỷ lệ giao trên hợp giữa hai hộp giới hạn) \\
+    KB & Knowledge Base (Cơ sở tri thức hướng dẫn xử lý rác) \\
+    LLM & Large Language Model (Mô hình ngôn ngữ lớn) \\
+    mAP & Mean Average Precision (Độ chính xác trung bình theo các ngưỡng IoU) \\
+    REST & Representational State Transfer \\
+    ROI & Region of Interest (Vùng quan tâm chứa vật thể cần phân tích) \\
+    SHA-256 & Secure Hash Algorithm 256-bit (Hàm băm kiểm tra trùng lặp và toàn vẹn) \\
+    UI/UX & User Interface / User Experience (Giao diện / Trải nghiệm người dùng) \\
+    ViT & Vision Transformer \\
+    YOLO & You Only Look Once (Mô hình phát hiện vật thể một giai đoạn) \\
+    \bottomrule
+\end{longtable}
+
+\newpage
+\chapter*{Bảng phân công công việc nhóm}
+\addcontentsline{toc}{chapter}{Bảng phân công công việc nhóm}
+\vspace{-0.6cm}
+
+Nhóm gồm 3 thành viên, phân chia công việc theo các mảng chính của hệ thống SOICTERRA để phát triển độc lập và tích hợp đồng bộ. Bảng dưới đây tổng hợp nhiệm vụ của từng thành viên, khớp với lịch sử phát triển trên GitHub.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.35}
+    \setlength{\tabcolsep}{6pt}
+    \begin{tabular}{C{0.7cm} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{7.4cm}}
+        \toprule
+        \textbf{STT} & \textbf{Thành viên} & \textbf{Phần việc chính} & \textbf{Nhiệm vụ cụ thể} \\
+        \midrule
+
+        1 & Nguyễn Hữu Đức \newline (202416159) &
+        Dữ liệu, Huấn luyện v8 \& Backend &
+        Chuẩn hóa dữ liệu và huấn luyện mô hình YOLO26s v8. Tích hợp mô hình, quét camera trực tiếp vào backend; mở rộng catalog hướng dẫn xử lý rác, cập nhật engine gợi ý/chatbot và chuẩn bị bản Beta01. \\
+        \midrule
+
+        2 & Nguyễn Sỹ Thành \newline (202416351) &
+        Pipeline 2 tầng, UI tương tác \& Tài liệu &
+        Thiết kế và tích hợp pipeline hai tầng YOLO26s + OpenCLIP ViT-B-32; tối ưu catalog và lọc ngưỡng. Phát triển các tính năng tương tác trên giao diện quét ảnh, theo dõi độ trễ suy luận và viết tài liệu đánh giá. \\
+        \midrule
+
+        3 & Nguyễn Hải Yến Nhi \newline (202400064) &
+        Frontend, Kiểm thử \& Báo cáo &
+        Phụ trách giao diện web, bổ sung tính năng chụp ảnh trực tiếp và hỗ trợ song ngữ Anh--Việt. Kiểm thử end-to-end trên bộ ảnh thực tế tự chụp tại Việt Nam, tổng hợp số liệu và viết báo cáo đồ án. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% ==================== NỘI DUNG CHÍNH ====================
+\newpage
+\pagenumbering{arabic}
+
+% ==================== CHƯƠNG 1 ====================
+\chapter{Mở đầu}
+
+\section{Bối cảnh bài toán phân loại rác thải sinh hoạt}
+Rác thải sinh hoạt đô thị ngày càng gia tăng về khối lượng lẫn độ phức tạp thành phần vật liệu. Trong đó, phần lớn rác thải có thể tái chế hoặc xử lý đúng cách (như chai nhựa, giấy bìa, lon kim loại, chai lọ thủy tinh, rác hữu cơ và vải vóc) nếu được phân loại ngay từ hộ gia đình. Tuy nhiên, việc phân loại tại nguồn vẫn gặp nhiều rào cản:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Thiếu thông tin trực quan tại thời điểm bỏ rác:} Người dùng thường không chắc một món đồ cụ thể thuộc nhóm vật liệu nào, có nên rửa sạch trước khi thu gom hay có thể bán ve chai hay không.
+    \item \textbf{Đặc điểm rác thải đa dạng và chồng lấn:} Trong thực tế, rác thường bị móp méo, bẩn, dính nhãn mác, nằm rải rác trên nền phức tạp hoặc xếp chồng lên nhau, khiến việc nhận diện bằng mắt thường hoặc bằng các bộ phân loại ảnh toàn cục đơn giản kém hiệu quả.
+    \item \textbf{Khoảng cách giữa nhận diện và hành động:} Một mô hình chỉ trả về nhãn lớp tiếng Anh (ví dụ: \texttt{plastic}, \texttt{paper}) chưa đủ để giúp người dùng biết cần làm gì tiếp theo, nên tránh điều gì và khi nào cần lưu ý an toàn.
+\end{itemize}
+
+Vì vậy, một hệ thống hỗ trợ phân loại rác hiệu quả cần kết hợp hài hòa giữa khả năng \textbf{phát hiện vị trí từng vật thể rác trong ảnh}, \textbf{tinh chỉnh tên vật thể khi cần thiết} và \textbf{chuyển hóa kết quả nhận diện thành hướng dẫn hành động rõ ràng, dễ hiểu}.
+
+\section{Mục tiêu đề tài}
+Đồ án \textbf{SOICTERRA} hướng đến các mục tiêu cụ thể sau:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item Xây dựng và chuẩn hóa tập dữ liệu phát hiện vật thể rác đa lớp phiên bản \texttt{multiclass\_final\_v8} gồm 6 nhóm rác phổ biến (\texttt{plastic}, \texttt{paper}, \texttt{metal}, \texttt{glass}, \texttt{organic}, \texttt{textile}), áp dụng quy trình khử trùng lặp và chống rò rỉ dữ liệu chặt chẽ giữa các tập \textit{train}, \textit{validation} và \textit{test}.
+    \item Huấn luyện mô hình phát hiện vật thể \textbf{YOLO26s} (\texttt{wastewise\_\allowbreak yolo26s\_\allowbreak v8\_\allowbreak fresh\_\allowbreak 2t4}) từ trọng số khởi tạo mới, đánh giá khách quan trên tập \textit{validation} và so sánh định lượng với phiên bản trước đó (v7).
+    \item Thiết kế \textbf{pipeline suy luận hai giai đoạn} kết hợp YOLO26s (phát hiện vùng và chốt 1 trong 6 lớp thô) với \textbf{OpenCLIP ViT-B-32} (tinh chỉnh nhãn chi tiết theo hướng \textit{zero-shot}), đồng thời có cơ chế \textit{fallback} an toàn khi OpenCLIP chưa khả dụng hoặc độ tương đồng thấp.
+    \item Triển khai ứng dụng web hoàn chỉnh gồm backend \textbf{FastAPI} cung cấp các REST API rõ ràng và frontend \textbf{React} gồm các màn hình: Trang chủ, Scan Studio, Thẻ hành động \& lời khuyên chi tiết, Thư viện kiến thức 16 nhóm vật liệu và Trợ lý AI tích hợp Groq (\texttt{openai/gpt-oss-20b}) có tham khảo cơ sở tri thức (KB).
+\end{enumerate}
+
+\section{Phạm vi thực hiện}
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Phạm vi nhận diện AI:} Mô hình phát hiện hỗ trợ 6 lớp rác cốt lõi gồm nhựa (\texttt{plastic}), giấy (\texttt{paper}), kim loại (\texttt{metal}), thủy tinh (\texttt{glass}), hữu cơ (\texttt{organic}) và vải (\texttt{textile}).
+    \item \textbf{Phạm vi tra cứu kiến thức:} Thư viện kiến thức mở rộng ra 16 nhóm vật liệu (gồm 6 nhóm có mô hình AI hỗ trợ và 10 nhóm tra cứu thủ công như đầu lọc thuốc lá, pin/ắc quy, cao su, rác điện tử, bao bì nhiều lớp, khẩu trang/tã, gốm/sứ, gỗ, vật sắc nhọn, vật chứa hóa chất).
+    \item \textbf{Phạm vi đánh giá trong báo cáo này:} Toàn bộ số liệu định lượng hiện có được trình bày trên tập \textit{validation} (1.745 ảnh / 8.548 đối tượng); các bảng kết quả trên tập \textit{test} (1.769 ảnh) và phần kiểm thử thực địa tại Việt Nam (\texttt{evaluate\_vn\_field.py}) được bố trí sẵn để cập nhật bổ sung.
+\end{itemize}
+
+\section{Đóng góp của SOICTERRA}
+So với các bản demo phân loại ảnh đơn lẻ, SOICTERRA mang lại các đóng góp thực tiễn sau:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Quy trình kiểm soát dữ liệu chặt chẽ:} Hợp nhất nhiều nguồn dữ liệu mở cùng ảnh bổ sung đã rà soát, dùng cấu trúc Union-Find kết hợp tên gốc, mã băm SHA-256 và dHash nhằm tránh rò rỉ dữ liệu giữa các tập chia.
+    \item \textbf{Kiến trúc suy luận linh hoạt hai tầng:} Tách biệt bài toán định vị vật thể (YOLO26s) khỏi bài toán phân biệt tên vật phẩm chi tiết (OpenCLIP ViT-B-32), hỗ trợ cả cơ chế khoanh vùng thủ công khi mô hình bỏ sót vật thể và cơ chế \textit{fallback} an toàn.
+    \item \textbf{Gợi ý xử lý thực tế:} Kết quả không dừng ở hộp giới hạn và xác suất mà được chuyển thành \textit{Thẻ hành động} gồm nhãn xử lý (như \textit{TÁI CHẾ / VE CHAI}), việc nên làm ngay, điều cần tránh, lưu ý an toàn và khả năng hỏi trực tiếp Trợ lý AI tham khảo KB.
+\end{itemize}
+
+\section{Bố cục báo cáo}
+Phần còn lại của báo cáo được tổ chức như sau:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Chương 2 -- Cơ sở lý thuyết:} Trình bày các nền tảng công nghệ chính gồm YOLO26s, OpenCLIP ViT-B-32, FastAPI và React.
+    \item \textbf{Chương 3 -- Phân tích và Thiết kế hệ thống:} Mô tả kiến trúc tổng thể, luồng pipeline hai giai đoạn, thiết kế REST API và cơ chế ánh xạ hướng dẫn xử lý.
+    \item \textbf{Chương 4 -- Dữ liệu, Huấn luyện và Kết quả thực nghiệm:} Chi tiết về tập dữ liệu \texttt{multiclass\_final\_v8}, cấu hình huấn luyện, kết quả đánh giá tổng thể và theo từng lớp trên tập \textit{validation}, phân tích đường cong loss/metrics và khung chờ kiểm thử thực địa Việt Nam.
+    \item \textbf{Chương 5 -- Triển khai và Minh họa giao diện ứng dụng:} Trình bày luồng trải nghiệm người dùng qua 5 ảnh chụp màn hình thực tế của hệ thống.
+    \item \textbf{Chương 6 -- Kết luận và Hướng phát triển:} Tổng kết các kết quả đạt được, chỉ ra các hạn chế hiện tại và đề xuất hướng hoàn thiện.
+\end{itemize}
+
+% ==================== CHƯƠNG 2 ====================
+\chapter{Cơ sở lý thuyết}
+
+\section{Phát hiện vật thể với YOLO26s}
+Họ mô hình \textbf{YOLO} (\textit{You Only Look Once}) là nhóm kiến trúc phát hiện vật thể một giai đoạn (\textit{one-stage detector}) nổi bật nhờ cân bằng tốt giữa độ chính xác và tốc độ suy luận. Thay vì tách rời bước đề xuất vùng ứng viên (\textit{region proposal}) và bước phân loại như các mô hình hai giai đoạn truyền thống, YOLO dự đoán trực tiếp tọa độ hộp giới hạn (\textit{bounding box}) và xác suất lớp chỉ trong một lượt lan truyền xuôi.
+
+Về mặt kiến trúc bên trong, \textbf{YOLO26s} được tổ chức thành ba khối nối tiếp nhau:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Backbone (Trích xuất đặc trưng):} Nhận ảnh đầu vào chuẩn hóa kích thước $640 \times 640$ điểm ảnh và đi qua chuỗi các lớp tích chập giảm dần độ phân giải không gian nhưng tăng dần số kênh đặc trưng. Các tầng nông giữ lại thông tin chi tiết về cạnh, góc và hoa văn (hữu ích cho vật nhỏ), trong khi các tầng sâu nắm bắt ngữ nghĩa tổng thể (như hình dáng chai, hộp hay mảnh vải).
+    \item \textbf{Neck (Tổng hợp đặc trưng đa tỷ lệ):} Kết hợp đặc trưng giữa các tầng nông và tầng sâu theo cấu trúc kim tự tháp (truyền ngữ nghĩa từ trên xuống và chi tiết không gian từ dưới lên). Nhờ đó, mô hình có thể đồng thời nhìn rõ các mẩu rác hữu cơ nhỏ lẫn các vật thể lớn trong cùng một khung hình.
+    \item \textbf{Head (Đầu dự đoán):} Trên mỗi bản đồ đặc trưng ở các tỷ lệ khác nhau, Head xuất trực tiếp tọa độ hộp giới hạn $(x, y, w, h)$, nhãn lớp dự đoán trong 6 lớp rác và điểm độ tin cậy (\textit{confidence score}).
+\end{itemize}
+
+Hình dưới đây tóm tắt luồng xử lý bên trong của YOLO26s từ ảnh đầu vào đến kết quả dự đoán:
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=0.85cm,
+        box/.style={
+            rectangle, rounded corners=4pt, draw=blue!55!black, thick,
+            fill=blue!6, minimum height=1.35cm, minimum width=2.45cm,
+            align=center, font=\normalsize\bfseries
+        },
+        outbox/.style={
+            rectangle, rounded corners=4pt, draw=teal!60!black, thick,
+            fill=teal!8, minimum height=1.35cm, minimum width=3.35cm,
+            align=center, font=\normalsize\bfseries
+        },
+        arr/.style={-{Stealth[length=3mm,width=2.2mm]}, thick, draw=black!75}
+    ]
+        \node[box, fill=gray!10, draw=gray!60!black] (img) {Ảnh\\$640 \times 640$};
+        \node[box, right=of img] (back) {Backbone};
+        \node[box, right=of back] (neck) {Neck};
+        \node[box, right=of neck] (head) {Head};
+        \node[outbox, right=of head] (out) {Bounding box,\\Lớp, Confidence};
+
+        \draw[arr] (img) -- (back);
+        \draw[arr] (back) -- (neck);
+        \draw[arr] (neck) -- (head);
+        \draw[arr] (head) -- (out);
+    \end{tikzpicture}}
+    \caption{Luồng xử lý bên trong kiến trúc phát hiện vật thể YOLO26s.}
+    \label{fig:yolo_flow}
+\end{figure}
+
+Trong đồ án này, nhóm lựa chọn biến thể \textbf{YOLO26s} (phiên bản cỡ nhỏ trong dòng YOLO26 của Ultralytics) cho tác vụ phát hiện vật thể trên 6 lớp rác. Phiên bản \texttt{s} cân bằng tốt giữa độ chính xác và chi phí tính toán: có thể huấn luyện trọn vẹn trên 2 GPU T4 với ảnh $640 \times 640$ và chạy suy luận trực tiếp trên backend cục bộ.
+
+Quá trình huấn luyện YOLO26s tối ưu đồng thời ba thành phần hàm mất mát:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{\texttt{box\_loss} (Mất mát hồi quy hộp giới hạn):} Đo mức độ sai lệch giữa hộp giới hạn dự đoán và hộp nhãn thật, giúp mô hình khoanh sát viền vật thể hơn.
+    \item \textbf{\texttt{cls\_loss} (Mất mát phân loại):} Phạt mô hình khi dự đoán sai xác suất lớp trong 6 nhóm rác (\texttt{plastic}, \texttt{paper}, \texttt{metal}, \texttt{glass}, \texttt{organic}, \texttt{textile}).
+    \item \textbf{\texttt{l1\_loss} (Mất mát L1 định vị):} Tính sai lệch tuyệt đối trên tọa độ hộp giới hạn để hỗ trợ tinh chỉnh vị trí ổn định hơn khi hội tụ.
+\end{itemize}
+Ghi chú: Phiên bản YOLO26s trong đồ án không sử dụng \texttt{dfl\_loss} mà chỉ tối ưu 3 thành phần \texttt{box\_loss}, \texttt{cls\_loss} và \texttt{l1\_loss}.
+
+Chất lượng phát hiện vật thể được đánh giá bằng các chỉ số chuẩn:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Precision ($P$):} Tỷ lệ dự đoán đúng trong tổng số hộp giới hạn mà mô hình đưa ra: $P = \frac{TP}{TP + FP}$.
+    \item \textbf{Recall ($R$):} Tỷ lệ vật thể thực tế được mô hình phát hiện trúng: $R = \frac{TP}{TP + FN}$.
+    \item \textbf{mAP@0.5 (mAP50):} Giá trị trung bình của \textit{Average Precision} trên tất cả các lớp tại ngưỡng giao trên hợp $\text{IoU} = 0{,}5$.
+    \item \textbf{mAP@0.5:0.95 (mAP50--95):} Trung bình mAP tính trên 10 ngưỡng IoU từ $0{,}50$ đến $0{,}95$ (bước $0{,}05$), phản ánh chặt chẽ hơn độ chính xác khớp biên hộp giới hạn.
+\end{itemize}
+
+\section{Phân loại tinh chỉnh zero-shot với OpenCLIP ViT-B-32}
+\textbf{CLIP} (\textit{Contrastive Language--Image Pretraining}) học một không gian biểu diễn chung giữa ảnh và văn bản bằng cách huấn luyện đồng thời hai bộ mã hóa trên số lượng rất lớn cặp ảnh--chú thích:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Image Encoder (Bộ mã hóa ảnh):} Với biến thể \textbf{OpenCLIP ViT-B-32}, vùng ảnh vật thể (ROI) được chia thành các miếng ảnh vuông (\textit{patches}) kích thước $32 \times 32$ điểm ảnh và đưa qua kiến trúc Vision Transformer (Base) để ánh xạ thành một vector số thực cố định $\mathbf{v}_{\text{img}} \in \mathbb{R}^{D}$ (đã chuẩn hóa độ dài).
+    \item \textbf{Text Encoder (Bộ mã hóa văn bản):} Các câu mô tả ngắn bằng ngôn ngữ tự nhiên (\textit{text prompts}) của từng món rác ứng viên cũng được ánh xạ qua Transformer văn bản thành các vector $\mathbf{v}_{\text{txt}, i} \in \mathbb{R}^{D}$ có \textbf{cùng số chiều $D$} và nằm trong cùng không gian ngữ nghĩa với vector ảnh.
+\end{itemize}
+
+Vì hai loại dữ liệu đã được đưa về cùng một hệ quy chiếu vector, hệ thống chỉ cần tính \textbf{độ tương đồng cosine} (\textit{cosine similarity}) giữa vùng ảnh vật thể và từng mô tả ứng viên trong đúng lớp thô mà YOLO26s đã chốt:
+\[
+    \text{sim}(\mathbf{v}_{\text{img}}, \mathbf{v}_{\text{txt}, i}) = \frac{\mathbf{v}_{\text{img}} \cdot \mathbf{v}_{\text{txt}, i}}{\|\mathbf{v}_{\text{img}}\| \, \|\mathbf{v}_{\text{txt}, i}\|}
+\]
+Giá trị cosine similarity càng gần $1$ cho thấy nội dung ảnh ROI càng khớp về mặt ngữ nghĩa với mô tả văn bản tương ứng; ngược lại, nếu mọi điểm số đều thấp hơn ngưỡng an toàn ($0{,}25$), hệ thống không ép gán nhãn cụ thể mà quay về hướng dẫn chung của lớp rác.
+
+Điểm mạnh cốt lõi của kiến trúc này đối với SOICTERRA là khả năng mở rộng \textbf{zero-shot}: khi cần bổ sung một món rác mới (ví dụ thêm một loại bao bì hoặc vật dụng gia đình mới trong nhóm \texttt{plastic}), nhóm chỉ cần thêm một mục mô tả gồm tên tiếng Việt và vài câu \textit{prompts} tiếng Anh vào tệp catalog JSON mà \textbf{không phải thu thập hàng nghìn ảnh gán nhãn hay huấn luyện lại mô hình YOLO26s}.
+
+\section{Xây dựng backend với FastAPI}
+\textbf{FastAPI} là framework phát triển web bằng Python, rất phù hợp để đóng gói pipeline học máy thành dịch vụ REST API. Nhờ tích hợp sẵn Pydantic, mọi dữ liệu yêu cầu và phản hồi JSON đều được kiểm tra định dạng tự động, giảm lỗi giao tiếp với giao diện web. FastAPI cũng hỗ trợ xử lý bất đồng bộ, cấu hình CORS gọn nhẹ và cung cấp các endpoint kiểm tra trạng thái hoạt động (\texttt{/api/v1/health}, \texttt{/api/v1/ready}) để theo dõi tình trạng nạp mô hình YOLO26s và OpenCLIP.
+
+\section{Xây dựng giao diện người dùng với React}
+\textbf{React} được dùng để xây dựng giao diện web theo mô hình thành phần, giúp quản lý linh hoạt các thao tác của người dùng như tải ảnh, dán ảnh từ clipboard (\texttt{Ctrl+V}), chụp từ camera và hiển thị khung hộp giới hạn đè lên ảnh. Giao diện còn hỗ trợ khoanh tay vùng vật thể bị bỏ sót, đổi nhãn lớp trước khi mở thẻ hành động, chuyển đổi song ngữ Anh--Việt (\texttt{VI / EN}) và mở cửa sổ Trợ lý AI ở mọi màn hình.
+
+% ==================== CHƯƠNG 3 ====================
+\chapter{Phân tích và Thiết kế hệ thống}
+
+\section{Kiến trúc tổng thể hệ thống}
+SOICTERRA được thiết kế theo kiến trúc tách lớp rõ ràng giữa giao diện người dùng (Frontend React), lớp điều phối dịch vụ (Backend FastAPI) và lớp suy luận AI (YOLO26s + OpenCLIP ViT-B-32). Kiến trúc tổng thể được minh họa ở Hình~\ref{fig:arch_system}.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=1.85cm,
+        sysbox/.style={
+            rectangle, rounded corners=6pt, draw=blue!55!black, thick,
+            fill=blue!6, minimum height=1.7cm, minimum width=2.9cm,
+            align=center, font=\normalsize\bfseries
+        },
+        biarr/.style={{Stealth[length=2.8mm,width=2mm]}-{Stealth[length=2.8mm,width=2mm]}, thick, draw=black!75},
+        lbl/.style={font=\scriptsize, above=2pt, align=center}
+    ]
+        \node[sysbox, fill=orange!10, draw=orange!65!black] (user) {Người dùng\\(Trình duyệt)};
+        \node[sysbox, fill=cyan!10, draw=cyan!60!black, right=of user] (fe) {Frontend\\React};
+        \node[sysbox, fill=green!10, draw=green!55!black, right=of fe] (be) {Backend\\FastAPI};
+        \node[sysbox, fill=violet!10, draw=violet!60!black, right=of be] (ai) {AI Pipeline\\{\footnotesize(YOLO26s + OpenCLIP)}};
+
+        \draw[biarr] (user) -- node[lbl]{UI} (fe);
+        \draw[biarr] (fe) -- node[lbl]{HTTP/JSON} (be);
+        \draw[biarr] (be) -- node[lbl]{Suy luận} (ai);
+    \end{tikzpicture}}
+    \caption{Kiến trúc tổng thể hệ thống SOICTERRA gồm Người dùng, Frontend React, Backend FastAPI và AI Pipeline.}
+    \label{fig:arch_system}
+\end{figure}
+
+Luồng hoạt động chính giữa các thành phần diễn ra như sau:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item \textbf{Người dùng $\leftrightarrow$ Frontend React:} Người dùng truy cập ứng dụng trên trình duyệt, tải lên/dán/chụp ảnh rác, xem kết quả nhận diện, mở thẻ hành động, tra cứu thư viện 16 nhóm vật liệu hoặc đặt câu hỏi cho Trợ lý AI.
+    \item \textbf{Frontend React $\leftrightarrow$ Backend FastAPI:} Giao tiếp qua giao thức HTTP/JSON. Frontend gửi ảnh (hoặc vùng ảnh ROI đã khoanh tay) lên REST API và nhận về danh sách vật thể phát hiện, nhãn tinh chỉnh (nếu có), thời gian suy luận và thông tin hướng dẫn xử lý.
+    \item \textbf{Backend FastAPI $\leftrightarrow$ AI Pipeline:} FastAPI gọi mô-đun suy luận để chạy YOLO26s phát hiện 6 lớp rác thô, sau đó chuyển các vùng ROI sang OpenCLIP ViT-B-32 để tinh chỉnh nhãn khi mô hình khả dụng. Ngoài ra, backend quản lý cơ sở tri thức (KB) và kết nối dịch vụ LLM Groq (\texttt{openai/gpt-oss-20b}) phục vụ Trợ lý AI.
+\end{enumerate}
+
+\section{Thiết kế các giao diện lập trình ứng dụng (REST API)}
+Backend FastAPI công khai các endpoint chính theo tiền tố \texttt{/api/v1} nhằm tách biệt nghiệp vụ quét ảnh, phân tích vùng chọn, tư vấn nhanh và giám sát hệ thống. Bảng~\ref{tab:api_overview} tóm tắt vai trò của 5 endpoint cốt lõi.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \resizebox{\textwidth}{!}{
+    \begin{tabular}{p{4.3cm} C{1.6cm} p{8.9cm}}
+        \toprule
+        \textbf{Endpoint} & \textbf{Phương thức} & \textbf{Chức năng chính} \\
+        \midrule
+        \texttt{/api/v1/scans} & POST & Nhận ảnh đầu vào từ người dùng, thực thi pipeline suy luận hai giai đoạn (YOLO26s $\rightarrow$ cắt ROI $\rightarrow$ OpenCLIP nếu khả dụng), trả về danh sách hộp giới hạn, nhãn, độ tin cậy, độ trễ suy luận và gợi ý xử lý. \\
+        \midrule
+        \texttt{/api/v1/scans/region} & POST & Phân tích một vùng quan tâm (ROI) do người dùng tự khoanh lại trên giao diện khi YOLO26s bỏ sót vật thể, phục vụ luồng tương tác bán tự động. \\
+        \midrule
+        \texttt{/api/v1/quick-advice} & POST & Cung cấp lời khuyên nhanh và thông tin hướng dẫn xử lý từ cơ sở tri thức (KB) theo nhãn vật liệu hoặc truy vấn người dùng mà không cần chạy lại mô hình phát hiện. \\
+        \midrule
+        \texttt{/api/v1/health} & GET & Kiểm tra tình trạng hoạt động của tiến trình backend FastAPI. \\
+        \midrule
+        \texttt{/api/v1/ready} & GET & Kiểm tra trạng thái sẵn sàng của dịch vụ và các thành phần AI phụ thuộc (trọng số YOLO26s, trạng thái OpenCLIP, cấu hình KB). \\
+        \bottomrule
+    \end{tabular}}
+    \caption{Danh mục các REST API chính của backend FastAPI trong hệ thống SOICTERRA.}
+    \label{tab:api_overview}
+\end{table}
+
+\section{Pipeline suy luận hai giai đoạn}
+Để cân bằng giữa khả năng định vị vật thể chính xác và khả năng hướng dẫn chi tiết theo từng món đồ cụ thể, SOICTERRA áp dụng pipeline suy luận hai giai đoạn như minh họa trong Hình~\ref{fig:pipeline_2stage}.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=0.8cm,
+        pbox/.style={
+            rectangle, rounded corners=5pt, draw=teal!60!black, thick,
+            fill=teal!7, minimum height=1.75cm, minimum width=2.75cm,
+            align=center, font=\normalsize\bfseries
+        },
+        arr/.style={-{Stealth[length=3mm,width=2.2mm]}, thick, draw=black!75}
+    ]
+        \node[pbox, fill=gray!10, draw=gray!60!black] (in) {Ảnh\\đầu vào};
+        \node[pbox, fill=cyan!10, draw=cyan!60!black, right=of in] (yolo) {YOLO26s\\{\footnotesize(6 lớp thô)}};
+        \node[pbox, fill=green!10, draw=green!55!black, right=of yolo] (roi) {Cắt ROI\\{\footnotesize(+12\% lề)}};
+        \node[pbox, fill=violet!10, draw=violet!60!black, right=of roi, minimum width=3.45cm] (clip) {OpenCLIP ViT-B-32\\{\footnotesize(38 món catalog)}};
+        \node[pbox, fill=orange!10, draw=orange!65!black, right=of clip] (res) {Nhãn +\\Hướng dẫn};
+
+        \draw[arr] (in) -- (yolo);
+        \draw[arr] (yolo) -- (roi);
+        \draw[arr] (roi) -- (clip);
+        \draw[arr] (clip) -- (res);
+    \end{tikzpicture}}
+    \caption{Pipeline suy luận hai giai đoạn của SOICTERRA: YOLO26s phát hiện 6 lớp rác thô, cắt vùng ROI và OpenCLIP ViT-B-32 tinh chỉnh nhãn theo catalog.}
+    \label{fig:pipeline_2stage}
+\end{figure}
+
+\subsection{Giai đoạn 1: Phát hiện và chốt lớp bằng YOLO26s}
+Ảnh đầu vào do người dùng đưa lên được chuyển qua mô hình \textbf{YOLO26s} (\texttt{best.pt} từ phiên bản huấn luyện \texttt{wastewise\_\allowbreak yolo26s\_\allowbreak v8\_\allowbreak fresh\_\allowbreak 2t4}). Giai đoạn này trả về:
+\begin{itemize}[leftmargin=1.2cm]
+    \item Tọa độ hộp giới hạn của từng vật thể rác phát hiện được trong ảnh.
+    \item Nhãn lớp thô thuộc 1 trong 6 lớp: \texttt{plastic}, \texttt{paper}, \texttt{metal}, \texttt{glass}, \texttt{organic} hoặc \texttt{textile}.
+    \item Điểm độ tin cậy (\textit{confidence score}) của dự đoán.
+\end{itemize}
+Đồng thời, hệ thống ghi nhận thời gian xử lý (ms) và kích thước ảnh để hiển thị ngay trên giao diện Scan Studio.
+
+\subsection{Cắt ảnh vật thể theo bounding box}
+Từ mỗi bounding box do YOLO26s dự đoán (hoặc vùng người dùng khoanh tay qua \texttt{/api/v1/scans/region}), hệ thống cắt vùng ảnh ROI và nới thêm 12\% lề (\textit{padding}, giới hạn trong biên ảnh) trước khi đưa sang OpenCLIP để không mất các chi tiết viền, nắp hoặc nhãn mác.
+
+\subsection{Giai đoạn 2: So khớp zero-shot bằng OpenCLIP ViT-B-32}
+Vùng ảnh ROI sau khi cắt được đưa qua Image Encoder của \textbf{OpenCLIP ViT-B-32} để so khớp \textit{zero-shot} với các mô tả văn bản (được mã hóa qua Text Encoder) thuộc đúng lớp thô mà YOLO26s đã chốt. Việc giới hạn không gian tìm kiếm theo đúng lớp thô giúp giảm nhiễu giữa các vật liệu khác bản chất (ví dụ: không nhầm cốc nhựa với cốc giấy). Số lượng món đồ ứng viên trong catalog tinh chỉnh của từng lớp được thống kê ở Bảng~\ref{tab:openclip_catalog}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{p{3.6cm} C{2.6cm} p{7.0cm}}
+        \toprule
+        \textbf{Lớp thô (YOLO26s)} & \textbf{Số món catalog} & \textbf{Ý nghĩa trong pipeline} \\
+        \midrule
+        Nhựa (\texttt{plastic}) & 8 món & Giới hạn trong các món đồ nhóm nhựa \\
+        Giấy (\texttt{paper}) & 9 món & Giới hạn trong các món đồ nhóm giấy/bìa \\
+        Hữu cơ (\texttt{organic}) & 7 món & Giới hạn trong các món đồ nhóm rác hữu cơ \\
+        Kim loại (\texttt{metal}) & 6 món & Giới hạn trong các món đồ nhóm kim loại \\
+        Vải (\texttt{textile}) & 5 món & Giới hạn trong các món đồ nhóm vải/quần áo \\
+        Thủy tinh (\texttt{glass}) & 3 món & Giới hạn trong các món đồ nhóm thủy tinh \\
+        \midrule
+        \textbf{Tổng cộng} & \textbf{38 món} & So khớp \textit{zero-shot} trong phạm vi lớp đã chốt \\
+        \bottomrule
+    \end{tabular}
+    \caption{Số lượng món đồ ứng viên trong catalog so khớp của OpenCLIP ViT-B-32 theo từng lớp YOLO26s.}
+    \label{tab:openclip_catalog}
+\end{table}
+
+Đoạn mã dưới đây minh họa cấu trúc một mục thực tế (\texttt{plastic\_bottle}) trích từ tệp catalog của hệ thống (\texttt{backend/clip\_catalog.json}). Mỗi mục khai báo mã định danh, nhóm lớp thô tương ứng từ YOLO26s, tên hiển thị tiếng Việt và tập câu mô tả (\texttt{prompts}) dùng để mã hóa thành vector văn bản cho quá trình so khớp \textit{zero-shot}:
+
+\begin{lstlisting}[caption={Cấu trúc JSON mẫu của một mục trong catalog OpenCLIP (\texttt{plastic\_bottle}).},label={lst:clip_catalog_sample}]
+{
+  "id": "plastic_bottle",
+  "category_id": "plastic",
+  "name_vi": "Chai nhua dung nuoc uong",
+  "prompts": [
+    "a clear PET plastic water or soda bottle",
+    "an empty plastic drink bottle with a plastic cap",
+    "crushed disposable plastic beverage bottle"
+  ]
+}
+\end{lstlisting}
+
+\textbf{Cơ chế ngưỡng và \textit{fallback} an toàn:}
+\begin{itemize}[leftmargin=1.2cm]
+    \item Sau khi tính độ tương đồng cosine giữa đặc trưng ROI và các mô tả ứng viên trong đúng lớp, nếu \textbf{mọi giá trị cosine similarity đều nhỏ hơn $0{,}25$}, hệ thống không ép gán tên món đồ cụ thể mà \textbf{fallback} về hướng dẫn chung của nhóm rác do YOLO26s xác định.
+    \item Trong trường hợp tầng OpenCLIP chưa khả dụng, hệ thống vẫn trả về kết quả bình thường bằng nhãn nhóm từ YOLO26s kèm ghi chú trên Thẻ hành động.
+\end{itemize}
+
+\section{Thiết kế cơ sở tri thức và Trợ lý AI}
+Để chuyển hóa kết quả nhận diện thành hành động cụ thể, hệ thống quản lý một cơ sở tri thức (KB) cấu trúc rõ ràng gồm 16 nhóm vật liệu (trong đó 6 nhóm có mô hình AI hỗ trợ trực tiếp và 10 nhóm phục vụ tra cứu thủ công) và các mục hướng dẫn chi tiết (giao diện thử nghiệm hiển thị thông tin ánh xạ với 201 mục KB). Mỗi thẻ hướng dẫn chuẩn hóa theo 3 khối: \textit{Việc nên làm ngay}, \textit{Cần tránh} và \textit{Lưu ý an toàn / Bước tiếp theo}.
+
+Bên cạnh tra cứu tĩnh, người dùng có thể mở \textbf{Trợ lý AI} tích hợp mô hình ngôn ngữ \textbf{Groq (\texttt{openai/gpt-oss-20b})} có tham khảo nội dung KB. Câu trả lời luôn đi kèm dòng ghi chú nguồn (\textit{ví dụ: ``Groq AI $\cdot$ tham khảo KB''}) để người dùng kiểm chứng và đối chiếu với quy định thu gom tại địa phương. Luồng xử lý của Trợ lý AI được tóm tắt ở Hình~\ref{fig:chatbot_flow}.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=0.8cm,
+        cbox/.style={
+            rectangle, rounded corners=5pt, draw=blue!55!black, thick,
+            fill=blue!6, minimum height=1.5cm, minimum width=2.6cm,
+            align=center, font=\small\bfseries
+        },
+        arr/.style={-{Stealth[length=2.8mm,width=2mm]}, thick, draw=black!75}
+    ]
+        \node[cbox, fill=gray!10, draw=gray!60!black] (q) {Câu hỏi\\người dùng};
+        \node[cbox, fill=cyan!10, draw=cyan!60!black, right=of q] (kb) {Tra cứu ngữ\\cảnh KB};
+        \node[cbox, fill=green!10, draw=green!55!black, right=of kb] (pr) {Tạo\\Prompt};
+        \node[cbox, fill=violet!10, draw=violet!60!black, right=of pr, minimum width=3.15cm] (llm) {Groq\\{\scriptsize(openai/gpt-oss-20b)}};
+        \node[cbox, fill=orange!10, draw=orange!65!black, right=of llm] (ans) {Trả lời kèm\\nguồn KB};
+
+        \draw[arr] (q) -- (kb);
+        \draw[arr] (kb) -- (pr);
+        \draw[arr] (pr) -- (llm);
+        \draw[arr] (llm) -- (ans);
+    \end{tikzpicture}}
+    \caption{Luồng xử lý của Trợ lý AI tích hợp Groq tham khảo cơ sở tri thức (KB).}
+    \label{fig:chatbot_flow}
+\end{figure}
+
+% ==================== CHƯƠNG 4 ====================
+\chapter{Dữ liệu, Huấn luyện và Kết quả thực nghiệm}
+
+\section{Tập dữ liệu \texttt{multiclass\_final\_v8}}
+
+\subsection{Quy mô và phân chia tập dữ liệu}
+Phiên bản dữ liệu chính thức sử dụng cho đồ án là \textbf{\texttt{multiclass\_final\_v8}}, bao gồm tổng cộng \textbf{18.332 ảnh} thuộc 6 lớp rác sinh hoạt (\texttt{plastic}, \texttt{paper}, \texttt{metal}, \texttt{glass}, \texttt{organic}, \texttt{textile}). Toàn bộ dữ liệu được chia thành 3 tập tách biệt: \textit{train}, \textit{validation} và \textit{test}. Bảng~\ref{tab:dataset_stats} trình bày thống kê chi tiết.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{p{4.2cm} C{2.8cm} C{2.4cm} p{4.6cm}}
+        \toprule
+        \textbf{Tập dữ liệu} & \textbf{Số lượng ảnh} & \textbf{Tỷ lệ} & \textbf{Mục đích sử dụng} \\
+        \midrule
+        Train (Huấn luyện) & 14.818 & 80,83\% & Huấn luyện mô hình YOLO26s v8 \\
+        Validation (Kiểm định) & 1.745 & 9,52\% & Theo dõi và chọn \texttt{best.pt} \\
+        Test (Kiểm thử) & 1.769 & 9,65\% & Đánh giá tổng quát hóa độc lập \\
+        \midrule
+        \textbf{Tổng cộng (v8)} & \textbf{18.332} & \textbf{100,00\%} & 6 lớp rác sinh hoạt \\
+        \bottomrule
+    \end{tabular}
+    \caption[Thống kê phân chia tập dữ liệu multiclass\_final\_v8.]{Thống kê phân chia tập dữ liệu \texttt{multiclass\_final\_v8}.}
+    \label{tab:dataset_stats}
+\end{table}
+
+\subsection{Nguồn dữ liệu tích hợp và mở rộng từ v7 lên v8}
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Phiên bản cơ sở v7 (16.855 ảnh):} Được hợp nhất từ 4 nguồn dữ liệu mở chính gồm \textbf{TACO}, \textbf{Roboflow Garbage v2}, \textbf{MRS Textile-only} (bổ sung cho lớp vải) và \textbf{KNR-PET-7} (bổ sung cho nhóm chai nhựa PET).
+    \item \textbf{Phiên bản v8 (18.332 ảnh):} Bổ sung \textbf{1.477 ảnh đã rà soát} trực tiếp vào tập \textit{train} (tăng từ 16.855 ảnh lên 18.332 ảnh). Hai tập \textit{validation} (1.745 ảnh) và \textit{test} (1.769 ảnh) được \textbf{giữ nguyên hoàn toàn} so với v7 nhằm đảm bảo tính công bằng khi so sánh chất lượng giữa hai phiên bản mô hình.
+\end{itemize}
+
+\subsection{Quy trình làm sạch và chống rò rỉ dữ liệu}
+Khi hợp nhất nhiều bộ dữ liệu rác từ cộng đồng, nguy cơ lớn nhất là các ảnh giống hệt nhau hoặc các biến thể tăng cường (\textit{augmented}) của cùng một ảnh gốc bị chia sang cả \textit{train} và \textit{validation/test}, làm kết quả đánh giá bị thổi phồng. Để giải quyết triệt để, nhóm áp dụng quy trình kiểm soát chất lượng gồm:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item \textbf{Gom nhóm ảnh liên quan bằng cấu trúc Union-Find:} Hai ảnh được nối vào cùng một thành phần liên thông nếu thỏa mãn ít nhất một trong ba điều kiện:
+    \begin{itemize}
+        \item Có chung tiền tố tên gốc trước hậu tố \texttt{\_aug*}.
+        \item Trùng khớp chính xác mã băm nội dung \textbf{SHA-256}.
+        \item Gần giống về mặt thị giác với khoảng cách Hamming của hàm băm tri giác \textbf{dHash $\le 2$ bit}.
+    \end{itemize}
+    Nhờ gom nhóm trước khi phân chia, mọi ảnh liên quan luôn nằm trọn trong cùng một tập, đảm bảo \textbf{0\% rò rỉ dữ liệu} giữa \textit{train}, \textit{validation} và \textit{test}.
+    \item \textbf{Chuẩn hóa và cắt gọn hộp giới hạn:} Toàn bộ tọa độ \textit{bounding box} theo định dạng YOLO bị vượt ngoài miền hợp lệ $[0, 1]$ được cắt gọn (\textit{clipping}) về đúng biên ảnh để tránh lỗi khi huấn luyện và loại bỏ nhãn suy biến.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=0.85cm,
+        dbox/.style={
+            rectangle, rounded corners=5pt, draw=teal!60!black, thick,
+            fill=teal!7, minimum height=1.65cm, minimum width=2.9cm,
+            align=center, font=\small\bfseries
+        },
+        arr/.style={-{Stealth[length=2.8mm,width=2mm]}, thick, draw=black!75}
+    ]
+        \node[dbox, fill=gray!10, draw=gray!60!black] (mrg) {Hợp nhất 4 nguồn\\+ ảnh v8};
+        \node[dbox, fill=cyan!10, draw=cyan!60!black, right=of mrg, minimum width=3.85cm] (uf) {Gom nhóm Union-Find\\{\scriptsize(Tên gốc / SHA-256 / dHash $\le 2$)}};
+        \node[dbox, fill=green!10, draw=green!55!black, right=of uf] (clip) {Cắt gọn bbox\\$[0, 1]$};
+        \node[dbox, fill=orange!10, draw=orange!65!black, right=of clip, minimum width=3.2cm] (sp) {Chia Train / Val / Test\\{\scriptsize(0\% rò rỉ)}};
+
+        \draw[arr] (mrg) -- (uf);
+        \draw[arr] (uf) -- (clip);
+        \draw[arr] (clip) -- (sp);
+    \end{tikzpicture}}
+    \caption{Quy trình hợp nhất, khử trùng lặp và chia tập dữ liệu \texttt{multiclass\_final\_v8}.}
+    \label{fig:data_clean_flow}
+\end{figure}
+
+\section[Cấu hình huấn luyện mô hình YOLO26s v8]{Cấu hình huấn luyện mô hình \texttt{wastewise\_\allowbreak yolo26s\_\allowbreak v8\_\allowbreak fresh\_\allowbreak 2t4}}
+Mô hình v8 được huấn luyện hoàn toàn từ trọng số khởi tạo pretrained \texttt{yolo26s.pt} (chế độ \textit{fresh}, không tiếp tục huấn luyện từ \texttt{best.pt} của v7) trên nền tảng \textbf{Kaggle}. Các thông số huấn luyện chính được tổng hợp trong Bảng~\ref{tab:train_config}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.28}
+    \begin{tabular}{p{5.2cm} p{8.8cm}}
+        \toprule
+        \textbf{Thông số cấu hình} & \textbf{Giá trị thực tế} \\
+        \midrule
+        Mã định danh mô hình & \texttt{wastewise\_yolo26s\_v8\_fresh\_2t4} \\
+        Kiến trúc / Tác vụ & YOLO26s (\texttt{detect}), 6 lớp \\
+        Trọng số khởi tạo & Pretrained \texttt{yolo26s.pt} (không dùng \texttt{best.pt} v7) \\
+        Phần cứng huấn luyện & Kaggle, 2 GPU T4 \\
+        Kích thước ảnh (\texttt{imgsz}) & 640 \\
+        Global batch size & 16 \\
+        Độ chính xác hỗn hợp (\texttt{AMP}) & \texttt{True} \\
+        Số luồng nạp dữ liệu & 2 worker / GPU \\
+        Augmentation chính & \texttt{mosaic=0.5}, \texttt{fliplr=0.5}, \texttt{degrees=8.0}, \texttt{translate=0.1}, \texttt{scale=0.3} \\
+        Tổng số epoch ghi nhận & 123 epoch \\
+        Checkpoint tốt nhất (\texttt{best.pt}) & Epoch 108 (dùng cho suy luận thực tế) \\
+        Checkpoint cuối (\texttt{last.pt}) & Epoch 123 (lưu trữ để truy vết) \\
+        \bottomrule
+    \end{tabular}
+    \caption[Cấu hình huấn luyện mô hình YOLO26s v8 trên Kaggle.]{Cấu hình huấn luyện mô hình \texttt{wastewise\_\allowbreak yolo26s\_\allowbreak v8\_\allowbreak fresh\_\allowbreak 2t4} trên Kaggle.}
+    \label{tab:train_config}
+\end{table}
+
+Phiên huấn luyện này chạy được 123 epoch theo giới hạn thời gian phiên làm việc của Kaggle (10 giờ), và checkpoint \texttt{best.pt} tại epoch 108 được Ultralytics tự động lưu lại theo chỉ số đánh giá tốt nhất trên tập \textit{validation}.
+
+\section{Kết quả huấn luyện và đánh giá trên tập Validation}
+
+\subsection{So sánh tổng thể giữa mô hình cơ sở (v7) và mô hình cải tiến (v8)}
+Nhằm đánh giá khách quan tác động của việc mở rộng dữ liệu huấn luyện có kiểm soát, hai mô hình được đối chiếu trên cùng một tập \textit{validation} cố định (1.745 ảnh / 8.548 đối tượng). Trong đó, \textbf{v7} đóng vai trò là \textbf{mô hình cơ sở (\textit{baseline})}, còn \textbf{v8} là \textbf{mô hình cải tiến} được huấn luyện lại từ trọng số khởi tạo mới sau khi bổ sung 1.477 ảnh đã rà soát vào tập \textit{train}. Bảng~\ref{tab:v7_vs_v8} trình bày kết quả so sánh định lượng trên bốn chỉ số tiêu chuẩn.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{p{4.6cm} C{2.2cm} C{2.2cm} C{2.2cm} C{2.4cm}}
+        \toprule
+        \textbf{Phiên bản mô hình} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP50} & \textbf{mAP50--95} \\
+        \midrule
+        v7 (cơ sở) & 83,60\% & 69,39\% & 77,43\% & 59,43\% \\
+        \textbf{v8 (\texttt{best.pt}, epoch 108)} & \textbf{84,21\%} & \textbf{71,18\%} & \textbf{78,63\%} & \textbf{60,66\%} \\
+        \midrule
+        \textbf{Chênh lệch (v8 $-$ v7)} & \textbf{+0,61\%} & \textbf{+1,79\%} & \textbf{+1,20\%} & \textbf{+1,23\%} \\
+        \bottomrule
+    \end{tabular}
+    \caption[So sánh mô hình cơ sở v7 và mô hình cải tiến v8 trên tập Validation.]{So sánh kết quả đánh giá tổng thể giữa mô hình cơ sở (v7) và mô hình cải tiến (v8) trên cùng tập Validation (1.745 ảnh / 8.548 đối tượng).}
+    \label{tab:v7_vs_v8}
+\end{table}
+
+Kết quả thực nghiệm cho thấy mô hình cải tiến \textbf{v8} vượt trội mô hình cơ sở \textbf{v7} đồng đều trên cả bốn chỉ số đánh giá. Đặc biệt, \textbf{Recall tăng +1,79\%} (từ 69,39\% lên 71,18\%), kéo theo mức cải thiện rõ rệt ở \textbf{mAP50 (+1,20\%)} và \textbf{mAP50--95 (+1,23\%)}, trong khi \textbf{Precision} vẫn giữ xu hướng tăng nhẹ (+0,61\%). Sự cải thiện đồng thời của cả độ bao phủ lẫn độ chính xác khẳng định rằng việc mở rộng dữ liệu huấn luyện có kiểm soát (không làm rò rỉ sang tập kiểm định) giúp nâng cao khả năng khái quát hóa và hạn chế bỏ sót đối tượng của hệ thống phát hiện.
+
+\subsection{Kết quả đánh giá chi tiết từng lớp của v8 trên tập Validation}
+Bảng~\ref{tab:per_class_v8} tổng hợp hiệu năng theo từng lớp rác của mô hình v8 trên tập \textit{validation} với tổng cộng $8.548$ đối tượng kiểm định.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \resizebox{\textwidth}{!}{
+    \begin{tabular}{p{2.4cm} C{1.9cm} C{1.9cm} C{2.2cm} C{2.0cm} C{2.2cm} C{2.8cm}}
+        \toprule
+        \textbf{Lớp} & \textbf{Số ảnh} & \textbf{Số obj} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@0.5} & \textbf{mAP@0.5:0.95} \\
+        \midrule
+        Plastic & 691 & 1.182 & 91,70\% & 77,50\% & 87,09\% & 68,61\% \\
+        Paper & 320 & 1.014 & 77,07\% & 57,00\% & 66,51\% & 51,15\% \\
+        Metal & 195 & 512 & 79,76\% & 80,82\% & 83,58\% & 62,98\% \\
+        Glass & 268 & 850 & 87,43\% & 58,71\% & 67,89\% & 52,95\% \\
+        Organic & 228 & 4.830 & 79,55\% & 60,79\% & 68,63\% & 39,02\% \\
+        Textile & 147 & 160 & 89,27\% & 93,64\% & 97,12\% & 88,87\% \\
+        \bottomrule
+    \end{tabular}}
+    \caption{Kết quả đánh giá chi tiết từng lớp của mô hình v8 trên tập Validation.}
+    \label{tab:per_class_v8}
+\end{table}
+
+\subsection{Phân tích biểu đồ loss và chỉ số đánh giá theo epoch}
+Hình~\ref{fig:training_loss} thể hiện diễn biến 3 đường loss (\texttt{box\_loss}, \texttt{cls\_loss}, \texttt{l1\_loss}) trên tập \textit{train} và \textit{validation} qua 123 epoch.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,keepaspectratio]{figures/training_loss.png}
+    \caption{Diễn biến 3 hàm mất mát (\texttt{box\_loss}, \texttt{cls\_loss}, \texttt{l1\_loss}) trên tập Train và Validation trong 123 epoch huấn luyện YOLO26s v8.}
+    \label{fig:training_loss}
+\end{figure}
+
+Quan sát Hình~\ref{fig:training_loss}:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{\texttt{box\_loss}:} Tăng nhẹ ở vài epoch khởi động đầu (đỉnh khoảng $1{,}50$ trên train và $1{,}43$ trên validation) rồi giảm đều; đường validation hội tụ và đi ngang quanh mức $\approx 0{,}97$, trong khi train giảm dần về $\approx 1{,}01$ ở epoch 123.
+    \item \textbf{\texttt{cls\_loss}:} Giảm rất nhanh ở 40 epoch đầu từ mức khởi tạo $\approx 2{,}64$ (train) xuống gần $1{,}15$, sau đó tiếp tục hạ về $\approx 0{,}82$ ở cuối chu kỳ; đường validation ổn định quanh $\approx 0{,}82$ từ khoảng epoch 60 trở đi.
+    \item \textbf{\texttt{l1\_loss}:} Giảm mạnh sau đỉnh ngắn ban đầu ($\approx 0{,}018$ train / $\approx 0{,}024$ validation) và đi ngang ở validation quanh $\approx 0{,}012$, còn train tiếp tục giảm nhẹ xuống $\approx 0{,}010$. Khoảng cách giữa hai đường duy trì ổn định và không có dấu hiệu phân kỳ tăng mạnh trở lại, cho thấy mô hình không bị quá khớp nghiêm trọng ở các chỉ số định vị.
+\end{itemize}
+
+Hình~\ref{fig:training_metrics} biểu diễn tiến trình 4 chỉ số đánh giá (Precision, Recall, mAP50 và mAP50--95) trên tập \textit{validation} cùng đường đánh dấu dọc tại \textbf{epoch 108} --- thời điểm lưu checkpoint tốt nhất \texttt{best.pt}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{figures/training_metrics.png}
+    \caption{Các chỉ số Precision, Recall, mAP50 và mAP50--95 trên tập Validation theo epoch. Đường nét đứt đánh dấu checkpoint tốt nhất \texttt{best.pt} tại epoch 108 trên tổng số 123 epoch.}
+    \label{fig:training_metrics}
+\end{figure}
+
+\subsection{Nhận xét điểm mạnh và điểm cần cải thiện}
+Từ Bảng~\ref{tab:per_class_v8} và Hình~\ref{fig:training_metrics}, có thể rút ra các nhận định chính:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Điểm mạnh nổi bật:} Ba lớp \textbf{Textile}, \textbf{Plastic} và \textbf{Metal} đều đạt \textbf{mAP@0.5 trên 83\%}. Trong đó, \textbf{Textile} đạt kết quả rất cao (mAP@0.5 = 97,12\%, mAP@0.5:0.95 = 88,87\%) do đặc trưng hình dáng/bề mặt khá tách biệt; \textbf{Plastic} đạt Precision 91,70\% và mAP@0.5 = 87,09\% trên lượng mẫu lớn (691 ảnh / 1.182 đối tượng); \textbf{Metal} cân bằng tốt giữa Precision (79,76\%) và Recall (80,82\%).
+    \item \textbf{Điểm cần cải thiện ở lớp Organic:} Dù mAP@0.5 đạt 68,63\%, chỉ số \textbf{mAP@0.5:0.95} của Organic chỉ đạt mức \textbf{39,02\%}. Nguyên nhân trực tiếp là mật độ vật thể cực kỳ dày đặc (\textbf{4.830 đối tượng chỉ trong 228 ảnh}, trung bình hơn 21 vật thể/ảnh), khiến việc khớp biên hộp giới hạn ở các ngưỡng IoU cao (0,75--0,95) trở nên khó khăn hơn nhiều.
+    \item \textbf{Recall thấp hơn ở Paper và Glass:} Lớp \textbf{Paper} đạt Recall 57,00\% và \textbf{Glass} đạt Recall 58,71\% (dù Glass có Precision khá cao 87,43\%). Điều này phản ánh tính đa dạng hình thái lớn của giấy (bị vò nát, phẳng, hộp bìa, cốc giấy) và đặc tính trong suốt/phản sáng của thủy tinh khiến mô hình dễ bỏ sót trong nền ảnh phức tạp.
+\end{itemize}
+
+\section{Kết quả đánh giá trên tập Test (1.769 ảnh)}
+Phần này dành để ghi nhận kết quả đánh giá độc lập cuối cùng của mô hình YOLO26s v8 (\texttt{best.pt}) trên toàn bộ \textbf{1.769 ảnh} thuộc tập \textit{test} sau khi hoàn tất chạy kiểm thử. Bảng~\ref{tab:test_overall} và Bảng~\ref{tab:test_per_class} trình bày khung tổng hợp chỉ số tổng thể và chi tiết theo từng lớp.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{p{4.6cm} C{2.2cm} C{2.2cm} C{2.2cm} C{2.4cm}}
+        \toprule
+        \textbf{Mô hình} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@0.5} & \textbf{mAP@0.5:0.95} \\
+        \midrule
+        v8 (\texttt{best.pt}, epoch 108) & -- & -- & -- & -- \\
+        \bottomrule
+    \end{tabular}
+    \caption{Bảng tổng hợp kết quả đánh giá mô hình v8 trên tập Test (1.769 ảnh).}
+    \label{tab:test_overall}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \resizebox{\textwidth}{!}{
+    \begin{tabular}{p{2.4cm} C{1.9cm} C{1.9cm} C{2.2cm} C{2.0cm} C{2.2cm} C{2.8cm}}
+        \toprule
+        \textbf{Lớp} & \textbf{Số ảnh} & \textbf{Số obj} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@0.5} & \textbf{mAP@0.5:0.95} \\
+        \midrule
+        Plastic & -- & -- & -- & -- & -- & -- \\
+        Paper & -- & -- & -- & -- & -- & -- \\
+        Metal & -- & -- & -- & -- & -- & -- \\
+        Glass & -- & -- & -- & -- & -- & -- \\
+        Organic & -- & -- & -- & -- & -- & -- \\
+        Textile & -- & -- & -- & -- & -- & -- \\
+        \bottomrule
+    \end{tabular}}
+    \caption{Kết quả đánh giá chi tiết từng lớp của mô hình v8 trên tập Test (1.769 ảnh).}
+    \label{tab:test_per_class}
+\end{table}
+
+\section{Kiểm thử trên tập ảnh rác thực tế tại Việt Nam}
+Ngoài bộ dữ liệu kiểm định chuẩn, hệ thống còn được xây dựng kịch bản kiểm thử thực địa (\texttt{evaluate\_vn\_field.py}) nhằm đánh giá khả năng nhận diện trên ảnh rác thải sinh hoạt tự chụp tại Việt Nam (bao bì tiếng Việt, điều kiện ánh sáng và bối cảnh thực tế). Số liệu định lượng, phân bố mẫu và ảnh minh họa kết quả nhận diện đúng/sai sẽ được cập nhật sau khi hoàn tất chạy thử nghiệm trên bộ ảnh thực địa.
+
+% ==================== CHƯƠNG 5 ====================
+\chapter{Triển khai và Minh họa giao diện ứng dụng}
+
+Ứng dụng web SOICTERRA được triển khai theo mô hình client--server gồm frontend React và backend FastAPI. Dưới đây là 5 ảnh chụp màn hình thực tế minh họa trọn vẹn luồng trải nghiệm người dùng từ trang chủ, quét ảnh nhận diện trực tiếp, đọc thẻ hành động, tra cứu thư viện vật liệu cho đến hỏi đáp với Trợ lý AI.
+
+\section{Trang chủ SOICTERRA}
+Trang chủ (Hình~\ref{fig:ui_home}) đóng vai trò giới thiệu nhanh mục tiêu dự án với thông điệp \textit{``Nhìn thấy rác -- Hiểu cách xử lý''}. Thanh điều hướng phía trên cung cấp các mục chính (\textit{Câu chuyện}, \textit{Mục tiêu}, \textit{Scan Studio}, \textit{Tra cứu}, \textit{Công nghệ}, \textit{Về chúng tôi}), nút chuyển đổi song ngữ \texttt{VI / EN} và nút kêu gọi hành động \textit{Thử ngay}. Phía bên phải hiển thị khung minh họa trực quan các hộp giới hạn mẫu (\texttt{PLASTIC 01}, \texttt{PAPER 02}, \texttt{METAL 03}), giúp người dùng hiểu ngay cách hệ thống hoạt động trước khi bấm \textit{Mở Scan Studio}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{figures/ui_home.png}
+    \caption{Giao diện Trang chủ SOICTERRA với thông điệp giới thiệu, thanh điều hướng song ngữ và khung minh họa nhận diện mẫu.}
+    \label{fig:ui_home}
+\end{figure}
+
+\section{Scan Studio --- Quét và nhận diện vật thể trực tiếp}
+Khi người dùng chọn \textit{Scan Studio} (Hình~\ref{fig:ui_scan}), hệ thống cho phép đưa ảnh vào theo nhiều cách: kéo thả, dán ảnh từ clipboard (\texttt{Ctrl+V}), chọn tệp từ thiết bị hoặc chụp ảnh trực tiếp (hỗ trợ JPG, PNG, WebP, tối đa 10 MB).
+
+Trong lần chạy thử nghiệm chế độ \texttt{AI $\cdot$ LIVE} bằng mô hình \texttt{YOLO26S}, hệ thống phát hiện thành công 1 vật thể \textbf{\texttt{01 $\cdot$ Nhựa 92\%}} trên ảnh đầu vào kích thước $1782 \times 1132$ với thời gian suy luận \textbf{1210,33 ms}. Cột bên phải cho phép người dùng:
+\begin{itemize}[leftmargin=1.2cm]
+    \item Bấm \textit{Khoanh vật thể bị bỏ sót} để gửi vùng chọn thủ công tới API phân tích vùng \texttt{/api/v1/scans/region}.
+    \item Kiểm tra hoặc hiệu chỉnh nhãn nhóm bằng danh sách thả xuống.
+    \item Chuyển nhanh sang màn hình \textit{Xem Thẻ hành động ngay} hoặc ẩn/hiện khung nhận diện.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{figures/ui_scan.png}
+    \caption{Giao diện Scan Studio chạy YOLO26s trực tiếp (chế độ \texttt{AI $\cdot$ LIVE}), bắt vật thể Nhựa với độ tin cậy 92\% và thời gian suy luận 1210,33 ms.}
+    \label{fig:ui_scan}
+\end{figure}
+
+\section{Thẻ hành động và lời khuyên phân loại chi tiết}
+Sau khi người dùng chọn vật thể từ kết quả quét, \textit{Thẻ hành động} (Hình~\ref{fig:ui_action_card}) hiển thị hướng dẫn xử lý dễ áp dụng ngay. Với vật thể nhóm Nhựa vừa nhận diện, thẻ gắn nhãn \textbf{\texttt{TÁI CHẾ / VE CHAI}} và minh bạch luồng suy luận hai giai đoạn: \texttt{Stage 1 YOLO: plastic 92\% $\rightarrow$ Stage 2: Dùng trực tiếp nhóm YOLO} (do ở môi trường cục bộ lúc chụp ảnh, OpenCLIP chưa sẵn sàng và chưa khớp tên cụ thể trong 201 mục KB nên hệ thống tự động áp dụng quy tắc chung của nhóm Nhựa). Nội dung thẻ được chia rõ thành các phần \textit{Việc nên làm ngay}, \textit{Cần tránh}, \textit{Lưu ý an toàn}, \textit{Tiếp theo} cùng nút \textit{Hỏi Trợ lý xử lý khay này}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{figures/ui_action_card.png}
+    \caption{Thẻ hành động và lời khuyên phân loại chi tiết cho vật thể nhóm Nhựa (\texttt{TÁI CHẾ / VE CHAI}, \textit{Việc nên làm ngay}, \textit{Cần tránh}).}
+    \label{fig:ui_action_card}
+\end{figure}
+
+\section{Trang Tra cứu --- Thư viện kiến thức 16 nhóm vật liệu}
+Trang \textit{Tra cứu} (Hình~\ref{fig:ui_knowledge}) cung cấp thư viện kiến thức có cấu trúc gồm \textbf{16 nhóm vật liệu}, phân định rõ nhóm có mô hình AI hỗ trợ (\texttt{AI}) và nhóm tra cứu thủ công (\texttt{LOOKUP}). Cụ thể:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{6 nhóm có AI hỗ trợ:} Nhựa (01), Giấy/bìa (02), Kim loại (03), Thủy tinh (06), Rác hữu cơ (07) và Vải/quần áo (08).
+    \item \textbf{10 nhóm tra cứu thủ công:} Đầu lọc thuốc lá (04), Pin/ắc quy (05), Cao su (09), Rác điện tử (10), Bao bì nhiều lớp/hỗn hợp (11), Khẩu trang/tã/đồ vệ sinh (12), Gốm/sứ (13), Gỗ (14), Vật sắc nhọn (15) và Vật chứa hóa chất (16).
+\end{itemize}
+Mỗi nhóm trình bày thống nhất ba mục: \textit{Nên làm}, \textit{Tránh làm} và \textit{Lưu ý}, kèm ví dụ vật phẩm phổ biến ở cuối thẻ.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{figures/ui_knowledge.png}
+    \caption{Trang Tra cứu / Thư viện kiến thức gồm 16 nhóm vật liệu (6 nhóm gắn nhãn \texttt{AI} và 10 nhóm \texttt{LOOKUP}).}
+    \label{fig:ui_knowledge}
+\end{figure}
+
+\section{Trợ lý AI tích hợp Groq tham khảo cơ sở tri thức}
+Nút nổi \textit{Trợ lý AI} ở góc dưới bên phải cho phép người dùng mở khung trò chuyện nhanh ở bất kỳ màn hình nào (Hình~\ref{fig:ui_chatbot}). Trợ lý sử dụng mô hình \textbf{\texttt{Groq $\cdot$ openai/gpt-oss-20b}} có tham khảo cơ sở tri thức (KB), hỗ trợ các nút hỏi nhanh như \textit{``Có nên đốt rác?''} hay \textit{``Xử lý pin cũ''}. Với câu hỏi \textit{``Pin cũ xử lý thế nào?''}, hệ thống trả lời rõ ràng từng bước (xác định loại pin, kiểm tra dung lượng, tránh đốt hoặc bỏ chung rác thường, mang tới điểm thu hồi pin/điện tử) và hiển thị nguồn minh bạch \texttt{Groq AI $\cdot$ tham khảo KB} ngay bên dưới câu trả lời.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.60\textwidth,keepaspectratio]{figures/ui_chatbot.png}
+    \caption{Cửa sổ Trợ lý AI tích hợp Groq (\texttt{openai/gpt-oss-20b}) có tham khảo cơ sở tri thức KB.}
+    \label{fig:ui_chatbot}
+\end{figure}
+
+% ==================== CHƯƠNG 6 ====================
+\chapter{Kết luận và Hướng phát triển}
+
+\section{Kết quả đạt được}
+Trong phạm vi Project 1 (PRJ1), nhóm đã hoàn thành thiết kế, huấn luyện và triển khai thử nghiệm hệ thống \textbf{SOICTERRA} với các kết quả chính sau:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Xây dựng tập dữ liệu sạch, không rò rỉ:} Tập \texttt{multiclass\_final\_v8} đạt quy mô \textbf{18.332 ảnh} (14.818 \textit{train}, 1.745 \textit{validation}, 1.769 \textit{test}) cho 6 lớp rác sinh hoạt, áp dụng Union-Find kết hợp tên gốc, SHA-256 và dHash $\le 2$ bit cùng bước cắt gọn bounding box vượt biên $[0, 1]$.
+    \item \textbf{Cải thiện mô hình phát hiện vật thể:} Mô hình \textbf{YOLO26s v8} (\texttt{wastewise\_\allowbreak yolo26s\_\allowbreak v8\_\allowbreak fresh\_\allowbreak 2t4}, chọn \texttt{best.pt} tại epoch 108/123) đạt \textbf{Precision 84,21\%}, \textbf{Recall 71,18\%}, \textbf{mAP50 78,63\%} và \textbf{mAP50--95 60,66\%} trên tập \textit{validation} (1.745 ảnh / 8.548 objects), cải thiện đồng đều so với v7 (+0,61\% P, +1,79\% R, +1,20\% mAP50, +1,23\% mAP50--95).
+    \item \textbf{Thiết kế pipeline hai giai đoạn linh hoạt:} Kết hợp YOLO26s với OpenCLIP ViT-B-32 (cắt ROI +12\% lề, so khớp \textit{zero-shot} trên 38 món catalog theo đúng lớp, ngưỡng \textit{fallback} cosine similarity $< 0{,}25$) cùng cơ chế \textit{fallback} an toàn khi tầng 2 chưa sẵn sàng.
+    \item \textbf{Hoàn thiện ứng dụng web end-to-end:} Triển khai đầy đủ backend FastAPI (5 REST API chính) và frontend React gồm Trang chủ, Scan Studio, Thẻ hành động \& lời khuyên chi tiết, Thư viện kiến thức 16 nhóm vật liệu và Trợ lý AI tích hợp Groq (\texttt{openai/gpt-oss-20b}) tham khảo KB.
+\end{itemize}
+
+\section{Hạn chế hiện tại}
+Bên cạnh các kết quả đạt được, hệ thống vẫn còn một số hạn chế cần tiếp tục khắc phục:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Hiệu năng tầng tinh chỉnh OpenCLIP:} Trong môi trường chạy cục bộ mặc định, hệ thống ưu tiên sự ổn định bằng nhãn nhóm từ YOLO26s và cơ chế \textit{fallback}; cần mở rộng đánh giá định lượng độ chính xác khi kích hoạt đầy đủ OpenCLIP ViT-B-32.
+    \item \textbf{Quy mô tập ảnh thực địa còn nhỏ:} Phép kiểm thử ngoài miền dữ liệu hiện được thực hiện trên khoảng 40 ảnh rác tự chụp tại Việt Nam, chủ yếu phục vụ đánh giá trực quan và phân tích lỗi điển hình; cần mở rộng thêm quy mô và đa dạng bối cảnh chụp để kết luận thống kê chặt chẽ hơn.
+    \item \textbf{Độ chính xác chưa đồng đều giữa các lớp:} Lớp Organic có mAP@0.5:0.95 thấp (39,02\%) do mật độ đối tượng dày đặc; Recall của Paper (57,00\%) và Glass (58,71\%) vẫn còn dư địa cải thiện lớn.
+    \item \textbf{Độ trễ xử lý trên ảnh lớn ở môi trường cục bộ:} Thời gian xử lý mẫu ảnh $1782 \times 1132$ trên cấu hình thử nghiệm là 1210,33 ms, chưa đạt mức thời gian thực liên tục cho luồng video tốc độ cao.
+\end{itemize}
+
+\section{Hướng phát triển}
+Trong các giai đoạn tiếp theo, nhóm định hướng hoàn thiện SOICTERRA theo các hướng sau:
+\begin{enumerate}[leftmargin=1.2cm]
+    \item \textbf{Mở rộng bộ ảnh kiểm thử thực địa tại Việt Nam:} Tăng số lượng ảnh tự chụp (đa dạng bao bì tiếng Việt, góc chụp và điều kiện ánh sáng) để đánh giá sâu hơn khả năng tổng quát hóa ngoài miền dữ liệu.
+    \item \textbf{Kích hoạt và đo kiểm đầy đủ OpenCLIP ViT-B-32:} Triển khai ổn định cả hai tầng trên môi trường server/local, đồng thời đánh giá định lượng độ chính xác tinh chỉnh nhãn chi tiết và tối ưu ngưỡng cosine similarity (hiện là $0{,}25$) theo từng lớp.
+    \item \textbf{Cải thiện chất lượng cho lớp yếu (Organic, Paper, Glass):} Bổ sung dữ liệu ảnh khó (rác hữu cơ tách rời/chồng lấn, giấy vò nát, đồ thủy tinh trong suốt/phản sáng), rà soát nhất quán nhãn trong các ảnh dày đặc vật thể.
+    \item \textbf{Tối ưu tốc độ suy luận và mở rộng triển khai:} Xuất mô hình sang định dạng ONNX/TensorRT hoặc lượng tử hóa để giảm thời gian xử lý trên thiết bị yếu, hướng tới đóng gói và triển khai web ổn định cho người dùng phổ thông.
+\end{enumerate}
+
+% ==================== TÀI LIỆU THAM KHẢO ====================
+\newpage
+\begin{thebibliography}{12}
+    \addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+
+    \bibitem{ultralytics}
+    Ultralytics, \textit{Ultralytics YOLO Documentation (YOLO26)}, \url{https://docs.ultralytics.com/}.
+
+    \bibitem{clip}
+    A. Radford et al., ``Learning Transferable Visual Models From Natural Language Supervision,'' \textit{Proceedings of the 38th International Conference on Machine Learning (ICML)}, 2021.
+
+    \bibitem{openclip}
+    G. Ilharco et al., ``OpenCLIP: An open source implementation of CLIP,'' Zenodo, 2021, \url{https://github.com/mlfoundations/open_clip}.
+
+    \bibitem{taco}
+    P. F. Proen\c{c}a and P. Sim\~{o}es, ``TACO: Trash Annotations in Context for Litter Detection,'' \textit{arXiv preprint arXiv:2003.06975}, 2020.
+
+    \bibitem{fastapi}
+    S. Ram\'irez, \textit{FastAPI Documentation}, \url{https://fastapi.tiangolo.com/}.
+
+    \bibitem{react}
+    Meta Open Source, \textit{React Documentation}, \url{https://react.dev/}.
+
+    \bibitem{groq}
+    Groq, \textit{Groq API Documentation}, \url{https://console.groq.com/docs/}.
+
+    \bibitem{soicterra_repo}
+    Nhóm thực hiện đồ án SOICTERRA, \textit{Tài liệu nội bộ dự án: \texttt{report/metrics\_summary.json}, \texttt{report/figure\_index.md} và mã nguồn hệ thống}, Đại học Bách khoa Hà Nội, 2026.
+\end{thebibliography}
+
+\end{document}
