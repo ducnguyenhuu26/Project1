@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
-import { ArrowRight, ClipboardPaste, ImagePlus, LoaderCircle, MessageCircle, RotateCcw, ScanLine, ShieldCheck, Upload, X } from 'lucide-react';
+import { ArrowRight, Camera, ClipboardPaste, ImagePlus, LoaderCircle, MessageCircle, RotateCcw, ScanLine, ShieldCheck, Upload, X } from 'lucide-react';
 import type { AdviceChatRequest, Detection, ItemSession, Material, Scan } from '../types';
 import { useReveal } from '../lib/useReveal';
 import { useLanguage } from '../lib/language';
@@ -16,6 +16,8 @@ const palette:Record<string,string>={
   ceramic:'#64748b',wood:'#854d0e',rubber:'#475569',cigarette_litter:'#64748b',
 };
 const modelName=(version:string)=>version.match(/yolo\d+[a-z]?/i)?.[0]?.toUpperCase()??'YOLO26S';
+const noDetectionWarningVi='Không phát hiện được vật thể không có nghĩa là ảnh không chứa vật liệu đó, xin vui lòng khoanh vùng vật thể chưa được phát hiện. Nếu vẫn không được phát hiện, vui lòng tra cứu thủ công';
+const noDetectionWarningEn='No detected objects does not mean the image contains no such material. Please draw a region around the missed object. If it is still not detected, look it up manually.';
 type Props={
   file:File|null;preview:string;scan:Scan|null;scanContextKey:string|null;materials:Material[];supportedIds:string[];
   busy:boolean;error:string;regionBusy:boolean;regionError:string;
@@ -29,7 +31,7 @@ type Props={
 
 export function ScanStudio(p:Props){
   const {t,language}=useLanguage();
-  const section=useReveal<HTMLElement>();const input=useRef<HTMLInputElement>(null);const [showBoxes,setShowBoxes]=useState(true);const[dragging,setDragging]=useState(false);
+  const section=useReveal<HTMLElement>();const input=useRef<HTMLInputElement>(null);const cameraInput=useRef<HTMLInputElement>(null);const cameraVideo=useRef<HTMLVideoElement>(null);const cameraStream=useRef<MediaStream|null>(null);const cameraRequest=useRef(0);const [showBoxes,setShowBoxes]=useState(true);const[dragging,setDragging]=useState(false);
   const [drawMode,setDrawMode]=useState(false);const [draft,setDraft]=useState<{start:ImagePoint;end:ImagePoint}|null>(null);
   const [replay,setReplay]=useState(0);
   const draftRef=useRef<{start:ImagePoint;end:ImagePoint}|null>(null);
@@ -37,6 +39,116 @@ export function ScanStudio(p:Props){
   const [sessions,setSessions]=useState<Record<string,ItemSession>>({});
   const [pasteHint,setPasteHint]=useState('');
   const [pasteNote,setPasteNote]=useState('');
+  const [cameraOpen,setCameraOpen]=useState(false);
+  const [cameraStarting,setCameraStarting]=useState(false);
+  const [cameraReady,setCameraReady]=useState(false);
+  const [cameraError,setCameraError]=useState('');
+  const chooseFile=useCallback((file:File)=>{
+    setPasteHint('');
+    setPasteNote('');
+    p.onChoose(file);
+  },[p.onChoose]);
+  const stopCamera=useCallback(()=>{
+    cameraStream.current?.getTracks().forEach(track=>track.stop());
+    cameraStream.current=null;
+    if(cameraVideo.current){
+      cameraVideo.current.srcObject=null;
+    }
+  },[]);
+  useEffect(()=>()=>{cameraRequest.current+=1;stopCamera();},[stopCamera]);
+  useEffect(()=>{
+    if(cameraOpen&&!cameraStarting&&cameraStream.current&&cameraVideo.current){
+      cameraVideo.current.srcObject=cameraStream.current;
+    }
+  },[cameraOpen,cameraStarting]);
+  const closeCamera=useCallback(()=>{
+    cameraRequest.current+=1;
+    stopCamera();
+    setCameraOpen(false);
+    setCameraStarting(false);
+    setCameraReady(false);
+    setCameraError('');
+  },[stopCamera]);
+  useEffect(()=>{
+    if(!cameraOpen)return;
+    function onKeyDown(event:globalThis.KeyboardEvent){
+      if(event.key==='Escape')closeCamera();
+    }
+    window.addEventListener('keydown',onKeyDown);
+    return ()=>window.removeEventListener('keydown',onKeyDown);
+  },[cameraOpen,closeCamera]);
+  async function openCamera(){
+    setCameraError('');
+    setCameraReady(false);
+    if(window.isSecureContext===false){
+      setCameraOpen(true);
+      setCameraError(t('Camera chỉ hoạt động trên HTTPS hoặc localhost.','Camera access requires HTTPS or localhost.'));
+      return;
+    }
+    const getUserMedia=navigator.mediaDevices?.getUserMedia;
+    if(!getUserMedia){
+      cameraInput.current?.click();
+      return;
+    }
+    const requestId=++cameraRequest.current;
+    stopCamera();
+    setCameraOpen(true);
+    setCameraStarting(true);
+    try{
+      const stream=await getUserMedia.call(navigator.mediaDevices,{video:{facingMode:'environment'}});
+      if(requestId!==cameraRequest.current){
+        stream.getTracks().forEach(track=>track.stop());
+        return;
+      }
+      cameraStream.current=stream;
+      setCameraStarting(false);
+    }catch(error){
+      if(requestId!==cameraRequest.current)return;
+      stopCamera();
+      const name=error instanceof Error?error.name:'';
+      setCameraError(name==='NotAllowedError'||name==='SecurityError'
+        ?t('Quyền truy cập camera bị từ chối. Hãy cấp quyền camera trong trình duyệt rồi thử lại.','Camera access was denied. Allow camera access in your browser and try again.')
+        :name==='NotFoundError'||name==='DevicesNotFoundError'
+          ?t('Không tìm thấy camera trên thiết bị này.','No camera was found on this device.')
+          :t('Không thể mở camera. Hãy thử lại hoặc chọn ảnh từ thiết bị.','Could not open the camera. Try again or choose an image from your device.'));
+      setCameraStarting(false);
+    }
+  }
+  function capturePhoto(){
+    const video=cameraVideo.current;
+    if(!video||!video.videoWidth||!video.videoHeight){
+      setCameraError(t('Camera chưa sẵn sàng. Hãy đợi hình ảnh xuất hiện rồi thử lại.','The camera is not ready yet. Wait for the preview and try again.'));
+      return;
+    }
+    const canvas=document.createElement('canvas');
+    canvas.width=video.videoWidth;
+    canvas.height=video.videoHeight;
+    const context=canvas.getContext('2d');
+    if(!context){
+      setCameraError(t('Không thể tạo ảnh từ camera. Hãy thử lại hoặc chọn ảnh từ thiết bị.','Could not capture an image from the camera. Try again or choose an image from your device.'));
+      return;
+    }
+    try{
+      context.drawImage(video,0,0,canvas.width,canvas.height);
+    }catch{
+      setCameraError(t('Không thể chụp ảnh từ camera. Hãy thử lại.','Could not capture a photo. Please try again.'));
+      return;
+    }
+    const requestId=cameraRequest.current;
+    stopCamera();
+    canvas.toBlob(blob=>{
+      if(requestId!==cameraRequest.current)return;
+      if(!blob){
+        setCameraError(t('Không thể tạo ảnh JPEG từ camera. Hãy thử lại.','Could not create a JPEG image from the camera. Please try again.'));
+        return;
+      }
+      cameraRequest.current+=1;
+      setCameraOpen(false);
+      setCameraReady(false);
+      setCameraError('');
+      chooseFile(new File([blob],`camera-${Date.now()}.jpg`,{type:'image/jpeg'}));
+    },'image/jpeg',0.92);
+  }
   useEffect(()=>{setSessions({});setPasteHint('');setPasteNote('');},[p.scanContextKey]);
 
   const applyPastedFile=useCallback((raw:File)=>{
@@ -114,7 +226,7 @@ export function ScanStudio(p:Props){
   const updateSession=(next:ItemSession)=>setSessions(previous=>({...previous,[sessionKey]:next}));
   const clearSession=(id:string)=>{if(p.scanContextKey)setSessions(previous=>({...previous,[`${p.scanContextKey}:${id}`]:emptySession}));};
   const material=(id:string)=>{const entry=p.materials.find(m=>m.id===id);return entry?localizeMaterial(entry,language):undefined;};
-  function drop(e:DragEvent){e.preventDefault();setDragging(false);const f=e.dataTransfer.files[0];if(f){setPasteHint('');setPasteNote('');p.onChoose(f);}}
+  function drop(e:DragEvent){e.preventDefault();setDragging(false);const f=e.dataTransfer.files[0];if(f)chooseFile(f);}
   function boxKey(e:KeyboardEvent<SVGGElement>,id:string){if(e.key==='Enter'||e.key===' '){e.preventDefault();p.onSelect(id);}}
   function point(e:PointerEvent<SVGSVGElement>,clamp=false){return p.scan?imagePoint(e.clientX,e.clientY,e.currentTarget.getBoundingClientRect(),p.scan.image_width,p.scan.image_height,clamp):null;}
   function pointerDown(e:PointerEvent<SVGSVGElement>){if(!drawMode||p.regionBusy)return;const start=point(e);if(!start)return;e.preventDefault();e.currentTarget.setPointerCapture?.(e.pointerId);draftRef.current={start,end:start};setDraft(draftRef.current);setDrawError('');}
@@ -128,7 +240,11 @@ export function ScanStudio(p:Props){
   const detectedCategoryId=selectedDetection?.category_id??'';
   const selectedCorrection=selectedDetection?p.corrections[selectedDetection.id]:undefined;
   const recommendationSource=selectedDetection?.category_id?(selectedCorrection!==undefined&&selectedCorrection!==selectedDetection.category_id?'corrected':'detected'):'manual';
-  const warnings=(p.scan?.warnings??[]).map(w=>p.scan?.mode==='demo'&&/minh họa/i.test(w)?'Ảnh mẫu trình diễn quy trình nhận diện với các khung vật thể minh họa.':w);
+  const warnings=(p.scan?.warnings??[]).map(w=>{
+    if(p.scan?.mode==='demo'&&/minh họa/i.test(w))return 'Ảnh mẫu trình diễn quy trình nhận diện với các khung vật thể minh họa.';
+    if(w===noDetectionWarningVi)return t(noDetectionWarningVi,noDetectionWarningEn);
+    return w;
+  });
 
   const basketPrompt=presentDetections.length>0
     ?language==='en'
@@ -147,15 +263,26 @@ export function ScanStudio(p:Props){
       <p className="quick-samples-credit">{t('Ảnh mẫu từ tập huấn luyện của dự án; kết quả hiển thị là dự đoán mới của API, không phải số liệu đánh giá. Nguồn ảnh:','Sample photos are from the project training set; displayed results are fresh API predictions, not evaluation metrics. Image source:')} <a href="https://universe.roboflow.com/material-identification/garbage-classification-3/dataset/2" target="_blank" rel="noreferrer">Garbage Classification 3 v2</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
     </div>
     <div className="scan-panel reveal" id="scan-panel">
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onChange={e=>{if(e.target.files?.[0]){setPasteHint('');setPasteNote('');p.onChoose(e.target.files[0]);}e.currentTarget.value='';}}/>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>{if(e.target.files?.[0])chooseFile(e.target.files[0]);e.currentTarget.value='';}}/>
+      <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={e=>{if(e.target.files?.[0])chooseFile(e.target.files[0]);e.currentTarget.value='';}}/>
       <div className="upload-column">
-      <button className={`upload-box${dragging?' drag':''}`} type="button" onClick={()=>input.current?.click()} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={drop} aria-label={t('Kéo thả ảnh, dán Ctrl+V hoặc chọn ảnh để phân loại','Drop, paste Ctrl+V, or choose an image to classify')}>
-        <span className="upload-icon"><ImagePlus size={47} strokeWidth={1.2}/></span><span className="upload-heading">{t('Đưa ảnh vào hệ thống','Add an image')}</span><span className="upload-help">{t('Kéo thả, dán ảnh (Ctrl+V)','Drag, paste (Ctrl+V)')}<br/>{t('hoặc chọn từ thiết bị của bạn.','or choose it from your device.')}</span><span className="choose"><Upload size={15}/> &nbsp; {t('Chọn ảnh từ thiết bị','Choose an image')}</span><span className="upload-note">JPG, PNG, WebP · {t('tối đa','up to')} 10 MB<br/>{t('Xử lý hoàn toàn local qua YOLO + CLIP.','Processed locally via YOLO + CLIP.')}</span>
-      </button>
+      <div className={`upload-box${dragging?' drag':''}`} role="group" aria-label={t('Kéo thả ảnh hoặc chọn ảnh để phân loại','Drop or choose an image to classify')} onClick={e=>{if(!(e.target as HTMLElement).closest('button'))input.current?.click();}} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={drop}>
+        <span className="upload-icon"><ImagePlus size={47} strokeWidth={1.2}/></span><span className="upload-heading">{t('Đưa ảnh vào hệ thống','Add an image')}</span><span className="upload-help">{t('Kéo thả, dán ảnh (Ctrl+V)','Drag, paste (Ctrl+V)')}<br/>{t('hoặc chọn từ thiết bị của bạn.','or choose it from your device.')}</span><button className="choose" type="button" onClick={()=>input.current?.click()}><Upload size={15}/> &nbsp; {t('Chọn ảnh từ thiết bị','Choose an image')}</button><button className="camera-btn" type="button" onClick={()=>void openCamera()}><Camera size={15}/>{t('Chụp ảnh','Take a photo')}</button><span className="upload-note">JPG, PNG, WebP · {t('tối đa','up to')} 10 MB<br/>{t('Xử lý hoàn toàn local qua YOLO + CLIP.','Processed locally via YOLO + CLIP.')}</span>
+      </div>
       <button className="paste-btn" type="button" onClick={pasteFromClipboard} disabled={p.busy}><ClipboardPaste size={14}/> {t('Dán ảnh (Ctrl+V)','Paste image (Ctrl+V)')}</button>
       {pasteHint&&<p className="paste-note is-ok" role="status">{pasteHint}</p>}
       {pasteNote&&<p className="paste-note" role="status">{pasteNote}</p>}
       </div>
+      {cameraOpen&&<div className="camera-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)closeCamera();}}>
+        <section className="camera-dialog" role="dialog" aria-modal="true" aria-labelledby="camera-dialog-title">
+          <div className="camera-dialog-head"><h3 id="camera-dialog-title">{t('Chụp ảnh','Take a photo')}</h3><button type="button" className="camera-close" onClick={closeCamera} aria-label={t('Đóng camera','Close camera')}><X size={18}/></button></div>
+          {cameraError?<p className="camera-message" role="alert">{cameraError}</p>:cameraStarting?<p className="camera-message" role="status">{t('Đang mở camera…','Opening camera…')}</p>:<video ref={cameraVideo} className="camera-video" autoPlay muted playsInline aria-label={t('Xem trước camera','Live camera preview')} onLoadedMetadata={()=>setCameraReady(true)}/>}
+          <div className="camera-actions">
+            <button type="button" className="camera-cancel" onClick={closeCamera}>{t('Hủy','Cancel')}</button>
+            <button type="button" className="camera-capture" onClick={capturePhoto} disabled={!cameraReady||cameraStarting||Boolean(cameraError)}><Camera size={16}/>{t('Chụp','Capture')}</button>
+          </div>
+        </section>
+      </div>}
       <div className={`preview${p.busy?' is-scanning':''}${p.preview?' has-image':''}${p.scan?' has-result':''}${cinematic?' is-cinematic':''}`} id="studio-preview">
         {p.preview?<img key={`photo-${cinematicKey}`} src={p.preview} alt={`${t('Ảnh cần phân loại','Image to classify')}: ${p.file?.name??t('ảnh đã chọn','selected image')}`}/>:<div className="preview-placeholder"><ImagePlus size={29}/><strong>{t('Ảnh sẽ xuất hiện tại đây','Your image will appear here')}</strong><span>{t('CHỜ ẢNH ĐẦU VÀO','WAITING FOR IMAGE')}</span></div>}
         {cinematic&&<div className="cinematic-lock" key={`lock-${cinematicKey}`} aria-hidden="true"><span className="cinematic-reticle"/><span className="cinematic-sweep"/><span className="cinematic-readout">SOICTERRA / 2-STAGE LOCK</span></div>}
