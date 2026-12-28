@@ -122,10 +122,58 @@ it('renders English category guidance and labels without Vietnamese API copy', (
     };
 
     render(<ActionCard detection={detection} selectedCategory="paper" />);
-    expect(screen.getByText('Paper / cardboard item')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Cardboard box' })).toBeTruthy();
     expect(screen.getByText('Is the item still usable?:')).toBeTruthy();
     expect(screen.getByText('Keep paper dry, flatten it, and separate it from wet waste.')).toBeTruthy();
     expect(screen.queryByText('Thùng carton')).toBeNull();
     expect(screen.queryByText('Làm phẳng hộp')).toBeNull();
     expect(screen.queryByText('TÁI CHẾ')).toBeNull();
+});
+
+const englishCan: QuickCard = {
+  mode: 'kb_object', match_status: 'matched', object_id: 'aluminum_can', object_name: 'Lon nước giải khát nhôm',
+  category_id: 'metal', stream_id: 'recyclable', stream_label: 'Tái chế', bin_label: 'TÁI CHẾ / VE CHAI',
+  bin_color: '#1d4ed8', tone: 'recyclable', priority: 6, headline: 'Hướng dẫn', primary_advice: 'Đổ cạn',
+  do_now: ['Đổ cạn'], avoid_now: ['Không ép'], cautions: [],
+  quick_chips: [{ question_id: 'contamination', label: 'Có bẩn không?', selected: null,
+    options: [{ id: 'clean', label: 'Sạch' }, { id: 'hazardous', label: 'Dính hóa chất' }] }],
+  answers: { contamination: 'clean' }, why: null, next_step: null, sources: [], safety_override: false,
+};
+const canDetection: Detection = {
+  id: 'det-can', class_id: 2, category_id: 'metal', label: 'metal', material_id: 'metal', confidence: .9,
+  bbox_xyxy: [1, 1, 30, 30], quick_card: englishCan, match_status: 'matched', origin: 'ai', status: 'supported', model_version: 'fixture',
+  top_candidates: [
+    { object_id: 'aluminum_can', name_vi: 'Lon, hộp kim loại', category_id: 'metal', prob: .9 },
+    { object_id: 'metal_bottle_cap', name_vi: 'Nắp chai kim loại', category_id: 'metal', prob: .1 },
+  ] as Detection['top_candidates'],
+};
+
+it('replaces ordinary English advice with safety advice when the server reports a hazard', async () => {
+  languageState.language = 'en';
+  mockPostQuickAdvice.mockReset();
+  mockPostQuickAdvice.mockResolvedValueOnce({
+    ...englishCan, stream_id: 'hazardous', safety_override: true, answers: { contamination: 'hazardous' },
+    quick_chips: [{ ...englishCan.quick_chips[0], selected: 'hazardous' }],
+  });
+  render(<ActionCard detection={canDetection} selectedCategory="metal" />);
+  expect(screen.getByText(/Empty ordinary cans/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /^Chemical/ }));
+  await waitFor(() => expect(screen.getByText(/^Do not rinse, empty, mix/)).toBeTruthy());
+  expect(screen.queryByText(/Empty ordinary cans/)).toBeNull();
+});
+
+it('names each English candidate so the choices can be told apart', () => {
+  languageState.language = 'en';
+  render(<ActionCard detection={canDetection} selectedCategory="metal" />);
+  expect(screen.getByRole('button', { name: 'Aluminum drink can (90%)' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Metal bottle cap (10%)' })).toBeTruthy();
+});
+
+it('does not present an unidentified item as a confirmed material in English', () => {
+  languageState.language = 'en';
+  const card: QuickCard = { ...englishCan, mode: 'coarse_fallback', match_status: 'unknown_object', object_id: null,
+    category_id: 'paper', stream_id: 'unknown', quick_chips: [], answers: {} };
+  render(<ActionCard detection={{ ...canDetection, category_id: 'paper', match_status: 'unknown_object', quick_card: card }} selectedCategory="paper" />);
+  expect(screen.getByText('Unidentified item (possibly paper / cardboard)')).toBeTruthy();
+  expect(screen.getByText(/^Do not put it in recycling until/)).toBeTruthy();
 });

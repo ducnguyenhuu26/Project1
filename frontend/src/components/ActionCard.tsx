@@ -1,4 +1,4 @@
-import { localizeItemName } from '../content/recommendationLocale';
+import { localizeItemName, safetyAdvice, situationalAdvice } from '../content/recommendationLocale';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { AlertTriangle, CheckCircle2, Cpu, MessageCircle, ShieldAlert, Sparkles } from 'lucide-react';
 import '../actionCard.css';
@@ -100,7 +100,36 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
   const yoloPct = detection.confidence != null ? `${Math.round(detection.confidence * 100)}%` : '';
   const clipPct = detection.clip_confidence != null ? `${Math.round(detection.clip_confidence * 100)}%` : '';
   const englishCopy = language === 'en' ? englishMaterial(card.category_id) : undefined;
-  const displayedName = language === 'en' ? `${materialName(card.category_id, language, card.category_id)} item` : card.object_name;
+  const englishGroup = materialName(card.category_id, 'en', card.category_id);
+  const isUnidentified = card.match_status === 'unknown_object';
+  const displayedName = language !== 'en'
+    ? card.object_name
+    : isUnidentified
+      ? `Unidentified item (possibly ${englishGroup.toLowerCase()})`
+      : localizeItemName(card.object_id ?? '', `${englishGroup} item`, language);
+  const reported = Object.fromEntries(card.quick_chips.filter((chip) => chip.selected).map((chip) => [chip.question_id, chip.selected!]));
+  const hasReported = Object.keys(reported).length > 0;
+  // The server decides the stream and the safety override; English copy must follow that decision, not just the material group.
+  const isSafetyCase = Boolean(card.safety_override) && hasReported;
+  const englishDo = !englishCopy
+    ? undefined
+    : isSafetyCase
+      ? [safetyAdvice(card.answers)]
+      : isUnidentified
+        ? [
+          'Check the actual material, then pick the closest suggestion or look the item up in the knowledge base below.',
+          'Keep it separate for now if it may be multilayer packaging, a battery, an electronic device, or soiled with grease or chemicals.',
+          `Only if you confirm the material is ${englishGroup.toLowerCase()}: ${englishCopy.do[0]}`,
+        ]
+        : situationalAdvice(reported) ?? englishCopy.do;
+  const englishAvoid = !englishCopy
+    ? undefined
+    : isUnidentified
+      ? [
+        'Do not put it in recycling until its material and cleanliness are confirmed.',
+        'Do not mix it with wet or hazardous waste while unsure.',
+      ]
+      : englishCopy.avoid;
   const optionLabels: Record<string, Record<string, string>> = {
     condition: { usable: 'Still usable', damaged: 'Damaged / no longer usable', unknown: 'Unknown' },
     contamination: { clean: 'Clean / ordinary residue only', food: 'Food or grease', hazardous: 'Chemical / bodily-fluid / unknown substance', unknown: 'Unsure' },
@@ -173,13 +202,19 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         )}
       </div>
 
-      <p className="action-headline">{englishCopy ? `General handling guidance for ${englishCopy.name.toLowerCase()}.` : card.headline}</p>
+      <p className="action-headline">{!englishCopy
+        ? card.headline
+        : isUnidentified
+          ? 'The system could not identify this item with confidence, so it has not been assigned to a recycling stream.'
+          : isSafetyCase
+            ? 'Safety comes first for the condition you reported.'
+            : `General handling guidance for ${englishCopy.name.toLowerCase()}.`}</p>
 
       <div className="action-columns">
         <div className="action-box">
           <strong>{t('Việc nên làm ngay', 'Do this now')}</strong>
           <ol>
-            {(englishCopy?.do ?? card.do_now).map((step, i) => (
+            {(englishDo ?? card.do_now).map((step, i) => (
               <li key={i}>{step}</li>
             ))}
           </ol>
@@ -193,7 +228,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         <div className="action-box is-avoid">
           <strong>{t('Cần tránh', 'Avoid')}</strong>
           <ul>
-            {(englishCopy?.avoid ?? card.avoid_now).map((item, i) => (
+            {(englishAvoid ?? card.avoid_now).map((item, i) => (
               <li key={i}>{item}</li>
             ))}
           </ul>
@@ -240,7 +275,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
               className={`action-candidate-btn${card.object_id === cand.object_id ? ' is-active' : ''}`}
               onClick={() => chooseCandidate(cand.object_id)}
             >
-              {language === 'en' ? `Similar ${materialName(cand.category_id, language, 'item').toLowerCase()} (${Math.round(cand.prob * 100)}%)` : `${cand.name_vi} (${Math.round(cand.prob * 100)}%)`}
+              {language === 'en' ? `${localizeItemName(cand.object_id, `Similar ${materialName(cand.category_id, language, 'item').toLowerCase()}`, language)} (${Math.round(cand.prob * 100)}%)` : `${cand.name_vi} (${Math.round(cand.prob * 100)}%)`}
             </button>
           ))}
         </div>

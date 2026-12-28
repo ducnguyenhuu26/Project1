@@ -230,6 +230,64 @@ const englishItems: Record<string, EnglishItem> = {
   },
 };
 
+// Names for the other items CLIP can suggest. Their guidance stays at material-group level.
+const englishItemNames: Record<string, string> = {
+  takeout_plastic_box: 'Plastic takeout box',
+  shampoo_bottle: 'Used shampoo bottle',
+  yogurt_cup: 'Plastic yogurt cup',
+  plastic_cutlery: 'Disposable plastic cutlery',
+  metal_bottle_cap: 'Metal bottle cap',
+  aluminum_foil: 'Aluminum foil',
+  metal_cooking_pan: 'Old metal pot or pan',
+  aluminum_food_tray: 'Aluminum food tray',
+  paper_bag: 'Paper shopping bag',
+  paper_pizza_box: 'Greasy pizza box',
+  paper_egg_carton: 'Molded-paper egg carton',
+  paper_book: 'Old book',
+  plastic_sachet: 'Single-use sachet',
+  medicine_blister: 'Empty medicine blister pack',
+  glass_bottle: 'Glass bottle',
+  glass_jar: 'Glass food jar',
+  glass_cup: 'Drinking glass',
+  broken_glass: 'Broken glass',
+  banana_peel: 'Banana peel',
+  fruit_peel: 'Fruit peel',
+  leftover_food: 'Cooked leftovers',
+  eggshell: 'Eggshell',
+  coffee_grounds: 'Coffee grounds',
+  organic_veg_scraps: 'Vegetable scraps',
+  dry_leaves: 'Dry leaves',
+  old_tshirt: 'Old clothing',
+  denim_jeans: 'Old jeans',
+  old_shoes: 'Old shoes',
+  old_towel: 'Old towel',
+  backpack: 'Old backpack or school bag',
+  battery_aa: 'AA or rechargeable battery',
+  battery_button: 'Button or coin battery',
+  battery_vehicle: 'Vehicle battery',
+  phone: 'Old or broken phone',
+  charger: 'Charger and cable',
+  powerbank: 'Broken power bank',
+  lightbulb: 'Used light bulb',
+  headphones: 'Broken headphones',
+  computer_mouse: 'Broken computer mouse',
+  aerosol_can: 'Aerosol can',
+  cleaner_bleach: 'Leftover bleach or cleaner',
+  paint_can: 'Leftover paint or solvent',
+  medicine_expired: 'Expired medicine tablets',
+  razor: 'Used razor blade',
+  needle: 'Used needle',
+  mask: 'Used face mask',
+  diaper: 'Used diaper',
+  ceramic_bowl: 'Broken ceramic bowl or plate',
+  ceramic_mug: 'Chipped ceramic mug',
+  bamboo_chopsticks: 'Disposable wooden chopsticks',
+  wood_scraps: 'Wood scraps',
+  rubber_slippers: 'Worn-out rubber or plastic slippers',
+  rubber_gloves: 'Used rubber gloves',
+  cigarette_butt: 'Cigarette butt',
+};
+
 const questions: Record<string, { label: string; options: Record<string, string> }> = {
   condition: { label: 'Is the item still usable?', options: { usable: 'Still usable', damaged: 'Damaged / no longer usable', unknown: 'Unknown' } },
   contamination: { label: 'Is the item dirty or contaminated?', options: { clean: 'Clean / ordinary residue only', food: 'Food or grease', hazardous: 'Chemicals / bodily fluids / unknown substance', unknown: 'Unsure' } },
@@ -254,7 +312,7 @@ export function englishItem(id: string): EnglishItem | undefined {
 }
 
 export function localizeItemName(id: string, value: string, language: Language): string {
-  return language === 'en' ? englishItems[id]?.name ?? value : value;
+  return language === 'en' ? englishItems[id]?.name ?? englishItemNames[id] ?? value : value;
 }
 
 export function localizeQuestion(id: string, value: string, language: Language): string {
@@ -265,42 +323,55 @@ export function localizeAnswer(questionId: string, optionId: string, value: stri
   return language === 'en' ? questions[questionId]?.options[optionId] ?? value : value;
 }
 
+/** English counterpart of the server's safety override, chosen from the reported condition. */
+export function safetyAdvice(answers: Record<string, string>): string {
+  if (answers.contamination === 'hazardous') {
+    return 'Do not rinse, empty, mix, reuse, compost, or put the item in ordinary recycling. Avoid contact and ask an authorized hazardous-waste service for instructions.';
+  }
+  if (answers.contamination === 'unknown') {
+    return 'Keep the item separate if safe. Do not assume it is clean or suitable for reuse or recycling; identify the substance or ask an authorized local service before handling it.';
+  }
+  if (answers.battery_state === 'active_incident') {
+    return 'Do not touch, move, charge, open, or handle a hot, smoking, or burning battery. Move people away and contact emergency responders for instructions.';
+  }
+  if (answers.battery_state === 'damaged' || answers.battery_state === 'unknown') {
+    return 'Do not use, charge, dismantle, puncture, or handle the damaged battery directly. Ask an authorized local service how to isolate and transport it safely.';
+  }
+  if (answers.chemical_state === 'yes') {
+    return 'Keep the container and label intact if safe. Avoid contact, pouring, mixing, or rinsing, and ask an authorized hazardous-waste service for instructions.';
+  }
+  if (answers.pressure === 'yes') {
+    return 'Keep the container intact and away from heat. Do not puncture, crush, burn, or remove its valve; ask an authorized service how to hand it over.';
+  }
+  if (answers.hot === 'no') {
+    return 'Do not touch or discard the cigarette while it may still be hot or burning. Keep a safe distance and follow local fire-safety guidance.';
+  }
+  if (answers.sharp === 'yes') {
+    return 'Do not touch the sharp edge with bare hands. Use a tool to place the item in a puncture-resistant container, seal it, and label it to protect collection workers.';
+  }
+  if (answers.coating === 'yes') {
+    return 'Do not burn or reuse the item while its coating is unidentified. Check the coating and ask an appropriate local service about handling it.';
+  }
+  if (answers.bulb_type === 'fluorescent' || answers.bulb_type === 'unknown') {
+    return 'Keep the bulb intact if safe, avoid breaking it, and check the collection route for that bulb type. Do not put it with ordinary glass bottles.';
+  }
+  return 'Do not handle or place this item in ordinary recycling while the safety concern is unresolved. Keep it separate if safe and follow guidance from an authorized local service.';
+}
+
 function localizeDynamicAdvice(id: string, context: AdviceContext): string | undefined {
   const item = englishItems[id];
   if (!item) return undefined;
   const answers = context.answers ?? {};
 
   if (context.safetyOverride || answers.contamination === 'hazardous' || answers.contamination === 'unknown') {
-    if (answers.contamination === 'hazardous') {
-      return 'Do not rinse, empty, mix, reuse, compost, or put the item in ordinary recycling. Avoid contact and ask an authorized hazardous-waste service for instructions.';
-    }
-    if (answers.contamination === 'unknown') {
-      return 'Keep the item separate if safe. Do not assume it is clean or suitable for reuse or recycling; identify the substance or ask an authorized local service before handling it.';
-    }
-    if (answers.battery_state === 'active_incident') {
-      return 'Do not touch, move, charge, open, or handle a hot, smoking, or burning battery. Move people away and contact emergency responders for instructions.';
-    }
-    if (answers.battery_state === 'damaged' || answers.battery_state === 'unknown') {
-      return 'Do not use, charge, dismantle, puncture, or handle the damaged battery directly. Ask an authorized local service how to isolate and transport it safely.';
-    }
-    if (answers.chemical_state === 'yes') {
-      return 'Keep the container and label intact if safe. Avoid contact, pouring, mixing, or rinsing, and ask an authorized hazardous-waste service for instructions.';
-    }
-    if (answers.pressure === 'yes') {
-      return 'Keep the container intact and away from heat. Do not puncture, crush, burn, or remove its valve; ask an authorized service how to hand it over.';
-    }
-    if (answers.hot === 'no') {
-      return 'Do not touch or discard the cigarette while it may still be hot or burning. Keep a safe distance and follow local fire-safety guidance.';
-    }
-    if (answers.coating === 'yes') {
-      return 'Do not burn or reuse the item while its coating is unidentified. Check the coating and ask an appropriate local service about handling it.';
-    }
-    if (answers.bulb_type === 'fluorescent' || answers.bulb_type === 'unknown') {
-      return 'Keep the bulb intact if safe, avoid breaking it, and check the collection route for that bulb type. Do not put it with ordinary glass bottles.';
-    }
-    return 'Do not handle or place this item in ordinary recycling while the safety concern is unresolved. Keep it separate if safe and follow guidance from an authorized local service.';
+    return safetyAdvice(answers);
   }
 
+  return situationalAdvice(answers)?.join(' ');
+}
+
+/** Ordinary (non-safety) advice for the condition the user reported. */
+export function situationalAdvice(answers: Record<string, string>): string[] | undefined {
   const guidance: string[] = [];
   if (answers.contamination === 'food') {
     guidance.push('Remove visible food residue if safe, let the item dry, and keep it separate from clean recyclables.');
@@ -317,7 +388,7 @@ function localizeDynamicAdvice(id: string, context: AdviceContext): string | und
   if (answers.contamination === 'food' || answers.condition) {
     guidance.push('Verify local acceptance before recycling or disposal.');
   }
-  return guidance.length ? guidance.join(' ') : undefined;
+  return guidance.length ? guidance : undefined;
 }
 
 function containsVietnameseText(value: string): boolean {
