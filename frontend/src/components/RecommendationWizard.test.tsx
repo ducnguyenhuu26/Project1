@@ -3,16 +3,26 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ItemSession } from '../types';
-vi.mock('../lib/language', () => { const t = (viText: string) => viText; return { useLanguage: () => ({ t }) }; });
+const languageState = vi.hoisted(() => ({ language: 'vi' as 'en' | 'vi' }));
+vi.mock('../lib/language', () => {
+  const t = (viText: string, enText: string) => languageState.language === 'vi' ? viText : enText;
+  return { useLanguage: () => ({ language: languageState.language, t }) };
+});
 import { RecommendationWizard } from './RecommendationWizard';
 
 const empty = (): ItemSession => ({confirmedObjectId:'',answers:{},recommendation:null});
 const objects = [
   {id:'plastic_bottle',name_vi:'Chai nhựa',category_id:'plastic',aliases_vi:[]},
+  {id:'plastic_bag',name_vi:'Túi nilon mua hàng',category_id:'plastic',aliases_vi:[]},
   {id:'release_liner',name_vi:'Lớp lót băng dán',category_id:'paper',aliases_vi:['urgo']},
 ];
 const json = (body: unknown) => Promise.resolve({ok:true,json:async()=>body} as Response);
-afterEach(() => {cleanup();vi.unstubAllGlobals();});
+afterEach(() => {cleanup();vi.unstubAllGlobals();languageState.language='vi';});
+
+function SelectedBag({ result }: { result: NonNullable<ItemSession['recommendation']> }) {
+  const session: ItemSession = {confirmedObjectId:'plastic_bag',answers:{},recommendation:result};
+  return <RecommendationWizard source="manual" session={session} onSessionChange={()=>{}}/>;
+}
 
 function Harness() {
   const [focus,setFocus] = useState('a');
@@ -88,5 +98,53 @@ describe('KB confirmation and request lifetime', () => {
     expect(screen.getByText('Giữ riêng')).toBeTruthy();
     expect(screen.getByText('Hỏi nơi tiếp nhận')).toBeTruthy();
     expect(screen.getByRole('link',{name:/R1 · Nguồn KB/})).toBeTruthy();
+  });
+
+  it('localizes combined food and condition advice and generated reasons in English', async () => {
+    languageState.language = 'en';
+    vi.stubGlobal('fetch', vi.fn((input: string) => {
+      if (input.includes('/catalog')) return json({items:objects,count:objects.length,total_count:201});
+      if (input.includes('/objects/')) return json({id:'plastic_bag',name_vi:'Túi nilon mua hàng',category_id:'plastic',questions:[],notice:''});
+      throw new Error(input);
+    }));
+    render(<SelectedBag result={{
+      status:'complete',
+      object_id:'plastic_bag',
+      stream_label:'Residual waste',
+      headline:'Guidance for a shopping bag',
+      friendly_advice:'Gạt thức ăn còn bám nếu làm được an toàn, rồi để vật ráo trước khi gom riêng. Nếu túi vẫn dùng được, hãy tái sử dụng.',
+      answers:{condition:'usable',contamination:'food'},
+      practical_steps:[],
+      reasons:['Bạn đã chọn vật thể: túi nilon mua hàng; hệ thống không suy ra vật thể cụ thể từ nhãn YOLO.','Dư lượng thức ăn có thể ảnh hưởng khả năng tiếp nhận vật liệu; khả năng thu hồi chưa được xác nhận.'],
+    }}/>);
+
+    expect(await screen.findByText(/Remove visible food residue/)).toBeTruthy();
+    expect(screen.getByText(/Reuse it only if it is clean/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Why this suggestion?'));
+    expect(screen.getByText(/You selected shopping bag/)).toBeTruthy();
+    expect(screen.getByText(/Food residue may affect whether the item is accepted/)).toBeTruthy();
+    expect(screen.queryByText(/Gạt thức ăn/)).toBeNull();
+  });
+
+  it('keeps safety override practical steps in English', async () => {
+    languageState.language = 'en';
+    vi.stubGlobal('fetch', vi.fn((input: string) => {
+      if (input.includes('/catalog')) return json({items:objects,count:objects.length,total_count:201});
+      if (input.includes('/objects/')) return json({id:'plastic_bag',name_vi:'Túi nilon mua hàng',category_id:'plastic',questions:[],notice:''});
+      throw new Error(input);
+    }));
+    render(<SelectedBag result={{
+      status:'complete',
+      object_id:'plastic_bag',
+      stream_label:'Hazardous waste',
+      headline:'Guidance for a shopping bag',
+      friendly_advice:'Không rửa, súc hoặc trộn vật có thể dính hóa chất.',
+      answers:{contamination:'hazardous'},
+      practical_steps:['Không rửa, súc hoặc trộn vật có thể dính hóa chất.'],
+      safety_override:true,
+    }}/>);
+
+    expect(await screen.findByText(/Do not rinse, empty, mix, reuse/)).toBeTruthy();
+    expect(screen.queryByText(/Không rửa/)).toBeNull();
   });
 });

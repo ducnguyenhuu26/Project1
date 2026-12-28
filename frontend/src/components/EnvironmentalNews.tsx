@@ -25,6 +25,16 @@ type NewsResponse = {
 };
 const API = API_BASE;
 const REFRESH_MS = 24 * 60 * 60 * 1000;
+const TOPIC_EN: Record<string, string> = {
+  'rác thải': 'WASTE',
+  'ô nhiễm công cộng': 'PUBLIC POLLUTION',
+  'nhựa và tái chế': 'PLASTICS & RECYCLING',
+};
+
+function translateTopic(topic: string, language: 'en' | 'vi'): string {
+  if (language === 'vi') return topic;
+  return TOPIC_EN[topic.trim().toLocaleLowerCase('vi')] ?? topic;
+}
 
 function TopicIcon({ topics, title }: { topics: string[]; title: string }) {
   const topic = topics[0] ?? '';
@@ -107,14 +117,14 @@ export function EnvironmentalNews() {
         {rows.map((item, index) => <a className="environment-news-card" href={item.url} target="_blank" rel="noreferrer" key={`${item.url}-${index}`} aria-label={`${item.title} (${item.publisher})`}>
           <div className="environment-news-image">
             {item.image_url ? <img src={item.image_url} alt="" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" onError={event => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.classList.add('is-visible'); }}/>: null}
-            <div className={`environment-news-image-fallback${item.image_url ? '' : ' is-visible'}`} aria-hidden="true"><TopicIcon topics={item.topics} title={item.title.toLocaleLowerCase(language === 'vi' ? 'vi' : 'en')}/><span>{item.topics[0] ?? t('RÁC THẢI','WASTE')}</span></div>
+            <div className={`environment-news-image-fallback${item.image_url ? '' : ' is-visible'}`} aria-hidden="true"><TopicIcon topics={item.topics} title={item.title.toLocaleLowerCase(language === 'vi' ? 'vi' : 'en')}/><span>{item.topics[0] ? translateTopic(item.topics[0], language) : t('RÁC THẢI','WASTE')}</span></div>
             <span className="environment-news-badge">{t('TIN BÀI','NEWS')}</span>
           </div>
           <div className="environment-news-card-body">
             <div className="environment-news-card-meta"><span>{item.publisher}</span>{item.published_at && <time dateTime={item.published_at}>{formatDate(item.published_at)}</time>}</div>
             <h5>{item.title}<ExternalLink size={13} aria-hidden="true"/></h5>
             {item.summary && <p>{item.summary}</p>}
-            <div className="environment-news-topics">{item.topics.slice(0, 2).map(topic => <span key={topic}>{topic}</span>)}</div>
+            <div className="environment-news-topics">{item.topics.slice(0, 2).map(topic => <span key={topic}>{translateTopic(topic, language)}</span>)}</div>
           </div>
         </a>)}
       </div> : <p className="environment-news-empty">{t('Chưa có bài viết trong nhóm này.','There are no articles in this row yet.')}</p>}

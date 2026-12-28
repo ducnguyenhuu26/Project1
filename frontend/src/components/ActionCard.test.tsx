@@ -4,11 +4,18 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { Detection, QuickCard } from '../types';
 
 const mockPostQuickAdvice = vi.fn();
-vi.mock('../lib/language', () => ({ useLanguage: () => ({ t: (viText: string) => viText }) }));
+const languageState = vi.hoisted(() => ({ language: 'vi' as 'vi' | 'en' }));
+vi.mock('../lib/language', () => ({ useLanguage: () => ({
+  language: languageState.language,
+  t: (viText: string, englishText: string) => languageState.language === 'vi' ? viText : englishText,
+}) }));
 vi.mock('../lib/api', () => ({ postQuickAdvice: (...args: unknown[]) => mockPostQuickAdvice(...args) }));
 import { ActionCard } from './ActionCard';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  languageState.language = 'vi';
+});
 
 it('keeps technical details in the assistant request instead of the action card', () => {
   const onAskAssistant = vi.fn();
@@ -96,4 +103,29 @@ it('renders Stage 2 override badge text and note when stage2_override is true', 
   render(<ActionCard detection={detection} selectedCategory="organic" />);
   expect(screen.getByText(/Stage 2 CLIP \(Tự sửa từ textile\): Vỏ trái cây \(91%\)/)).toBeTruthy();
   expect(screen.getByText(/CLIP không khớp nhóm Vải và tự điều chỉnh sang Rác hữu cơ/)).toBeTruthy();
+});
+
+it('renders English category guidance and labels without Vietnamese API copy', () => {
+    languageState.language = 'en';
+    const card: QuickCard = {
+      mode: 'kb_object', match_status: 'matched', object_id: 'cardboard', object_name: 'Thùng carton',
+      category_id: 'paper', stream_id: 'recyclable', stream_label: 'Tái chế', bin_label: 'TÁI CHẾ',
+      bin_color: '#1d4ed8', tone: 'recyclable', priority: 5, headline: 'Hướng dẫn cho thùng carton',
+      primary_advice: 'Giữ khô', do_now: ['Làm phẳng hộp'], avoid_now: ['Tránh dầu mỡ'], cautions: [],
+      quick_chips: [{ question_id: 'condition', label: 'Đồ vật còn sử dụng được không?', options: [{ id: 'usable', label: 'Còn dùng được' }] }],
+      answers: {}, why: null, next_step: 'Hỏi nơi thu gom', sources: [],
+    };
+    const detection: Detection = {
+      id: 'det-en', class_id: 1, category_id: 'paper', label: 'paper', material_id: 'paper',
+      confidence: .9, bbox_xyxy: [1, 1, 30, 30], quick_card: card, match_status: 'matched',
+      origin: 'ai', status: 'supported', model_version: 'fixture',
+    };
+
+    render(<ActionCard detection={detection} selectedCategory="paper" />);
+    expect(screen.getByText('Paper / cardboard item')).toBeTruthy();
+    expect(screen.getByText('Is the item still usable?:')).toBeTruthy();
+    expect(screen.getByText('Keep paper dry, flatten it, and separate it from wet waste.')).toBeTruthy();
+    expect(screen.queryByText('Thùng carton')).toBeNull();
+    expect(screen.queryByText('Làm phẳng hộp')).toBeNull();
+    expect(screen.queryByText('TÁI CHẾ')).toBeNull();
 });

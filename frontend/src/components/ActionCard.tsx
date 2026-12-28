@@ -1,8 +1,10 @@
+import { localizeItemName } from '../content/recommendationLocale';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { AlertTriangle, CheckCircle2, Cpu, MessageCircle, ShieldAlert, Sparkles } from 'lucide-react';
 import '../actionCard.css';
 import { postQuickAdvice } from '../lib/api';
 import { useLanguage } from '../lib/language';
+import { englishMaterial, materialName, streamName } from '../content/materialLocale';
 import type { AdviceChatRequest, Detection, QuickCard } from '../types';
 
 type Props = {
@@ -14,7 +16,7 @@ type Props = {
 };
 
 export function ActionCard({ detection, selectedCategory, correctionCategory, onSelectObjectId, onAskAssistant }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [card, setCard] = useState<QuickCard | null>(detection?.quick_card ?? null);
   const [busyChip, setBusyChip] = useState(false);
   const [chipError, setChipError] = useState('');
@@ -37,7 +39,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
       )
         .then(setCard)
         .catch((err) => {
-          if (!ctrl.signal.aborted) setChipError(err instanceof Error ? err.message : 'Không cập nhật được gợi ý.');
+          if (!ctrl.signal.aborted) setChipError(err instanceof Error ? err.message : t('Không cập nhật được gợi ý.','Could not update the suggestion.'));
         })
         .finally(() => {
           if (!ctrl.signal.aborted) setBusyChip(false);
@@ -65,7 +67,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
       });
       setCard(updated);
     } catch (err) {
-      setChipError(err instanceof Error ? err.message : 'Không cập nhật được lời khuyên.');
+      setChipError(err instanceof Error ? err.message : t('Không cập nhật được lời khuyên.','Could not update the guidance.'));
     } finally {
       setBusyChip(false);
     }
@@ -86,7 +88,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
       setCard(updated);
       onSelectObjectId?.(objectId);
     } catch (err) {
-      setChipError(err instanceof Error ? err.message : 'Không đổi được đồ vật.');
+      setChipError(err instanceof Error ? err.message : t('Không đổi được đồ vật.','Could not change the item.'));
     } finally {
       setBusyChip(false);
     }
@@ -97,10 +99,36 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
   const yoloLabel = detection.yolo_category_id ?? detection.category_id ?? '—';
   const yoloPct = detection.confidence != null ? `${Math.round(detection.confidence * 100)}%` : '';
   const clipPct = detection.clip_confidence != null ? `${Math.round(detection.clip_confidence * 100)}%` : '';
+  const englishCopy = language === 'en' ? englishMaterial(card.category_id) : undefined;
+  const displayedName = language === 'en' ? `${materialName(card.category_id, language, card.category_id)} item` : card.object_name;
+  const optionLabels: Record<string, Record<string, string>> = {
+    condition: { usable: 'Still usable', damaged: 'Damaged / no longer usable', unknown: 'Unknown' },
+    contamination: { clean: 'Clean / ordinary residue only', food: 'Food or grease', hazardous: 'Chemical / bodily-fluid / unknown substance', unknown: 'Unsure' },
+    material: { coated_paper: 'Non-stick coated paper', plastic_film: 'Plastic film', unknown: 'Unknown' },
+    pressure: { yes: 'Pressurized or unsure', no: 'Empty (per label)' },
+    sharp: { yes: 'Yes', no: 'No exposed sharp edge / protected' },
+    hot: { yes: 'Fully cool', no: 'Not yet / unsure' },
+    battery_state: { active_incident: 'Unusually hot, smoking, or burning', damaged: 'Swollen, leaking, or damaged but not hot/smoking', unknown: 'Unknown condition', normal: 'No visible issue' },
+    bulb_type: { fluorescent: 'Fluorescent / compact fluorescent', led: 'LED', unknown: 'Unknown' },
+    chemical_state: { yes: 'Contains residue / unsure', no: 'Empty but previously held chemicals' },
+    coating: { yes: 'Painted / chemically coated or unsure', no: 'Untreated wood' },
+  };
+  const questionLabels: Record<string, string> = {
+    condition: 'Is the item still usable?',
+    contamination: 'Is the item dirty or contaminated?',
+    material: 'Do you know what the lining is made of?',
+    pressure: 'Could the aerosol still be pressurized or contain chemicals?',
+    sharp: 'Is a dangerous sharp edge exposed?',
+    hot: 'Is the cigarette fully extinguished and cool?',
+    battery_state: 'Is the battery hot, smoking, swollen, leaking, damaged, or of unknown condition?',
+    bulb_type: 'What type of light bulb is it?',
+    chemical_state: 'Could the container still hold chemicals or unknown contents?',
+    coating: 'Is the wood painted or chemically coated?',
+  };
 
   const askPrompt = isUnknown
-    ? `Hệ thống chưa xác định chắc chắn món đồ này (Stage 1 nghi nhóm ${card.category_id}, chưa khớp tên cụ thể trong 201 mục KB). Hãy hướng dẫn mình cách phân loại và xử lý an toàn cho món đồ này.`
-    : `Mình vừa quét được "${card.object_name}" (luồng đề xuất: ${card.stream_label}). Mình cần lưu ý gì thêm khi phân loại và xử lý tại nhà?`;
+    ? t(`Hệ thống chưa xác định chắc chắn món đồ này, YOLO gợi ý nhóm ${card.category_id} nhưng chưa khớp tên cụ thể trong 201 mục KB. Hãy hướng dẫn mình cách phân loại và xử lý an toàn cho món đồ này.`,`YOLO detected an item in the ${materialName(card.category_id, language, card.category_id)} group, but it did not match a specific item in the 201-entry knowledge base. How should I sort and handle it safely?`)
+    : t(`Mình vừa quét được "${card.object_name}" (luồng đề xuất: ${card.stream_label}). Mình cần lưu ý gì thêm khi phân loại và xử lý tại nhà?`,`I scanned a ${displayedName} (suggested stream: ${streamName(card.stream_id, language, card.stream_label)}). What else should I consider when sorting and handling it at home?`);
 
   return (
     <article
@@ -114,16 +142,16 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
             {isDanger ? <ShieldAlert size={14} /> : <CheckCircle2 size={14} />}
             <span>{t('HÀNH ĐỘNG ĐỀ XUẤT NGAY · 0 CÚ BẤM', 'INSTANT ACTION CARD · ZERO-CLICK')}</span>
           </div>
-          <h4 className="action-card-title">{card.object_name}</h4>
+          <h4 className="action-card-title">{displayedName}</h4>
         </div>
         <span className="action-bin-badge" style={{ background: card.bin_color }}>
-          {card.bin_label}
+          {streamName(card.stream_id, language, card.bin_label)}
         </span>
       </div>
 
       <div className="action-trace-bar">
         <span className="action-trace-pill">
-          <Cpu size={12} /> Stage 1 YOLO: {yoloLabel} {yoloPct}
+          <Cpu size={12} /> Stage 1 YOLO: {language === 'en' ? materialName(yoloLabel, language, yoloLabel) : yoloLabel} {yoloPct}
         </span>
         <span>→</span>
         <span
@@ -133,29 +161,29 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         >
           <Sparkles size={12} />
           {detection.stage2_override
-            ? `Stage 2 CLIP (Tự sửa từ ${yoloLabel}): ${detection.item_name_vi ?? card.object_name}${clipPct ? ` (${clipPct})` : ''}`
+            ? `Stage 2 CLIP (${t("Tự sửa từ","corrected from")} ${yoloLabel}): ${language === 'en' ? displayedName : detection.item_name_vi ?? card.object_name}${clipPct ? ` (${clipPct})` : ''}`
             : detection.match_status === 'matched'
-              ? `Stage 2 CLIP: ${detection.item_name_vi ?? card.object_name}${clipPct ? ` (${clipPct})` : ''}`
+              ? `Stage 2 CLIP: ${language === 'en' ? displayedName : detection.item_name_vi ?? card.object_name}${clipPct ? ` (${clipPct})` : ''}`
               : detection.match_status === 'unknown_object'
-                ? 'Stage 2 CLIP: Chưa xác định (UNKNOWN)'
-                : 'Stage 2: Dùng trực tiếp nhóm YOLO'}
+                ? t('Stage 2 CLIP: Chưa xác định (UNKNOWN)', 'Stage 2 CLIP: UNKNOWN')
+                : t('Stage 2: Dùng trực tiếp nhóm YOLO','Stage 2: Using the YOLO group directly')}
         </span>
-        {detection.override_note_vi && (
+        {detection.override_note_vi && language === 'vi' && (
           <span>· {detection.override_note_vi}</span>
         )}
       </div>
 
-      <p className="action-headline">{card.headline}</p>
+      <p className="action-headline">{englishCopy ? `General handling guidance for ${englishCopy.name.toLowerCase()}.` : card.headline}</p>
 
       <div className="action-columns">
         <div className="action-box">
           <strong>{t('Việc nên làm ngay', 'Do this now')}</strong>
           <ol>
-            {card.do_now.map((step, i) => (
+            {(englishCopy?.do ?? card.do_now).map((step, i) => (
               <li key={i}>{step}</li>
             ))}
           </ol>
-          {card.cautions.map((c, i) => (
+          {(englishCopy ? [englishCopy.caution] : card.cautions).map((c, i) => (
             <p className="action-caution" key={i}>
               ⚠ {c}
             </p>
@@ -165,13 +193,13 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         <div className="action-box is-avoid">
           <strong>{t('Cần tránh', 'Avoid')}</strong>
           <ul>
-            {card.avoid_now.map((item, i) => (
+            {(englishCopy?.avoid ?? card.avoid_now).map((item, i) => (
               <li key={i}>{item}</li>
             ))}
           </ul>
           {card.next_step && (
             <p className="action-caution">
-              <strong>Tiếp theo:</strong> {card.next_step}
+              <><strong>{t('Tiếp theo:','Next:')}</strong> {englishCopy?.vn_tip ?? card.next_step}</>
             </p>
           )}
         </div>
@@ -181,7 +209,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         <div className="action-chips-block">
           {card.quick_chips.map((chip) => (
             <div className="action-chips-row" key={chip.question_id}>
-              <span className="action-chips-label">{chip.label}:</span>
+              <span className="action-chips-label">{language === 'en' ? questionLabels[chip.question_id] ?? 'Item condition:' : chip.label}:</span>
               {chip.options.map((opt) => (
                 <button
                   type="button"
@@ -193,7 +221,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
                     [chip.question_id]: opt.id,
                   })}
                 >
-                  {opt.label}
+                  {language === 'en' ? optionLabels[chip.question_id]?.[opt.id] ?? 'Other / unsure' : opt.label}
                 </button>
               ))}
             </div>
@@ -203,7 +231,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
 
       {!!detection.top_candidates?.length && (
         <div className="action-candidates">
-          <span>{isUnknown ? 'Món gần nhất cùng nhóm trong KB:' : 'Không đúng món? Đổi nhanh cùng nhóm:'}</span>
+          <span>{isUnknown ? t('Món gần nhất cùng nhóm trong KB:','Closest item in this group:') : t('Không đúng món? Đổi nhanh cùng nhóm:','Wrong item? Choose another in this group:')}</span>
           {detection.top_candidates.map((cand) => (
             <button
               type="button"
@@ -212,7 +240,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
               className={`action-candidate-btn${card.object_id === cand.object_id ? ' is-active' : ''}`}
               onClick={() => chooseCandidate(cand.object_id)}
             >
-              {cand.name_vi} ({Math.round(cand.prob * 100)}%)
+              {language === 'en' ? `Similar ${materialName(cand.category_id, language, 'item').toLowerCase()} (${Math.round(cand.prob * 100)}%)` : `${cand.name_vi} (${Math.round(cand.prob * 100)}%)`}
             </button>
           ))}
         </div>
@@ -222,8 +250,8 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         <div className={`action-cross-hint${detection.cross_class_hint.is_hazardous ? ' is-hazard' : ''}`}>
           <span>
             {detection.cross_class_hint.is_hazardous
-              ? '⚠ Cảnh báo ngoài 6 nhóm YOLO — có phải:'
-              : 'Gợi ý ngoài nhóm YOLO — có phải:'}
+              ? t('⚠ Cảnh báo ngoài 6 nhóm YOLO — có phải:', '⚠ Potential hazard outside the six YOLO groups. Is this:')
+              : t('Gợi ý ngoài nhóm YOLO — có phải:', 'Possible match outside the YOLO group. Is this:')}
           </span>
           <button
             type="button"
@@ -231,7 +259,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
             className="action-candidate-btn"
             onClick={() => chooseCandidate(detection.cross_class_hint!.object_id, detection.cross_class_hint!.category_id)}
           >
-            {detection.cross_class_hint.name_vi}
+            {localizeItemName(detection.cross_class_hint.object_id, detection.cross_class_hint.name_vi, language)}
           </button>
         </div>
       )}
@@ -253,9 +281,9 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
           })}
         >
           <MessageCircle size={15} />
-          {isUnknown ? 'Món lạ? Hỏi Trợ lý AI ngay' : 'Hỏi Trợ lý AI chi tiết hơn'}
+          {isUnknown ? t('Món lạ? Hỏi Trợ lý AI ngay','Unfamiliar item? Ask the AI assistant') : t('Hỏi Trợ lý AI chi tiết hơn','Ask the AI assistant for details')}
         </button>
-        <small>{card.stream_label}</small>
+        <small>{streamName(card.stream_id, language, card.stream_label)}</small>
       </div>
 
     </article>
