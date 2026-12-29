@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { Detection, Material, Scan } from '../types';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { Detection, Material, QuickCard, Scan } from '../types';
 
+const mockPostQuickAdvice = vi.fn((..._args: unknown[]) => new Promise(() => {}));
+vi.mock('../lib/api', () => ({ postQuickAdvice: (...args: unknown[]) => mockPostQuickAdvice(...args) }));
 vi.mock('../lib/useReveal', () => ({ useReveal: () => ({ current: null }) }));
-vi.mock('../lib/language', () => ({ useLanguage: () => ({ t: (viText: string) => viText }) }));
+vi.mock('../lib/language', () => ({ useLanguage: () => ({ language: 'vi' as const, t: (viText: string) => viText }) }));
 vi.mock('./RecommendationWizard', () => ({ RecommendationWizard: ({ session, onSessionChange, categoryId, source }: any) => <div data-testid="wizard">
   <span>{categoryId}:{source}:{session.confirmedObjectId}:{session.answers.condition}:{session.recommendation?.headline}</span>
   <button onClick={() => onSessionChange({ confirmedObjectId: 'plastic_bottle', answers: { condition: 'clean' }, recommendation: { status: 'complete', headline: 'Bottle advice' } })}>Complete item</button>
@@ -13,7 +15,7 @@ vi.mock('./RecommendationWizard', () => ({ RecommendationWizard: ({ session, onS
 </div> }));
 import { ScanStudio } from './ScanStudio';
 
-const materials: Material[] = ['plastic', 'textile', 'paper'].map(id => ({ id, name: id, ai_class: null, examples: [], do: [], avoid: [], caution: '', description: '', vn_tip: '' }));
+const materials: Material[] = ['plastic', 'textile', 'paper', 'organic', 'metal', 'battery'].map(id => ({ id, name: id, ai_class: null, examples: [], do: [], avoid: [], caution: '', description: '', vn_tip: '' }));
 const detection = (id: string, category_id: string): Detection => ({ id, class_id: 0, category_id, label: category_id, material_id: category_id, confidence: .8, bbox_xyxy: [10, 10, 80, 80], origin: 'ai', status: 'detected', model_version: 'yolo26s' });
 const scan = (detections: Detection[]): Scan => ({ mode: 'real', model_version: 'yolo26s', taxonomy_version: '1', supported_category_ids: ['plastic'], image_width: 200, image_height: 200, detections, summary: [], advice: [], warnings: [] });
 function Harness({detections, initial = 'det-a', mode = 'real', scanId = 'scan-1', onRegion = () => {}, onQuickDemo = () => {}, onChoose = () => {}}: { detections: Detection[]; initial?: string; mode?: string; scanId?: string; onRegion?: (box:[number,number,number,number])=>void; onQuickDemo?: (id:string)=>void; onChoose?: (file:File)=>void }) {
@@ -103,6 +105,57 @@ describe('per detection scan flow', () => {
     };
     render(<Harness detections={[overridden]} initial="det-o"/>);
     expect(screen.getByText(/YOLO gợi ý: paper \(paper\) → CLIP tự sửa sang: Nhựa \(plastic\)/)).toBeTruthy();
+  });
+  it('surfaces inline hazardous cross_class_hint button on unknown card and updates card & trace when clicked', async () => {
+    mockPostQuickAdvice.mockReset();
+    const baseCard: QuickCard = {
+      mode: 'coarse_fallback', match_status: 'unknown_object', object_id: null,
+      object_name: 'Chưa xác định (nghi Kim loại)', category_id: 'metal', stream_id: 'unknown',
+      stream_label: 'Chưa xác định', bin_label: 'CHƯA XÁC ĐỊNH · CẦN KIỂM TRA',
+      bin_color: '#64748b', tone: 'neutral', priority: 4, headline: 'Cần kiểm tra',
+      primary_advice: 'Kiểm tra lại', do_now: ['Chọn món'], avoid_now: ['Không đoán bừa'],
+      cautions: [], quick_chips: [], answers: {}, why: null, next_step: null, sources: [],
+    };
+    const batteryCard: QuickCard = {
+      ...baseCard, mode: 'kb_object', match_status: 'matched', object_id: 'battery_aa',
+      object_name: 'Pin tiểu, pin sạc rời', category_id: 'battery', stream_id: 'hazardous',
+      stream_label: 'Nguy hại', bin_label: 'NGUY HẠI · THU GOM RIÊNG', bin_color: '#b42318',
+      tone: 'danger', priority: 1, headline: 'Thu gom riêng chất thải nguy hại',
+    };
+    mockPostQuickAdvice.mockResolvedValueOnce(batteryCard);
+    const det: Detection = {
+      ...detection('det-b', 'metal'),
+      yolo_category_id: 'metal',
+      confidence: 0.72,
+      item_name_vi: 'Chưa xác định (nghi Kim loại)',
+      match_status: 'unknown_object',
+      quick_card: baseCard,
+      cross_class_hint: {
+        object_id: 'battery_aa', name_vi: 'Pin tiểu, pin sạc rời',
+        category_id: 'battery', raw_similarity: 0.34, is_hazardous: true,
+      },
+    };
+    render(<Harness detections={[det]} initial="det-b"/>);
+    expect(screen.getByText(/01 · Chưa xác định/)).toBeTruthy();
+    const hintBtn = screen.getByRole('button', { name: /Cảnh báo ngoài nhóm:\s*Đổi sang Pin tiểu, pin sạc rời/ });
+    expect(hintBtn.className).toContain('is-hazard');
+    fireEvent.click(hintBtn);
+    await waitFor(() => {
+      expect(mockPostQuickAdvice).toHaveBeenCalledWith({
+        object_id: 'battery_aa',
+        category_id: 'battery',
+        answers: {},
+        match_status: 'matched',
+        source: 'corrected',
+        detected_category_id: 'metal',
+      });
+      expect(screen.getByText(/01 · Pin tiểu, pin sạc rời 72%/)).toBeTruthy();
+      expect(screen.getByText('Đã xác nhận gợi ý CLIP · YOLO gợi ý: metal')).toBeTruthy();
+      expect(screen.getAllByText('NGUY HẠI · THU GOM RIÊNG').length).toBeGreaterThanOrEqual(1);
+      expect((screen.getByLabelText('Sửa nhãn vật thể 1') as HTMLSelectElement).value).toBe('battery');
+      expect(screen.queryByRole('button', { name: /Cảnh báo ngoài nhóm:\s*Đổi sang Pin tiểu, pin sạc rời/ })).toBeNull();
+      expect(screen.getAllByText(/Xác nhận gợi ý CLIP: Pin tiểu, pin sạc rời \(battery\)/).length).toBe(2);
+    });
   });
   it('submits the exact drawn image region for a second detection pass', () => {
     const onRegion=vi.fn();

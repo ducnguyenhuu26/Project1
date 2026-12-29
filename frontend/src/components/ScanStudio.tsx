@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
-import { ArrowRight, ClipboardPaste, ImagePlus, LoaderCircle, MessageCircle, RotateCcw, ScanLine, ShieldCheck, Upload, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ClipboardPaste, ImagePlus, LoaderCircle, MessageCircle, RotateCcw, ScanLine, ShieldCheck, Sparkles, Upload, X } from 'lucide-react';
 import type { AdviceChatRequest, Detection, ItemSession, Material, Scan } from '../types';
+import { postQuickAdvice } from '../lib/api';
 import { useReveal } from '../lib/useReveal';
 import { useLanguage } from '../lib/language';
 import { RecommendationWizard } from './RecommendationWizard';
-import { ActionCard } from './ActionCard';
+import { ActionCard, type ConfirmedObject } from './ActionCard';
 import { imagePoint, regionFromPoints, type ImagePoint, type Region } from '../lib/region';
 import { quickSamples } from '../content/quickSamples';
 import { localizeMaterial, streamName } from '../content/materialLocale';
+import { localizeItemName } from '../content/recommendationLocale';
 
 const palette:Record<string,string>={
   plastic:'#d91e35',paper:'#d5a829',metal:'#389783',glass:'#629cb4',organic:'#5a9470',
@@ -35,9 +37,12 @@ export function ScanStudio(p:Props){
   const draftRef=useRef<{start:ImagePoint;end:ImagePoint}|null>(null);
   const [drawError,setDrawError]=useState('');
   const [sessions,setSessions]=useState<Record<string,ItemSession>>({});
+  const [confirmedObjects,setConfirmedObjects]=useState<Record<string,ConfirmedObject>>({});
+  const [hintBusyId,setHintBusyId]=useState<string|null>(null);
+  const [hintError,setHintError]=useState('');
   const [pasteHint,setPasteHint]=useState('');
   const [pasteNote,setPasteNote]=useState('');
-  useEffect(()=>{setSessions({});setPasteHint('');setPasteNote('');},[p.scanContextKey]);
+  useEffect(()=>{setSessions({});setConfirmedObjects({});setHintBusyId(null);setHintError('');setPasteHint('');setPasteNote('');},[p.scanContextKey]);
 
   const applyPastedFile=useCallback((raw:File)=>{
     const ext=(raw.type.split('/')[1]||'png').replace('jpeg','jpg');
@@ -113,7 +118,57 @@ export function ScanStudio(p:Props){
   const session=sessions[sessionKey]??emptySession;
   const updateSession=(next:ItemSession)=>setSessions(previous=>({...previous,[sessionKey]:next}));
   const clearSession=(id:string)=>{if(p.scanContextKey)setSessions(previous=>({...previous,[`${p.scanContextKey}:${id}`]:emptySession}));};
+  const clearConfirmed=(id:string)=>setConfirmedObjects(previous=>{if(!(id in previous))return previous;const next={...previous};delete next[id];return next;});
+  async function applyCrossClassHint(d:Detection){
+    const hint=d.cross_class_hint;
+    if(!hint||hintBusyId)return;
+    setHintBusyId(d.id);
+    setHintError('');
+    try{
+      const updated=await postQuickAdvice({
+        object_id:hint.object_id,
+        category_id:hint.category_id,
+        answers:{},
+        match_status:'matched',
+        source:'corrected',
+        detected_category_id:d.yolo_category_id??d.category_id??undefined,
+      });
+      setConfirmedObjects(previous=>({
+        ...previous,
+        [d.id]:{objectId:hint.object_id,nameVi:hint.name_vi,categoryId:hint.category_id,card:updated,source:'hint'},
+      }));
+      if(p.scanContextKey){
+        setSessions(previous=>({...previous,[`${p.scanContextKey}:${d.id}`]:{confirmedObjectId:hint.object_id,answers:{},recommendation:null}}));
+      }
+      p.onCorrect(d,hint.category_id);
+    }catch(err){
+      setHintError(err instanceof Error?err.message:t('Không áp dụng được gợi ý.','Could not apply the suggestion.'));
+    }finally{
+      setHintBusyId(null);
+    }
+  }
+  function handleActionCardConfirm(d:Detection,payload:ConfirmedObject){
+    setConfirmedObjects(previous=>({...previous,[d.id]:payload}));
+    if(p.scanContextKey){
+      setSessions(previous=>({...previous,[`${p.scanContextKey}:${d.id}`]:{confirmedObjectId:payload.objectId,answers:{},recommendation:null}}));
+    }
+    const currentCat=p.corrections[d.id]??d.category_id??'';
+    if(payload.categoryId&&payload.categoryId!==currentCat){
+      p.onCorrect(d,payload.categoryId);
+    }
+  }
   const material=(id:string)=>{const entry=p.materials.find(m=>m.id===id);return entry?localizeMaterial(entry,language):undefined;};
+  const detectionTitle=(d:Detection,categoryId:string,confirmed?:ConfirmedObject)=>{
+    if(confirmed)return localizeItemName(confirmed.objectId,confirmed.nameVi,language);
+    if(p.corrections[d.id])return material(categoryId)?.name??categoryId;
+    if(d.match_status==='unknown_object'){
+      return language==='en'
+        ?`Unidentified (${material(categoryId)?.name??'unknown'})`
+        :(d.item_name_vi||`Chưa xác định (nghi ${material(categoryId)?.name??d.label})`);
+    }
+    if(d.kb_object_id)return localizeItemName(d.kb_object_id,d.item_name_vi||d.label,language);
+    return material(categoryId)?.name??(language==='en'?'Detected item':(d.item_name_vi||d.label));
+  };
   function drop(e:DragEvent){e.preventDefault();setDragging(false);const f=e.dataTransfer.files[0];if(f){setPasteHint('');setPasteNote('');p.onChoose(f);}}
   function boxKey(e:KeyboardEvent<SVGGElement>,id:string){if(e.key==='Enter'||e.key===' '){e.preventDefault();p.onSelect(id);}}
   function point(e:PointerEvent<SVGSVGElement>,clamp=false){return p.scan?imagePoint(e.clientX,e.clientY,e.currentTarget.getBoundingClientRect(),p.scan.image_width,p.scan.image_height,clamp):null;}
@@ -132,8 +187,8 @@ export function ScanStudio(p:Props){
 
   const basketPrompt=presentDetections.length>0
     ?language==='en'
-      ?`I scanned ${presentDetections.length} items: ${presentDetections.map((d,idx)=>`#${idx+1} ${material(p.corrections[d.id]??d.category_id??'')?.name||'unclassified item'} (${d.quick_card?.bin_label||'unclassified'})`).join('; ')}. Please suggest a practical and safe order for handling this batch.`
-      :`Mình vừa quét ảnh gồm ${presentDetections.length} món: ${presentDetections.map((d,idx)=>`#${idx+1} ${d.item_name_vi||material(p.corrections[d.id]??d.category_id??'')?.name||d.label} (${d.quick_card?.bin_label||d.category_id||'chưa rõ'})`).join('; ')}. Hãy hướng dẫn mình thứ tự xử lý gọn và an toàn cho khay rác này.`
+      ?`I scanned ${presentDetections.length} items: ${presentDetections.map((d,idx)=>{const confirmed=confirmedObjects[d.id];const activeCard=confirmed?.card??d.quick_card;const itemLabel=confirmed?localizeItemName(confirmed.objectId,confirmed.nameVi,language):(material(p.corrections[d.id]??d.category_id??'')?.name||'unclassified item');const streamLabel=activeCard?streamName(activeCard.stream_id,language,activeCard.bin_label):'unclassified';return `#${idx+1} ${itemLabel} (${streamLabel})`;}).join('; ')}. Please suggest a practical and safe order for handling this batch.`
+      :`Mình vừa quét ảnh gồm ${presentDetections.length} món: ${presentDetections.map((d,idx)=>{const confirmed=confirmedObjects[d.id];const activeCard=confirmed?.card??d.quick_card;return `#${idx+1} ${confirmed?confirmed.nameVi:(d.item_name_vi||material(p.corrections[d.id]??d.category_id??'')?.name||d.label)} (${activeCard?.bin_label||d.category_id||'chưa rõ'})`;}).join('; ')}. Hãy hướng dẫn mình thứ tự xử lý gọn và an toàn cho khay rác này.`
     :'';
 
   return <section ref={section} className="section" id="studio" aria-labelledby="studio-title"><div className="wrap">
@@ -161,7 +216,7 @@ export function ScanStudio(p:Props){
         {cinematic&&<div className="cinematic-lock" key={`lock-${cinematicKey}`} aria-hidden="true"><span className="cinematic-reticle"/><span className="cinematic-sweep"/><span className="cinematic-readout">SOICTERRA / 2-STAGE LOCK</span></div>}
         {p.scan&&p.preview&&(showBoxes||drawMode)&&<svg key={`boxes-${cinematicKey}`} className={`box-overlay${drawMode?' draw-mode':''}`} viewBox={`0 0 ${p.scan.image_width} ${p.scan.image_height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={drawMode?t('Kéo để khoanh vùng vật thể bị bỏ sót','Drag to mark a missed object'):t(`${presentDetections.length} bounding box từ API`,`${presentDetections.length} bounding box${presentDetections.length===1?'':'es'} from API`)} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={()=>{draftRef.current=null;setDraft(null);}}>
           {drawMode&&<rect className="draw-hit-area" x="0" y="0" width={p.scan.image_width} height={p.scan.image_height} fill="transparent"/>}
-          {showBoxes&&presentDetections.map((d,i)=>{const category=p.corrections[d.id]??d.category_id??'';const[x1,y1,x2,y2]=d.bbox_xyxy;const rawTitle=material(category)?.name??(language==='en'?'Detected item':d.item_name_vi||d.label);const titleText=rawTitle.length>26?`${rawTitle.slice(0,25)}…`:rawTitle;return <g className="detected-box" style={{animationDelay:cinematic?`${620+Math.min(i,6)*170}ms`:`${Math.min(i,6)*110}ms`}} key={d.id} onClick={()=>!drawMode&&p.onSelect(d.id)} onKeyDown={e=>!drawMode&&boxKey(e,d.id)} tabIndex={drawMode?-1:0} role="button" aria-pressed={p.selected===d.id} aria-label={t(`${material(category)?.name??d.label}, vật thể ${i+1}`,`${material(category)?.name??'Detected item'}, item ${i+1}`)}>
+          {showBoxes&&presentDetections.map((d,i)=>{const confirmed=confirmedObjects[d.id];const category=p.corrections[d.id]??d.category_id??'';const[x1,y1,x2,y2]=d.bbox_xyxy;const rawTitle=detectionTitle(d,category,confirmed);const titleText=rawTitle.length>26?`${rawTitle.slice(0,25)}…`:rawTitle;return <g className="detected-box" style={{animationDelay:cinematic?`${620+Math.min(i,6)*170}ms`:`${Math.min(i,6)*110}ms`}} key={d.id} onClick={()=>!drawMode&&p.onSelect(d.id)} onKeyDown={e=>!drawMode&&boxKey(e,d.id)} tabIndex={drawMode?-1:0} role="button" aria-pressed={p.selected===d.id} aria-label={t(`${material(category)?.name??d.label}, vật thể ${i+1}`,`${material(category)?.name??'Detected item'}, item ${i+1}`)}>
             <rect x={x1} y={y1} width={x2-x1} height={y2-y1} fill="none" stroke={p.selected===d.id?'#ffffff':palette[category]??'#cb1028'} strokeWidth={p.selected===d.id?4:Math.max(2,p.scan!.image_width/420)}/>
             <text x={x1+5} y={Math.max(20,y1-6)} fill={palette[category]??'#cb1028'} fontFamily="Arial,sans-serif" fontWeight="700" fontSize={Math.max(14,p.scan!.image_width/48)}>{String(i+1).padStart(2,'0')} · {titleText}{p.scan!.mode==='real'&&d.confidence!=null?` ${Math.round(d.confidence*100)}%`:''}</text>
           </g>;})}
@@ -183,9 +238,11 @@ export function ScanStudio(p:Props){
           {drawMode&&<p className="results-note" role="status">{t('Kéo trực tiếp trên ảnh để chọn một vùng hình chữ nhật. YOLO + CLIP sẽ nhận diện riêng vùng này.','Drag on the image to select a rectangular region. YOLO + CLIP will analyze that region separately.')}</p>}
           {(drawError||p.regionError)&&<p className="result-warning" role="alert">{drawError||p.regionError} {t('Bạn vẫn có thể tra cứu KB thủ công.','You can still browse the knowledge base manually.')}</p>}
           {p.scan.mode==='real'&&!p.scan.detections.length&&<p className="result-warning">{t('Không có phát hiện thuộc lớp mô hình đang hỗ trợ. Hãy khoanh vùng vật thể hoặc tra cứu KB bên dưới.','No objects matched the model’s supported classes. Draw a region or browse the knowledge base below.')}</p>}
-          <div className="result-list" aria-label={t('Danh sách vật thể được trả về từ API','Objects returned by the API')}>{presentDetections.map((d,i)=>{const id=p.corrections[d.id]??d.category_id??'';const displayTitle=language==='en'?(material(id)?.name??'Detected item'):(p.corrections[d.id]?(material(id)?.name??id):(d.item_name_vi||material(id)?.name||d.label));return <article className={`result-card${p.selected===d.id?' selected':''}`} style={{animationDelay:`${Math.min(i,6)*110}ms`}} key={d.id}>
-            <button className="result-select" aria-pressed={p.selected===d.id} aria-label={t(`Chọn vật thể ${i+1}: ${material(id)?.name??d.label}`,`Select item ${i+1}: ${material(id)?.name??'Detected item'}`)} onClick={()=>p.onSelect(d.id)}><span className="result-icon" style={{color:palette[id]??'#cb1028'}}>{String(i+1).padStart(2,'0')}</span><span className="result-text"><b>{displayTitle}</b><small>{p.corrections[d.id]?t(`Đã sửa nhãn · YOLO gợi ý: ${material(d.yolo_category_id ?? '')?.name ?? d.label}`,`Label corrected · YOLO suggested: ${material(d.yolo_category_id ?? '')?.name ?? d.label}`):d.stage2_override&&d.override_note_vi?(language==='en'?'Model override applied':d.override_note_vi):d.origin==='manual'?t('Vùng khoanh · chưa nhận diện','Marked region · not identified'):d.origin==='illustration'?t('Phát hiện minh họa','Illustrative detection'):d.match_status==='matched'?t(`Nhóm ${material(id)?.name??id} · CLIP chi tiết hóa`,`${material(id)?.name??id} group · refined by CLIP`):d.match_status==='unknown_object'?t(`Chưa xác định rõ (nghi nhóm ${material(id)?.name??id})`,`Unidentified (possibly ${material(id)?.name??id})`):t('Nhãn YOLO','YOLO label')}</small>{d.quick_card&&!p.corrections[d.id]&&<small style={{color:d.quick_card.bin_color,fontWeight:700}}>{streamName(d.quick_card.stream_id,language,d.quick_card.bin_label)}</small>}{sessions[`${p.scanContextKey}:${d.id}`]?.recommendation?.status==='complete'&&<small>{t('Đã có hướng dẫn chi tiết','Detailed guidance is ready')}</small>}</span><span className="score" title={t('Độ tin cậy mô hình YOLO','YOLO model confidence')}>{p.scan!.mode==='real'&&d.confidence!=null?`${Math.round(d.confidence*100)}%`:'—'}</span></button>
-            <div className="result-actions"><label className="sr-only" htmlFor={`correction-${d.id}`}>{t(`Sửa nhãn vật thể ${i+1}`,`Edit label for item ${i+1}`)}</label><select id={`correction-${d.id}`} value={id} onChange={e=>{clearSession(d.id);p.onCorrect(d,e.target.value);}}><option value="">{t('Chưa xác định','Unclassified')}</option>{p.materials.map(m=><option key={m.id} value={m.id}>{localizeMaterial(m,language).name}{p.supportedIds.includes(m.id)?'':t(' · tra cứu tay',' · manual lookup')}</option>)}</select><button title={t('Loại bỏ vật thể này','Remove this item')} aria-label={t(`Loại bỏ vật thể ${i+1}`,`Remove item ${i+1}`)} onClick={()=>{clearSession(d.id);p.onExclude(d.id);}}><X size={15}/></button></div>
+          {hintError&&<p className="result-warning" role="alert"><AlertTriangle size={14}/> {hintError}</p>}
+          <div className="result-list" aria-label={t('Danh sách vật thể được trả về từ API','Objects returned by the API')}>{presentDetections.map((d,i)=>{const confirmed=confirmedObjects[d.id];const activeCard=confirmed?.card??d.quick_card;const id=p.corrections[d.id]??d.category_id??'';const displayTitle=detectionTitle(d,id,confirmed);const yoloName=material(d.yolo_category_id??d.category_id??'')?.name??d.label;const hint=d.cross_class_hint;return <article className={`result-card${p.selected===d.id?' selected':''}`} style={{animationDelay:`${Math.min(i,6)*110}ms`}} key={d.id}>
+            <button className="result-select" aria-pressed={p.selected===d.id} aria-label={t(`Chọn vật thể ${i+1}: ${material(id)?.name??d.label}`,`Select item ${i+1}: ${material(id)?.name??'Detected item'}`)} onClick={()=>p.onSelect(d.id)}><span className="result-icon" style={{color:palette[id]??'#cb1028'}}>{String(i+1).padStart(2,'0')}</span><span className="result-text"><b>{displayTitle}</b><small className={confirmed?'result-trace-confirmed':undefined}>{confirmed?t(`${confirmed.source==='hint'?'Đã xác nhận gợi ý CLIP':'Đã chọn món KB'} · YOLO gợi ý: ${yoloName}`,`${confirmed.source==='hint'?'Confirmed CLIP hint':'Selected KB item'} · YOLO suggested: ${yoloName}`):p.corrections[d.id]?t(`Đã sửa nhãn · YOLO gợi ý: ${material(d.yolo_category_id ?? '')?.name ?? d.label}`,`Label corrected · YOLO suggested: ${material(d.yolo_category_id ?? '')?.name ?? d.label}`):d.stage2_override&&d.override_note_vi?(language==='en'?'Model override applied':d.override_note_vi):d.origin==='manual'?t('Vùng khoanh · chưa nhận diện','Marked region · not identified'):d.origin==='illustration'?t('Phát hiện minh họa','Illustrative detection'):d.match_status==='matched'?t(`Nhóm ${material(id)?.name??id} · CLIP chi tiết hóa`,`${material(id)?.name??id} group · refined by CLIP`):d.match_status==='unknown_object'?t(`Chưa xác định rõ (nghi nhóm ${material(id)?.name??id})`,`Unidentified (possibly ${material(id)?.name??id})`):t('Nhãn YOLO','YOLO label')}</small>{activeCard&&(confirmed||!p.corrections[d.id])&&<small style={{color:activeCard.bin_color,fontWeight:700}}>{streamName(activeCard.stream_id,language,activeCard.bin_label)}</small>}{sessions[`${p.scanContextKey}:${d.id}`]?.recommendation?.status==='complete'&&<small>{t('Đã có hướng dẫn chi tiết','Detailed guidance is ready')}</small>}</span><span className="score" title={t('Độ tin cậy mô hình YOLO','YOLO model confidence')}>{p.scan!.mode==='real'&&d.confidence!=null?`${Math.round(d.confidence*100)}%`:'—'}</span></button>
+            {hint&&!confirmed&&!p.corrections[d.id]&&<button type="button" className={`result-hint-btn${hint.is_hazardous?' is-hazard':''}`} disabled={hintBusyId!==null} onClick={()=>void applyCrossClassHint(d)}><span className="result-hint-copy">{hint.is_hazardous?<AlertTriangle size={14}/>:<Sparkles size={14}/>}<span>{hint.is_hazardous?t('Cảnh báo ngoài nhóm:','Hazard outside group:'):t('Gợi ý CLIP:','CLIP suggestion:')} <strong>{t('Đổi sang ','Switch to ')}{localizeItemName(hint.object_id,hint.name_vi,language)}</strong></span></span>{hintBusyId===d.id?<LoaderCircle size={14} className="spin"/>:<ArrowRight size={14}/>}</button>}
+            <div className="result-actions"><label className="sr-only" htmlFor={`correction-${d.id}`}>{t(`Sửa nhãn vật thể ${i+1}`,`Edit label for item ${i+1}`)}</label><select id={`correction-${d.id}`} value={id} onChange={e=>{clearConfirmed(d.id);clearSession(d.id);p.onCorrect(d,e.target.value);}}><option value="">{t('Chưa xác định','Unclassified')}</option>{p.materials.map(m=><option key={m.id} value={m.id}>{localizeMaterial(m,language).name}{p.supportedIds.includes(m.id)?'':t(' · tra cứu tay',' · manual lookup')}</option>)}</select><button title={t('Loại bỏ vật thể này','Remove this item')} aria-label={t(`Loại bỏ vật thể ${i+1}`,`Remove item ${i+1}`)} onClick={()=>{clearConfirmed(d.id);clearSession(d.id);p.onExclude(d.id);}}><X size={15}/></button></div>
           </article>;})}</div>
           {!presentDetections.length&&<div className="result-empty">{t('Không có vật thể đang chọn. Tra cứu toàn bộ thư viện bên dưới.','No items selected. Browse the full library below.')}</div>}
           <button className="choose guidance-jump" type="button" aria-controls="studio-guidance" onClick={()=>document.getElementById('studio-guidance')?.scrollIntoView({behavior:'smooth',block:'start'})}>{selectedDetection?.quick_card?t('Xem Thẻ hành động ngay','View the Action Card now'):t('Chọn đồ vật để xem lời khuyên','Select an item for guidance')} <ArrowRight size={15}/></button>
@@ -207,12 +264,12 @@ export function ScanStudio(p:Props){
       {presentDetections.length>0&&<div className="session-basket-bar">
         <div className="session-basket-chips">
           <strong>{t(`Khay phiên quét (${presentDetections.length}):`,`Scan session (${presentDetections.length}):`)}</strong>
-          {presentDetections.map((d,i)=><button type="button" key={d.id} className="session-basket-chip" style={{borderLeftColor:d.quick_card?.bin_color??palette[d.category_id??'']??'#94a3b8'}} onClick={()=>p.onSelect(d.id)}>#{i+1} {language==='en'?material(p.corrections[d.id]??d.category_id??'')?.name??'Detected item':d.item_name_vi||d.label} · {d.quick_card?streamName(d.quick_card.stream_id,language,d.quick_card.bin_label):language==='en'?'Collection':d.category_id}</button>)}
+          {presentDetections.map((d,i)=>{const confirmed=confirmedObjects[d.id];const activeCard=confirmed?.card??d.quick_card;const id=p.corrections[d.id]??d.category_id??'';return <button type="button" key={d.id} className="session-basket-chip" style={{borderLeftColor:activeCard?.bin_color??palette[d.category_id??'']??'#94a3b8'}} onClick={()=>p.onSelect(d.id)}>#{i+1} {detectionTitle(d,id,confirmed)} · {activeCard?streamName(activeCard.stream_id,language,activeCard.bin_label):language==='en'?'Collection':d.category_id}</button>;})}
         </div>
         {p.onAskAssistant&&<button type="button" className="action-chat-btn" onClick={()=>p.onAskAssistant?.({prompt:basketPrompt})}><MessageCircle size={14}/> {t('Hỏi Trợ lý xử lý khay này','Ask the assistant about this batch')}</button>}
       </div>}
-      {selectedDetection&&<ActionCard detection={selectedDetection} selectedCategory={selectedCategory} correctionCategory={selectedCorrection} onAskAssistant={p.onAskAssistant} onSelectObjectId={(objId)=>updateSession({confirmedObjectId:objId,answers:{},recommendation:null})}/>}
-      {selectedDetection&&<p className="result-warning">{t(`Vật thể ${String(p.scan!.detections.findIndex(d=>d.id===selectedDetection.id)+1).padStart(2,'0')} · YOLO gợi ý: ${material(selectedDetection.yolo_category_id??selectedDetection.category_id??'')?.name??selectedDetection.label} (${selectedDetection.yolo_category_id??selectedDetection.category_id??'chưa xác định'})${selectedDetection.stage2_override ? ` → CLIP tự sửa sang: ${selectedDetection.label} (${selectedDetection.category_id})` : ''}. Nhóm đang chọn: ${material(selectedCategory)?.name??(selectedCategory||'chưa xác định')}.`,`Item ${String(p.scan!.detections.findIndex(d=>d.id===selectedDetection.id)+1).padStart(2,'0')} · YOLO suggestion: ${material(selectedDetection.yolo_category_id??selectedDetection.category_id??'')?.name??selectedDetection.label} (${selectedDetection.yolo_category_id??selectedDetection.category_id??'unclassified'})${selectedDetection.stage2_override ? ` → CLIP corrected to: ${material(selectedDetection.category_id??'')?.name??selectedDetection.category_id}` : ''}. Selected group: ${material(selectedCategory)?.name??(selectedCategory||'unclassified')}.`)}</p>}
+      {selectedDetection&&<ActionCard detection={selectedDetection} selectedCategory={selectedCategory} correctionCategory={selectedCorrection} confirmedCard={confirmedObjects[selectedDetection.id]?.card??null} confirmedMeta={confirmedObjects[selectedDetection.id]?{objectId:confirmedObjects[selectedDetection.id].objectId,nameVi:confirmedObjects[selectedDetection.id].nameVi,categoryId:confirmedObjects[selectedDetection.id].categoryId,source:confirmedObjects[selectedDetection.id].source}:null} onConfirmObject={(payload)=>handleActionCardConfirm(selectedDetection,payload)} onAskAssistant={p.onAskAssistant} onSelectObjectId={(objId)=>updateSession({confirmedObjectId:objId,answers:{},recommendation:null})}/>}
+      {selectedDetection&&<p className="result-warning">{t(`Vật thể ${String(p.scan!.detections.findIndex(d=>d.id===selectedDetection.id)+1).padStart(2,'0')} · YOLO gợi ý: ${material(selectedDetection.yolo_category_id??selectedDetection.category_id??'')?.name??selectedDetection.label} (${selectedDetection.yolo_category_id??selectedDetection.category_id??'chưa xác định'})${selectedDetection.stage2_override ? ` → CLIP tự sửa sang: ${selectedDetection.label} (${selectedDetection.category_id})` : ''}${confirmedObjects[selectedDetection.id] ? ` → ${confirmedObjects[selectedDetection.id].source==='hint'?'Xác nhận gợi ý CLIP':'Chọn nhanh KB'}: ${confirmedObjects[selectedDetection.id].nameVi} (${confirmedObjects[selectedDetection.id].categoryId})` : ''}. Nhóm đang chọn: ${material(selectedCategory)?.name??(selectedCategory||'chưa xác định')}.`,`Item ${String(p.scan!.detections.findIndex(d=>d.id===selectedDetection.id)+1).padStart(2,'0')} · YOLO suggestion: ${material(selectedDetection.yolo_category_id??selectedDetection.category_id??'')?.name??selectedDetection.label} (${selectedDetection.yolo_category_id??selectedDetection.category_id??'unclassified'})${selectedDetection.stage2_override ? ` → CLIP corrected to: ${material(selectedDetection.category_id??'')?.name??selectedDetection.category_id}` : ''}${confirmedObjects[selectedDetection.id] ? ` → ${confirmedObjects[selectedDetection.id].source==='hint'?'Confirmed CLIP hint':'Selected KB item'}: ${localizeItemName(confirmedObjects[selectedDetection.id].objectId,confirmedObjects[selectedDetection.id].nameVi,language)} (${material(confirmedObjects[selectedDetection.id].categoryId)?.name??confirmedObjects[selectedDetection.id].categoryId})` : ''}. Selected group: ${material(selectedCategory)?.name??(selectedCategory||'unclassified')}.`)}</p>}
       <details className="manual-kb-drawer" open={p.selected==='manual'||!selectedDetection?.quick_card}>
         <summary>{t('Tra cứu thủ công & điền bảng câu hỏi đầy đủ (201 đồ vật trong KB)','Manual lookup & full questionnaire (201 KB items)')}</summary>
         <RecommendationWizard key={`${sessionKey}:${selectedCategory}`} categoryId={selectedCategory} detectedCategoryId={detectedCategoryId} source={recommendationSource} session={session} onSessionChange={updateSession}/>

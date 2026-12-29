@@ -7,22 +7,46 @@ import { useLanguage } from '../lib/language';
 import { englishMaterial, materialName, streamName } from '../content/materialLocale';
 import type { AdviceChatRequest, Detection, QuickCard } from '../types';
 
+export type ConfirmedObject = {
+  objectId: string;
+  nameVi: string;
+  categoryId: string;
+  card: QuickCard;
+  source: 'hint' | 'candidate';
+};
+
 type Props = {
   detection: Detection | null;
   selectedCategory: string;
   correctionCategory?: string;
+  confirmedCard?: QuickCard | null;
+  confirmedMeta?: Omit<ConfirmedObject, 'card'> | null;
   onSelectObjectId?: (objectId: string) => void;
+  onConfirmObject?: (payload: ConfirmedObject) => void;
   onAskAssistant?: (request: AdviceChatRequest) => void;
 };
 
-export function ActionCard({ detection, selectedCategory, correctionCategory, onSelectObjectId, onAskAssistant }: Props) {
+export function ActionCard({
+  detection,
+  selectedCategory,
+  correctionCategory,
+  confirmedCard,
+  confirmedMeta,
+  onSelectObjectId,
+  onConfirmObject,
+  onAskAssistant,
+}: Props) {
   const { t, language } = useLanguage();
-  const [card, setCard] = useState<QuickCard | null>(detection?.quick_card ?? null);
+  const [card, setCard] = useState<QuickCard | null>(confirmedCard ?? detection?.quick_card ?? null);
   const [busyChip, setBusyChip] = useState(false);
   const [chipError, setChipError] = useState('');
 
   useEffect(() => {
     setChipError('');
+    if (confirmedCard) {
+      setCard(confirmedCard);
+      return undefined;
+    }
     if (correctionCategory && correctionCategory !== detection?.category_id) {
       // User manually overrode YOLO/CLIP class in the dropdown -> fetch honest category fallback immediately.
       const ctrl = new AbortController();
@@ -48,7 +72,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
     }
     setCard(detection?.quick_card ?? null);
     return undefined;
-  }, [detection, correctionCategory]);
+  }, [detection, correctionCategory, confirmedCard]);
 
   if (!detection || !card) return null;
 
@@ -73,7 +97,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
     }
   }
 
-  async function chooseCandidate(objectId: string, categoryOverride?: string) {
+  async function chooseCandidate(objectId: string, categoryOverride?: string, source: 'hint' | 'candidate' = 'candidate') {
     setBusyChip(true);
     setChipError('');
     try {
@@ -87,6 +111,13 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
       });
       setCard(updated);
       onSelectObjectId?.(objectId);
+      onConfirmObject?.({
+        objectId,
+        nameVi: updated.object_name,
+        categoryId: updated.category_id,
+        card: updated,
+        source,
+      });
     } catch (err) {
       setChipError(err instanceof Error ? err.message : t('Không đổi được đồ vật.','Could not change the item.'));
     } finally {
@@ -200,6 +231,14 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         {detection.override_note_vi && language === 'vi' && (
           <span>· {detection.override_note_vi}</span>
         )}
+        {confirmedMeta && (
+          <>
+            <span>→</span>
+            <span className="action-trace-pill is-confirmed">
+              <CheckCircle2 size={12} /> {confirmedMeta.source === 'hint' ? t('Xác nhận gợi ý CLIP', 'Confirmed CLIP hint') : t('Chọn nhanh KB', 'Selected KB item')}: {localizeItemName(confirmedMeta.objectId, confirmedMeta.nameVi, language)} ({language === 'en' ? materialName(confirmedMeta.categoryId, language, confirmedMeta.categoryId) : confirmedMeta.categoryId})
+            </span>
+          </>
+        )}
       </div>
 
       <p className="action-headline">{!englishCopy
@@ -273,7 +312,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
               key={cand.object_id}
               disabled={busyChip}
               className={`action-candidate-btn${card.object_id === cand.object_id ? ' is-active' : ''}`}
-              onClick={() => chooseCandidate(cand.object_id)}
+              onClick={() => chooseCandidate(cand.object_id, undefined, 'candidate')}
             >
               {language === 'en' ? `${localizeItemName(cand.object_id, `Similar ${materialName(cand.category_id, language, 'item').toLowerCase()}`, language)} (${Math.round(cand.prob * 100)}%)` : `${cand.name_vi} (${Math.round(cand.prob * 100)}%)`}
             </button>
@@ -281,7 +320,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
         </div>
       )}
 
-      {detection.cross_class_hint && !correctionCategory && card.object_id !== detection.cross_class_hint.object_id && (
+      {detection.cross_class_hint && !correctionCategory && card.object_id !== detection.cross_class_hint.object_id && confirmedMeta?.objectId !== detection.cross_class_hint.object_id && (
         <div className={`action-cross-hint${detection.cross_class_hint.is_hazardous ? ' is-hazard' : ''}`}>
           <span>
             {detection.cross_class_hint.is_hazardous
@@ -292,7 +331,7 @@ export function ActionCard({ detection, selectedCategory, correctionCategory, on
             type="button"
             disabled={busyChip}
             className="action-candidate-btn"
-            onClick={() => chooseCandidate(detection.cross_class_hint!.object_id, detection.cross_class_hint!.category_id)}
+            onClick={() => chooseCandidate(detection.cross_class_hint!.object_id, detection.cross_class_hint!.category_id, 'hint')}
           >
             {localizeItemName(detection.cross_class_hint.object_id, detection.cross_class_hint.name_vi, language)}
           </button>
