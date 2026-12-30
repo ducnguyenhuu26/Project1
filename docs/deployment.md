@@ -41,9 +41,9 @@ Smoke xác minh health, ready, catalog, quét ảnh và quét vùng. Thay URL b�
 
 ## Frontend
 
-Build tại thư mục `frontend` bằng `npm ci` và `npm run build`. Với Vercel, chọn root directory `frontend`, output `dist`, và đặt `VITE_API_URL` bằng **origin HTTPS của backend**, không thêm `/api`. Biến này được nhúng khi build, nên đổi URL phải build lại. Camera cần quyền trình duyệt và trang HTTPS hoặc môi trường local phù hợp.
+Build tại thư mục `frontend` bằng `npm ci` và `npm run build`. Với Vercel, chọn root directory `frontend`, output `dist`, và đặt `VITE_API_URL` bằng **origin HTTPS của backend**, không thêm `/api`. Biến này được nhúng khi build, nên đổi URL phải build lại.
 
-Mã nguồn camera/model v8 nằm trên nhánh `feat/soicterra-v3-frontend`. Không giả định website công khai đã cập nhật chỉ vì code được push. Trước khi cho người dùng thật truy cập, triển khai cả backend lẫn frontend, kiểm tra camera trên trình duyệt/thiết bị thật, CORS, phản hồi API và thời gian xử lý. Nhánh `main` hiện đã phát triển khác nhánh này; không force push để thay thế.
+Không giả định website công khai đã cập nhật chỉ vì code được push. Trước khi cho người dùng thật truy cập, triển khai cả backend lẫn frontend, kiểm tra ứng dụng trên trình duyệt/thiết bị thật, CORS, phản hồi API và thời gian xử lý.
 
 ## Rollback
 

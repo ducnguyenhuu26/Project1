@@ -1,17 +1,40 @@
 # SOICTERRA
 
-SOICTERRA là website nhận diện vật thể rác và hướng dẫn xử lý. Bản hiện tại dùng YOLO26s sáu lớp, FastAPI và React. Người dùng có thể quét ảnh, quét camera theo từng khung hình, khoanh lại vật thể bị bỏ sót, sửa nhãn và tra cứu Knowledge Base (KB).
+Dự án hỗ trợ nhận diện và phân loại rác thải thông minh cho mọi nhà.
 
-## Trạng thái hiện tại
+SOICTERRA là ứng dụng web giúp người dùng biết nên xử lý món đồ sắp bỏ đi như thế nào. Người dùng chọn một tấm ảnh, ứng dụng nhận ra các món trong ảnh và hướng dẫn cách xử lý từng món. Đây là sản phẩm của học phần Project 1.
 
-- Model được chọn: `wastewise_yolo26s_v8_fresh_2t4`, train từ `yolo26s.pt` trên dataset `multiclass_final_v8`.
-- Validation mAP50–95: **60,66%** trên 1.745 ảnh. Tập test chưa được đánh giá; đây chưa phải số liệu nghiệm thu ngoài thực tế.
-- Model đã được cài và kiểm tra trên backend local. Trọng số bị Git bỏ qua; mã nguồn và [manifest](ml/model_artifacts/wastewise_yolo26s_v8_fresh_2t4/model_manifest.json) được lưu trong repo.
-- Nhánh `feat/soicterra-v3-frontend` có giao diện camera. Việc cập nhật website công khai và máy chủ production cần triển khai riêng; không suy ra trạng thái production từ kết quả local.
+## Tính năng
 
-## Chạy tại máy Windows
+- **Quét ảnh:** chọn ảnh từ máy, kéo thả hoặc dán bằng `Ctrl+V`. Ứng dụng làm việc với ảnh chụp, chưa hỗ trợ quay video liên tục.
+- **Thẻ hành động:** mỗi món có hướng xử lý, việc nên làm và điều cần tránh, thay đổi theo tình trạng người dùng chọn.
+- **Báo "chưa xác định":** khi không đủ chắc chắn, ứng dụng đưa ra gợi ý để người dùng xác nhận.
+- **Khoanh vùng và sửa nhãn:** người dùng quét lại món bị bỏ sót hoặc sửa kết quả sai.
+- **Tra cứu:** 201 đồ vật, tìm được cả khi gõ không dấu.
+- **Trợ lý hỏi đáp và tin tức môi trường.**
+- **Giao diện tiếng Việt và tiếng Anh.**
 
-Yêu cầu Python 3.11, Node.js và một bản PyTorch phù hợp với máy. Từ thư mục gốc:
+## Cách hoạt động
+
+1. **YOLO26s** tìm vật trong ảnh và xếp vào sáu nhóm: nhựa, giấy, kim loại, thủy tinh, hữu cơ, vải.
+2. **CLIP ViT-B-32** gọi tên món đồ, sửa lại nhóm khi có đủ căn cứ, hoặc báo "chưa xác định".
+3. **Cơ sở tri thức** chọn hướng xử lý theo các luật có sẵn.
+
+Máy chủ viết bằng FastAPI, giao diện viết bằng React và TypeScript.
+
+## Kết quả chính
+
+| Phép đo | Kết quả |
+|---|---|
+| YOLO26s trên tập kiểm định (1.745 ảnh) | mAP@0.5 đạt 78,47%; mAP@0.5:0.95 đạt 60,60% |
+| Đúng nhóm trên 8.408 ảnh từ bốn nguồn khác | 70,73% (chỉ dùng YOLO: 67,31%) |
+| Báo "chưa xác định" với 799 ảnh ngoài sáu nhóm | 85,86% |
+
+Tập để dành 1.769 ảnh chưa được dùng để đánh giá. Hướng dẫn xử lý được biên soạn từ nguồn công khai, chưa qua chuyên gia thẩm định, nên chỉ có giá trị tham khảo.
+
+## Chạy ứng dụng
+
+Yêu cầu Windows, Python 3.11 và Node.js. Mở PowerShell tại thư mục gốc:
 
 ```powershell
 python -m venv .venv
@@ -19,41 +42,37 @@ python -m venv .venv
 cd frontend
 npm ci
 cd ..
+Copy-Item .env.example .env
 ```
 
-Tạo `.env` từ `.env.example`. Để dùng model thật, giải nén [gói triển khai](docs/deployment.md) rồi đặt:
-
-```dotenv
-DETECTOR_MODE=real
-MODEL_PATH=weights/models/wastewise_yolo26s_v8_fresh_2t4/best.pt
-INFERENCE_DEVICE=cpu
-```
-
-Gói model không nằm trong Git; nếu thiếu checkpoint hoặc manifest, API sẽ báo chưa sẵn sàng. Chạy:
+Trọng số YOLO26s không nằm trong Git. Đặt `best.pt` và `model_manifest.json` vào `weights/models/wastewise_yolo26s_v8_fresh_2t4/`, rồi sửa `DETECTOR_MODE=demo` thành `DETECTOR_MODE=real` trong tệp `.env`. Mô hình CLIP được tải tự động ở lần chạy đầu, cần có mạng. Khóa `GROQ_API_KEY` không bắt buộc.
 
 ```powershell
-.\dev.ps1
+powershell -ExecutionPolicy Bypass -File .\dev.ps1
 ```
 
-Website local: [http://127.0.0.1:5175](http://127.0.0.1:5175). API: [http://127.0.0.1:8001/api/v1/health](http://127.0.0.1:8001/api/v1/health). Với chế độ `real`, kiểm tra `/api/v1/ready` trả 200 trước khi thử ảnh. Camera cần quyền truy cập từ trình duyệt; khung hình được gửi tới API để nhận diện.
+- Giao diện: http://127.0.0.1:5175
+- Trạng thái máy chủ: http://127.0.0.1:8001/api/v1/ready (trả mã 200 khi mô hình đã sẵn sàng)
 
-## Kiểm tra
+## Kiểm thử
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q tests\test_api.py
+.\.venv\Scripts\python.exe -m pytest -q tests
 cd frontend
-npm run build
 npm test -- --run
 ```
 
-Để thử model thật qua HTTP, xem lệnh smoke trong [triển khai](docs/deployment.md).
-
-## Tài liệu hiện hành
+## Tài liệu
 
 - [Tính năng và giới hạn](docs/features.md)
 - [Kiến trúc hệ thống](docs/architecture.md)
-- [Dữ liệu và kiểm toán v8](docs/data-audit.md)
-- [Training và kết quả](docs/training.md)
-- [Triển khai và rollback](docs/deployment.md)
-- [Cấu hình chatbot](docs/CHATBOT_GROQ.md)
+- [Dữ liệu và kiểm tra dữ liệu](docs/data-audit.md)
+- [Huấn luyện và kết quả](docs/training.md)
+- [Cơ chế tự sửa nhãn của CLIP](docs/stage2-clip-unknown-gated-override.md)
+- [Triển khai](docs/deployment.md)
+- [Cấu hình trợ lý hỏi đáp](docs/CHATBOT_GROQ.md)
 - [Bảng tin môi trường](docs/environment-news-feed.md)
+
+## Nhóm thực hiện
+
+Nguyễn Hữu Đức, Nguyễn Sỹ Thành, Nguyễn Hải Yến Nhi
